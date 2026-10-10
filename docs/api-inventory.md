@@ -1,0 +1,273 @@
+# API inventory — My Property Fact
+
+Source of truth for what the app can read from the backend. Built in Sprint 0 (10 Oct 2026) by:
+
+1. Tracing every API call in the website source (`../my-property-fact/my-property-fact`, read-only).
+2. Probing the production API with **GET requests only**. No POST/PUT/DELETE was sent and no form
+   was submitted. Write endpoints below are documented from the website code, not tested.
+
+**Base URL:** `https://apis.mypropertyfact.in/api/v1/` (Spring Boot backend, JSON).
+**Images:** `https://apis.mypropertyfact.in/api/v1/get/images/{folder}/…` (see [Images](#images)).
+
+All endpoints below are public (no auth) unless marked 🔒.
+
+---
+
+## 1. Catalog / reference data
+
+| Endpoint | Returns | Size | Notes |
+|---|---|---|---|
+| `GET city/all` | `City[]` (33) | **1.4 MB** | Each city carries a ~70 KB `cityDescription` HTML. Too heavy for app start — see Missing #1. |
+| `GET city/get/{slug}` | `CityDetail` (city + `projectList` + `localities`) | 196 KB (Noida) | Still includes the 75 KB description. |
+| `GET project-types/get-all` | `[{ id, projectTypeName, slugUrl }]` (3) | 196 B | Residential, Commercial, New Launches (`new-launches`). |
+| `GET project-types/get/{slug}` | type + full `projectList` | **1 MB** (residential) | Not paginated. Use the listing endpoint instead. |
+| `GET project-status` | `[{ id, statusName, code, description, active }]` (6) | 613 B | Codes: `COMPLETED`, `READY_TO_MOVE`, `NEW_LAUNCHED`, `UNDER_CONSTRUCTION`, `ULTRA_LUXURY`, `FEATURED`. |
+| `GET builder/get-all` | `{ builders: [{ id, builderName, slugUrl }], response }` (607) | 43 KB | Light list — use for directory/search. |
+| `GET builder/get-all-builders` | full builders (desc, logo, meta) (607) | 733 KB | Avoid in app. |
+| `GET amenity/get-all` | `[{ id, title, altTag, amenityImageUrl, status }]` (138) | 29 KB | Master amenity icons. |
+| `GET nearby-benefit/get-all` | `[{ id, benefitName, benefitIcon, altTag }]` (19) | 3 KB | Icons for "location benefits" (matched by name, fuzzy). |
+| `GET floor-plans/get-all` | `[{ projectId, projectName, plans: [{ id, planType, areaSqft, areaSqMt }] }]` (1619) | 369 KB | Website uses it to validate BHK URL slugs. Not needed in app. |
+| `GET testimonial/get-active` | `[{ id, clientName, clientRole, projectId, projectName, testimonialText }]` (9) | 5 KB | Home page "clients speak". |
+
+`City` shape:
+
+```ts
+{ id, stateId, countryId, districtId, cityName, stateName, countryName, slugURL,
+  cityDescription /* HTML, ~70 KB */, cityImage: null, monumentName, monumentImage,
+  cityHighlights, isActive, metaTitle, metaKeywords, metaDescription,
+  projectList: null | ProjectSummary[], localities: [{ id, localityName }] }
+```
+
+## 2. Projects
+
+### `GET projects/get-projects-in-parts` — paginated listing ✅ primary app endpoint
+
+Used by the website `/projects` page. **Server-side filtering, sorting, pagination and search all work.**
+
+| Param | Values (verified) | Example → total |
+|---|---|---|
+| `page` | 1-based | — |
+| `limit` | page size | — |
+| `city` | city slug, case-insensitive | `noida` → 159 |
+| `budget` | `Under 50 Lakhs*`, `Up to 1Cr*`, `1-3 Cr*`, `3-5 Cr*`, `Above 5 Cr*` (website "web" labels; api forms `1Cr-3Cr` etc. also work) | `Up to 1Cr*` → 591, `1Cr-3Cr` → 613 |
+| `bhkType` | `1 RK`, `1 BHK` … `5 BHK`, `Villa`, `Plots` | `3 BHK` → 1115 |
+| `configType` | `office`, `shops`, `showroom`, `food-court`, `kiosk`, `restaurant`, `sco-plots` | `shops` → 114 |
+| `projectStatus` | status name/code (not yet verified) | — |
+| `tab` | `all`, `residential`, `commercial` | `residential` → 1465 |
+| `quick` | `ready`, `new`, `under-construction`, `ultra-luxury` | `new` → 361 |
+| `sort` | `relevance` (default), `price-low`, `price-high`, `newest` | works |
+| `q` | free-text search (project / builder / locality) | `ace` → 39 |
+| `suggest` | `true` for typeahead | — |
+| `projectId` / `slug` | pin one project to the top | — |
+
+Response:
+
+```ts
+{ page, limit, total, totalPages,
+  projects: ProjectSummary[],
+  quickFilterCounts: { ready, new, 'under-construction', 'ultra-luxury' } }
+```
+
+Hidden builders (Ashiana) are already excluded here: `q=ashiana` → 0, and `total` is 1614 versus
+1619 in `GET projects`.
+
+### `ProjectSummary` (listing cards)
+
+```ts
+{ id, projectName, slugURL,
+  projectPrice: string,          // crores as a string: "1.88" = ₹1.88 Cr, "0.65" = ₹65 L,
+                                 // or "Price on Request" / "Price on request"
+  projectLocality, projectAddress, cityName, citySlug, builderName, builderSlug,
+  projectConfiguration: string,  // free text: "2 BHK , 3 BHK" or "3 BHK-3650 sq.ft, 4 BHK-4300 sq.ft"
+  projectStatusName,             // "Under Construction" | "Ready To Move" | "New Launched" | "Completed" | "Ultra Luxury"
+  propertyTypeName,              // "Residential" | "Commercial"
+  status: boolean,
+  projectThumbnailImage, projectLogo, projectBannerImage,   // filenames under properties/{slug}/
+  createdAt, updatedAt,
+  locationBenefits?: LocationBenefit[], galleryImageNames?: string[] }  // only in get-projects-in-parts
+```
+
+### Other project endpoints
+
+| Endpoint | Notes |
+|---|---|
+| `GET projects/get/{slug}` | Full project detail (≈10 KB). Unknown slug → **HTTP 400** (not 404) with `{ error, message, timestamp, status }`. |
+| `GET projects` | Every project, unpaginated (1619 rows, **1.16 MB**). Website loads this client-side for city/BHK listing pages. **App must not use it.** |
+| `GET public/properties` | Owner-posted (user) listings — `{ success, count, properties[] }`. Ignores `page`/`size` (returns all 155, 100 KB). |
+| `GET public/properties/{id}` | One owner listing. |
+
+### `ProjectDetail` (`projects/get/{slug}`)
+
+```ts
+{ id, projectName, slugURL, projectLocality, projectConfiguration, projectPrice,
+  reraNo, reraQr: null, reraWebsite,
+  ivrNo,                          // project-specific call number, e.g. "8920024793"
+  propertyTypeName, propertyTypeId, projectStatusId,   // NOTE: status *name* not included
+  projectLogo, projectThumbnailImage,
+  locationMap,                    // an IMAGE filename, not coordinates
+  amenityDesc, floorPlanDesc, locationDesc, projectWalkthroughDescription,  // HTML
+  amenities: [{ id, title, altTag, image }],
+  desktopImages: [{ desktopImage, desktopAltTag }],
+  mobileImages: [{ mobileImage, mobileAltTag }],
+  galleryImages: [{ id, imageName, altTag }],
+  floorPlans: [{ planType, areaSqFt, areaSqMt }],    // NOTE: no price per plan, no plan image
+  locationBenefits: [{ benefitName, distance }],
+  faqs: [{ id, question, answer }],
+  builder: { id, builderName, builderDescription, slugURL, builderLogo },
+  metaTitle, metaKeyword, metaDescription,
+  state, city, country, cityId, stateId, countryId,   // all null in sample
+  createdAt, updatedAt }
+```
+
+## 3. Builders
+
+| Endpoint | Notes |
+|---|---|
+| `GET builder/get/{slug}` | `{ id, builderName, slugURL, builderDescription, builderLogo, developerGalleryImageNames, projectList: ProjectSummary[], meta… }` (11 KB for ACE, 14 projects). |
+
+## 4. Listing / SEO pages (`/flats-in-noida`, `/3-bhk-flats-in-noida`, …)
+
+On the website these are **one catch-all route** (`app/(projects)/[slug]`) that decides whether a
+slug is a project or a listing page. Listing hubs: `new-projects-in-{city}`, `apartments-in-{city}`,
+`flats-in-{city}`, `commercial-property-in-{city}`, `offices-and-shop-in-{city}`, plus compound
+`{bhk|config}-…-in-{city}` forms.
+
+The website filters `GET projects` (1.16 MB) in the browser. **The app should map each pattern to
+`get-projects-in-parts`** instead: `flats-in-noida` → `city=noida&tab=residential`,
+`3-bhk-flats-in-noida` → `city=noida&bhkType=3 BHK`, `shops-in-noida` → `city=noida&configType=shops`.
+The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `lib/listingFloorValidation.js`.
+
+| Endpoint | Notes |
+|---|---|
+| `GET listing-page-contents/get-by-slug?slug={slug}` | Admin-written SEO intro/body HTML. Returns `{}` for `flats-in-noida` (no content yet). |
+| `GET listing-page-faqs/get/{slug}` | FAQ list. Returns `[]` for `flats-in-noida`. |
+
+## 5. Blog
+
+| Endpoint | Notes |
+|---|---|
+| `GET blog/get?page={0-based}&size={n}&from=blog&search={q}` | Spring `Page<BlogSummary>`: `{ content[], totalElements (246), totalPages, number, size, first, last, empty }`. |
+| `GET blog/get/{slug}` | Full post; `blogDescription` is HTML (~10 KB). |
+| `GET blog-category/get-all` | Categories. |
+
+`BlogSummary`: `{ id, blogTitle, slugUrl, blogImage, authorName, blogCategory, categoryId, cityId, cityName, blogMetaDescription, createdAt, scheduledPublishAt, status }`.
+
+## 6. Write endpoints (documented from code — **not called**)
+
+| Endpoint | Used for | Body (from website code) |
+|---|---|---|
+| `POST enquiry/post` | All lead forms (Enquire, Callback, Site visit, Brochure, Chatbot) | `{ name, email, phone, message, enquiryFrom, projectLink, pageName, metadataJson, whatsapp? }` → `{ isSuccess: 1 }` |
+| `POST public/properties/lead` | Lead on an owner-posted property | — |
+| `POST career` | Job application with CV | multipart |
+| 🔒 `POST/PUT user/property-listings[/{id}]` | Post Property (owner portal) | multipart: `images[]` + JSON part (`approvalStatus: "PENDING"`, `isUserSubmitted: true`, property fields). Website authenticates with **cookies** (`withCredentials`). |
+| 🔒 `GET user/property-listings` | My listings | |
+| 🔒 `GET enquiry/get-user-leads` | Owner's received leads | |
+| 🔒 `GET users/me`, `GET/POST user/activity` | Profile, activity | `Authorization: Bearer {token}` |
+| `POST app/auth/send-otp`, `POST app/auth/verify-otp` | Old phone login (component no longer used on the site) | `{ phoneNumber }`, `{ phoneNumber, otp }` → `accessToken`, refresh token |
+| `POST app/auth/google` | Google sign-in | `{ token }` |
+| `POST app/auth/logout` | | |
+| `POST app/auth/phone/{send-otp,website,login,register}` | **Current** website + broker login | Requires server-only header `X-Broker-Auth-Secret` — called only from the website's Next.js server. |
+| `POST public/search-event`, `POST public/site-traffic`, `POST public/ip-track` | Website analytics beacons | |
+
+### How OTP works today (important for the app)
+
+- **Lead-form OTP** (`/api/lead/send-otp`, `/api/lead/verify-otp`) runs on the **website's own Next.js
+  server**: it generates the OTP, keeps it in server memory (5 min TTL, 5 attempts), and sends SMS with
+  server-only SMS keys. The backend never sees it. `enquiry/post` accepts a lead **without any proof
+  that the OTP was verified**.
+- **User login** (`/api/auth/website/*`, `/api/broker/*`) also runs on the website server, which adds
+  the secret `X-Broker-Auth-Secret` before calling the backend.
+- The app cannot hold either secret, so it **cannot reuse either flow**. See Missing #2.
+
+## Images
+
+- Pattern: `{IMAGE_URL}{folder}/{…}/{filename}` where `IMAGE_URL = https://apis.mypropertyfact.in/api/v1/get/images/`
+  - Projects: `properties/{projectSlug}/{filename}` (thumbnail, banner, logo, gallery, desktop/mobile images, locationMap)
+  - Builders: `builders/{builderSlug}/{builderLogo}` · Blog: `blog/{blogImage}` · Owner listings: `property-listings/{listingId}/{filename}`
+  - Icons: `fetch-image/amenity/{file}`, `fetch-image/nearby-benefit/{file}`, `fetch-image/feature/{file}`
+  - City monuments: `cities/{monumentImage}`
+- Filenames may already be absolute URLs or start with `/` (website-local static file) — use them as-is.
+- **No resizing**: `?w=300` is ignored; a card thumbnail is ~72 KB. The website relies on Next.js image
+  optimisation, which the app doesn't have.
+- **No caching headers**: `Cache-Control: no-cache, no-store, max-age=0`. expo-image's disk cache will
+  still help, but CDN/browser caching is defeated.
+- Website overrides 15 card thumbnails with local files (`lib/projectImageUrl.js` → `CARD_THUMBNAIL_OVERRIDES`).
+  The app won't have those files — the API thumbnails will show instead.
+
+## Business rules the website applies in its own code (app must replicate)
+
+1. **Hidden builder/projects**: builder `ashiana-housing` (name "Ashiana…") and every project slug starting
+   `ashiana-` are hidden everywhere (`app/_global_components/hiddenBuilderUtils.js`). The paged listing
+   already excludes them; **`city/get`, `builder/get`, `project-types/get`, `builder/get-all` and
+   `projects/get/{slug}` do not** — filter client-side.
+2. **City aliases**: `gurgaon`/`gurugram`, `noida-extension`/`greater-noida`, `dwarka` → `delhi` etc. are
+   merged (`app/_global_components/cityAliasUtils.js`).
+3. **Price**: `projectPrice` is crores as a string; values `< 1` display in lakhs (₹ 65 L); non-numeric →
+   "Price on Request".
+4. **Budget buckets**: Under 50 L · Up to 1 Cr · 1–3 Cr · 3–5 Cr · Above 5 Cr (`projectFilterUtils.js`).
+5. **Top picks** on Home: pinned project slugs, else a rotating builder pick every 4 days
+   (`masterFunction.jsx` → `fetchTopPicksProjects`). Hard-coded in the website.
+
+---
+
+## Missing for the app (backend work)
+
+| # | Need | Why |
+|---|---|---|
+| 1 | **Slim cities endpoint** (`id, cityName, slugURL, stateName, monumentImage, projectCount`) | `city/all` is 1.4 MB because of descriptions. |
+| 2 | **Mobile OTP auth** — `POST auth/mobile/send-otp`, `POST auth/mobile/verify-otp` → access + refresh JWT; `POST auth/refresh`; `POST auth/logout` | Current login needs a website-server secret. Rate-limited per phone and IP. |
+| 3 | **OTP-verified lead submission** — backend issues and checks the lead OTP (or accepts a signed token from #2) | Today OTP is only checked by the website server; `enquiry/post` trusts the caller. |
+| 4 | **Bearer-token support on `user/property-listings`** (+ image upload limits documented) | Website uses cookies; app will send `Authorization: Bearer`. |
+| 5 | **Saved/shortlisted projects** — `GET/POST/DELETE user/saved-projects` | New app feature. |
+| 6 | **Saved searches + alerts** | New app feature. |
+| 7 | **Device token registration** — `POST user/devices` `{ token, platform }` / `DELETE` | Push notifications. |
+| 8 | **Account deletion** — `DELETE users/me` | Apple and Google requirement for any app with sign-up. |
+| 9 | **Image resizing** (e.g. `?w=` / thumbnails) and long `Cache-Control` on images | Data cost and speed on mid-range Android. |
+| 10 | **Brochure file URL** on project detail | No brochure field exists — the site's "Download Brochure" only opens a lead form. |
+| 11 | **Project status name** in `projects/get/{slug}` (only `projectStatusId` today) | Needed for the badge; can map via `project-status` meanwhile. |
+| 12 | **Coordinates** (`lat`, `lng`) on project detail | Only a map *image* exists; native map needs coordinates. |
+| 13 | **Proper 404** for unknown slugs (currently 400) | Clean "not found" handling. |
+| 14 | **Pagination on `public/properties`** | Returns everything. |
+| 15 | **App config endpoint** (`minVersion`, `latestVersion`, feature flags, top-pick slugs) | Force-update prompt; move hard-coded website rules to the server. |
+| 16 | **OpenAPI spec** for the backend | Generate/validate the typed client. |
+
+## Questions for the client
+
+1. **OTP security**: the backend `enquiry/post` accepts leads without OTP proof, and the unused
+   `app/auth/send-otp` code expects the OTP back in the response ("Development only"). Is that
+   endpoint still live in production, and does it return the OTP? If yes, it's a security issue.
+2. **Who owns the backend** and can schedule items 1–16 above? Is there a staging API?
+   (`.env.example` points to `localhost:8005` for development.)
+3. **Price data**: some prices look like lakhs entered as crores — e.g. *KLJ Platinum Heights* ₹60 Cr for
+   2 BHK 930 sq ft, *MGH Mulberry County* ₹50.4 Cr for 2 BHK 1050 sq ft. 11 projects are ≥ ₹20 Cr. Please
+   review before launch.
+4. **42 projects have no city** (`cityName`/`citySlug` null) — they won't appear in any city page or filter.
+5. **13 projects have no thumbnail.**
+6. **Duplicate cities**: `gurgaon` and `gurugram`, `goa`/`north-goa`/`south-goa`, `noida-extension` — which are
+   canonical for the app's city picker?
+7. **Status "Completed" vs "Ready To Move"** (57 vs 708) — show as one badge or two?
+8. **Brochures**: is there a real PDF per project, or is "Download Brochure" always a lead form?
+9. **Floor plans**: the site shows "Floor Plans & Price" but the API has no price or plan image per BHK.
+   Is that data stored anywhere?
+10. **Post Property** sits in the broker/owner portal. Should every app user be able to post, or only
+    registered brokers/owners? Is moderation the existing `approvalStatus: PENDING` flow?
+11. **Lead routing**: should app leads carry `enquiryFrom: "app"` / a `source` field so the CRM can tell
+    them apart?
+12. **Hidden builders** (Ashiana): permanent? It would be cleaner as a backend flag.
+13. Project-specific phone numbers (`ivrNo`): should Call buttons use the project's `ivrNo` or the main
+    number +91 8920024793?
+14. Listing SEO content (`listing-page-contents`) is empty for `flats-in-noida` — is it filled for any pages?
+
+## Brand (for design work)
+
+| | Value | Source |
+|---|---|---|
+| Primary green | `#0D5834` (deep forest) | `globals.css`, most-used colour (305 uses) |
+| Gold accent | `#C9A24D` (`--btn-normal-color`), `#CDA958`, `#CFAB5A` | Buttons, highlights |
+| Secondary green | `#68AC78` (`--bg-color`), `#148A3D` | Backgrounds, success |
+| Dark green | `#0C2E23`, `#005032` | Footers, headers |
+| Neutrals | Tailwind grays `#111827` … `#F3F4F6` | Text, borders |
+| Body font | **Inter** 400/500/600/700 | `src/app/layout.js` |
+| Accent font | **Damion** (script) | Decorative headings |
+| Logo | `public/logo.webp` — gold + green houses, white wordmark (for dark backgrounds); `public/logo_flag_color.png` — saffron/white/green tricolour houses, black wordmark (light backgrounds) | |
+| Tone | "Verified properties", trust, transparency ("Fact"), Delhi NCR focus | Home page title/description |
