@@ -1,0 +1,44 @@
+[
+  {
+    "id": 1,
+    "statusName": "Completed",
+    "code": "COMPLETED",
+    "description": "Completed",
+    "active": true
+  },
+  {
+    "id": 2,
+    "statusName": "Ready To Move",
+    "code": "READY_TO_MOVE",
+    "description": "Ready To Move",
+    "active": true
+  },
+  {
+    "id": 3,
+    "statusName": "New Launched",
+    "code": "NEW_LAUNCHED",
+    "description": "New Launched",
+    "active": true
+  },
+  {
+    "id": 4,
+    "statusName": "Under Construction",
+    "code": "UNDER_CONSTRUCTION",
+    "description": "Under Construction",
+    "active": true
+  },
+  {
+    "id": 5,
+    "statusName": "Ultra Luxury",
+    "code": "ULTRA_LUXURY",
+    "description": "Ultra Luxury",
+    "active": true
+  },
+  {
+    "id": 6,
+    "statusName": "Featured",
+    "code": "FEATURED",
+    "description": "Featured",
+    "active": true
+  }
+]

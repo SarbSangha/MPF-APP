@@ -1,0 +1,77 @@
+{
+  "id": 2,
+  "stateId": 1,
+  "countryId": 1,
+  "districtId": 0,
+  "metaTitle": "Property in Noida | Real Estate Projects & Listings 2026",
+  "metaKeywords": "Noida, IT hub India, Noida business center, corporate offices in Noida, startups in Noida, Noida real estate, shopping malls in Noida, Noida tourism, Greater Noida, industries in Noida.",
+  "metaDescription": "<p><strong style=\"font-weight:normal;\" id=\"docs-internal-guid-514b98df-7fff-3420-5e76-9e6572d1effe\"></strong></p><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><strong style=\"font-weight:normal;\" id=\"docs-internal-guid-514b98df-7fff-3420-5e76-9e6572d1effe\"><span style=\"font-…",
+  "cityName": "Noida",
+  "stateName": "Uttar Pradesh",
+  "countryName": "India",
+  "cityDescription": "<p><strong style=\"font-weight:normal;\" id=\"docs-internal-guid-0c56c4d4-7fff-9052-54d1-f6593cce207d\"></strong></p><p dir=\"ltr\" style=\"line-height:1.38;margin-top:0pt;margin-bottom:0pt;\"><strong style=\"font-weight:normal;\" id=\"docs-internal-guid-0c56c4d4-7fff-9052-54d1-f6593cce207d\"><span style=\"font-…",
+  "cityImage": null,
+  "monumentName": null,
+  "monumentImage": "1782882522303_Noida.jpg",
+  "cityHighlights": null,
+  "isActive": null,
+  "slugURL": "noida",
+  "projectList": [
+    {
+      "id": 1180,
+      "projectName": "3C Lotus 300",
+      "projectPrice": "5.84",
+      "slugURL": "3c-lotus-300",
+      "projectLocality": "Sector 107",
+      "projectConfiguration": "3 BHK-3650 sq.ft, 4 BHK-4300 sq.ft",
+      "status": true,
+      "builderName": "3C Developer",
+      "projectStatusName": "Ready To Move",
+      "propertyTypeName": "Residential",
+      "cityName": "Noida",
+      "projectAddress": "Sector 107, Noida",
+      "projectThumbnailImage": "1776162868239_thumbnail_8ddb437d.jpg",
+      "projectLogo": "1776162860969_logo_02071444.jpg",
+      "projectBannerImage": "1776162857323_desktop-banner_dc80a5b1.jpg",
+      "builderSlug": "3c-developer",
+      "citySlug": "noida",
+      "createdAt": "2026-04-14T16:04:09.059139",
+      "updatedAt": "2026-07-15T11:41:09.813156"
+    },
+    {
+      "id": 1183,
+      "projectName": "3C Lotus Boulevard",
+      "projectPrice": "1.3",
+      "slugURL": "3c-lotus-boulevard",
+      "projectLocality": "Sector 100",
+      "projectConfiguration": "2 BHK-1019 sq.ft, 3 BHK-1691 sq.ft",
+      "status": true,
+      "builderName": "3C Developer",
+      "projectStatusName": "Ready To Move",
+      "propertyTypeName": "Residential",
+      "cityName": "Noida",
+      "projectAddress": "Sector 100, Noida",
+      "projectThumbnailImage": "1776337016333_thumbnail_df462605.jpg",
+      "projectLogo": "1776337045115_logo_db1f75bb.jpg",
+      "projectBannerImage": "1776337018993_desktop-banner_188fd60f.jpg",
+      "builderSlug": "3c-developer",
+      "citySlug": "noida",
+      "createdAt": "2026-04-16T16:26:36.525351",
+      "updatedAt": "2026-07-15T12:35:03.69746"
+    }
+  ],
+  "localities": [
+    {
+      "id": 1,
+      "localityName": "Sector 142"
+    },
+    {
+      "id": 224,
+      "localityName": "Sector 1"
+    },
+    {
+      "id": 225,
+      "localityName": "Sector 2"
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "page": 1,
+  "limit": 2,
+  "total": 1614,
+  "totalPages": 807,
+  "projects": [
+    {
+      "id": 421,
+      "projectName": "24 Wall Street",
+      "projectPrice": "1.31",
+      "slugURL": "24-wall-street",
+      "projectLocality": "Pimpri Chinchwad",
+      "projectConfiguration": "Offices, Shops",
+      "status": true,
+      "builderName": "Geeta Builders",
+      "projectStatusName": "Under Construction",
+      "propertyTypeName": "Commercial",
+      "cityName": "Pune",
+      "projectAddress": "Pimpri Chinchwad, Pune",
+      "projectThumbnailImage": "1765218966241_24_Wall_Street_Thumbnail_-_My_Property_Facts.jpg",
+      "projectLogo": "1765218966193_24_Wall_Street_Log_-_My_Property_Facts.jpg",
+      "projectBannerImage": "1765260464516_24_Wall_Street_Desktop_Banner_-_My_Property_Facts.jpg",
+      "builderSlug": "geeta-builders",
+      "citySlug": "pune",
+      "createdAt": "2025-10-27T13:14:13.532429",
+      "updatedAt": "2026-07-30T17:39:35.325068",
+      "locationBenefits": [
+        {
+          "id": 0,
+          "distance": "1.3",
+          "benefitName": "SNBP International School",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "1.5",
+          "benefitName": "SNBP Hospital",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "1.8",
+          "benefitName": "Pune Mumbai Expressway Highway",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "0.750",
+          "benefitName": "PCMC Metro Station",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "17.7",
+          "benefitName": "Pune International Airport",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        }
+      ],
+      "galleryImageNames": [
+        "d0928238-8a01-4425-a3a8-da19870ee123.jpg",
+        "dc9abe49-53a9-47d5-b06a-3c0b90176e37.jpg",
+        "c29c0a9c-f898-4b5f-9eef-82e4c827eb81.jpg"
+      ]
+    },
+    {
+      "id": 1180,
+      "projectName": "3C Lotus 300",
+      "projectPrice": "5.84",
+      "slugURL": "3c-lotus-300",
+      "projectLocality": "Sector 107",
+      "projectConfiguration": "3 BHK-3650 sq.ft, 4 BHK-4300 sq.ft",
+      "status": true,
+      "builderName": "3C Developer",
+      "projectStatusName": "Ready To Move",
+      "propertyTypeName": "Residential",
+      "cityName": "Noida",
+      "projectAddress": "Sector 107, Noida",
+      "projectThumbnailImage": "1776162868239_thumbnail_8ddb437d.jpg",
+      "projectLogo": "1776162860969_logo_02071444.jpg",
+      "projectBannerImage": "1776162857323_desktop-banner_dc80a5b1.jpg",
+      "builderSlug": "3c-developer",
+      "citySlug": "noida",
+      "createdAt": "2026-04-14T16:04:09.059139",
+      "updatedAt": "2026-07-15T11:41:09.813156",
+      "locationBenefits": [
+        {
+          "id": 0,
+          "distance": "0.70",
+          "benefitName": "The Fern Residency Noida",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "1 Km",
+          "benefitName": "Pathways School Noida",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "1.6 Km",
+          "benefitName": "PrimaCare ClearMedi Multispecialty Hospital",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "2.5 Km",
+          "benefitName": "Noida Sector 101 Metro Station",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "4.9 Km",
+          "benefitName": "IHDP Business Park",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "5.5 Km",
+          "benefitName": "Amity University Noida",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "5.8 Km",
+          "benefitName": "Noida Golf Course",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "7.8 Km",
+          "benefitName": "The Great India Place",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "8 Km",
+          "benefitName": "Noida Stadium",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "8.1 Km",
+          "benefitName": "Worlds of Wonder",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "20.3 Km",
+          "benefitName": "Ghaziabad Railway Station",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        },
+        {
+          "id": 0,
+          "distance": "31 Km",
+          "benefitName": "Indira Gandhi International Airport",
+          "image": null,
+          "projectName": null,
+          "projectId": 0,
+          "slugUrl": null
+        }
+      ],
+      "galleryImageNames": [
+        "1776162869686_gallery-3_d56aa718.jpg",
+        "1776162872306_gallery-2_5f506ef9.jpg",
+        "fee22199-ffe6-469b-8730-d6974a380ed7.jpg"
+      ]
+    }
+  ],
+  "quickFilterCounts": {
+    "ready": 764,
+    "new": 361,
+    "under-construction": 487,
+    "ultra-luxury": 2
+  }
+}

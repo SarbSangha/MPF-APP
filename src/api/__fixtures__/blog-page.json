@@ -1,0 +1,63 @@
+{
+  "content": [
+    {
+      "id": 0,
+      "blogTitle": "Best Commercial Real Estate Consultants in Noida for Investors",
+      "blogKeywords": null,
+      "blogMetaDescription": "Best Commercial Real Estate Consultants in Noida for Investors. Explore market trends, key investment sectors, rental yields, RERA checks, and expert tips.",
+      "blogDescription": null,
+      "slugUrl": "commercial-real-estate-consultants-noida-investors",
+      "blogImage": "commercial-real-estate-consultants-noida-investors.jpeg",
+      "authorName": "Manav Raj Chopra",
+      "blogCategory": "Informative ",
+      "status": 0,
+      "categoryId": 4,
+      "cityId": 0,
+      "cityName": null,
+      "createdAt": "2026-10-08T16:26:12.954051",
+      "scheduledPublishAt": null
+    },
+    {
+      "id": 0,
+      "blogTitle": "Top 2 BHK Apartments Under ₹1.5 Crore in Gurugram: Sector-Wise Breakdown",
+      "blogKeywords": null,
+      "blogMetaDescription": "Explore 2 BHK flats under ₹1.5 crore in Gurugram with a sector-wise breakdown of Sohna Road, New Gurgaon, Sector 70, 92, 85 and more.",
+      "blogDescription": null,
+      "slugUrl": "2-bhk-apartments-under-1-5-crore-in-gurugram",
+      "blogImage": "2-bhk-apartments-under-1-5-crore-in-gurugram.jpeg",
+      "authorName": "Manav Raj Chopra",
+      "blogCategory": "Informative ",
+      "status": 0,
+      "categoryId": 4,
+      "cityId": 0,
+      "cityName": null,
+      "createdAt": "2026-10-07T15:28:54.141802",
+      "scheduledPublishAt": null
+    }
+  ],
+  "pageable": {
+    "pageNumber": 0,
+    "pageSize": 2,
+    "sort": {
+      "sorted": false,
+      "empty": true,
+      "unsorted": true
+    },
+    "offset": 0,
+    "paged": true,
+    "unpaged": false
+  },
+  "totalElements": 246,
+  "totalPages": 123,
+  "last": false,
+  "size": 2,
+  "number": 0,
+  "sort": {
+    "sorted": false,
+    "empty": true,
+    "unsorted": true
+  },
+  "numberOfElements": 2,
+  "first": true,
+  "empty": false
+}

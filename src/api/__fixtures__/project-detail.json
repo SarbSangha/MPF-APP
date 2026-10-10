@@ -1,0 +1,350 @@
+{
+  "id": 19,
+  "metaTitle": "ACE Hanei | Sector 12, Noida Extension",
+  "metaKeyword": "ACE Hanei Sector 12, Noida Extension, ACE Group, residential project, premium homes, modern living, real estate, luxury apartments Sector 12, Noida Extension, urban housing",
+  "metaDescription": "Discover ACE Hanei a modern residential community offering spacious homes, top-tier amenities, and excellent connectivity for a refined urban lifestyle.",
+  "projectName": "ACE Hanei",
+  "projectLocality": "Sector 12, Noida Extension",
+  "projectConfiguration": "2 BHK , 3 BHK , 4 BHK ",
+  "projectPrice": "1.88",
+  "ivrNo": "8920024793",
+  "locationMap": "c5d1e177-3205-486a-a3a1-167382eeb0c3.png",
+  "reraNo": "UPRERAPRJ677887/10/2024",
+  "reraQr": null,
+  "reraWebsite": "",
+  "projectLogo": "2dc4f626-6bb7-411b-814e-4599aca64cb4.jpg",
+  "slugURL": "ace-hanei",
+  "showFeaturedProperties": true,
+  "projectLogoAltTag": null,
+  "locationMapAltTag": null,
+  "status": true,
+  "amenityDesc": "<p>ACE Hanei offers a range of premium amenities, including a wellness center, gym, swimming pool, sports facilities, and landscaped gardens. The clubhouse features a banquet hall, café, and dining spaces. Additional features include 24/7 security, eco-friendly practices like rainwater harvesting, a…",
+  "floorPlanDesc": "<p>The floor plans at <strong>ACE Hanei&nbsp;Sector 12, Noida Extension</strong> are thoughtfully designed to offer spacious and luxurious living spaces with efficient layouts and modern interiors. The project features premium <strong>2, 3 and 4 BHK</strong> apartments with sizes ranging from approx…",
+  "locationDesc": "<p><strong>ACE Hanei</strong> is located in <strong>Sector 12, Noida Extension (Greater Noida west)</strong> offering excellent connectivity to key areas. It's close to the upcoming metro station, major highways, and essential services like schools, hospitals, and shopping centers. The strategic loc…",
+  "amenities": [
+    {
+      "id": 27,
+      "title": "Children's Play Area",
+      "altTag": "Children's Play Area - My Property Fact",
+      "image": "1756288408498.png"
+    },
+    {
+      "id": 93,
+      "title": "Badminton Court",
+      "altTag": "Badminton Court",
+      "image": "1776835754635.png"
+    },
+    {
+      "id": 71,
+      "title": "Senior Citizen Sitout",
+      "altTag": "Senior Citizen Sitout",
+      "image": "1756448522147_Senior_Citizen_Sitout.png"
+    },
+    {
+      "id": 33,
+      "title": "Flower Garden",
+      "altTag": "Flower Garden",
+      "image": "1756448521636_Flower_Garden.png"
+    },
+    {
+      "id": 53,
+      "title": "Multipurpose Court",
+      "altTag": "Multipurpose Court",
+      "image": "1756448521938_Multipurpose_court.png"
+    },
+    {
+      "id": 45,
+      "title": "Jogging Track",
+      "altTag": "Jogging Track",
+      "image": "1756448521825_Jogging_Track.png"
+    },
+    {
+      "id": 62,
+      "title": "Pool Table",
+      "altTag": "Pool Table",
+      "image": "1756448522043_Pool_Table.png"
+    },
+    {
+      "id": 47,
+      "title": "Library",
+      "altTag": "Library",
+      "image": "1756448521855_Library.png"
+    },
+    {
+      "id": 77,
+      "title": "Sun Deck",
+      "altTag": "Sun Deck",
+      "image": "1756448522226_Sun_Deck.png"
+    },
+    {
+      "id": 9,
+      "title": "Table Tennis",
+      "altTag": "Table Tennis",
+      "image": "1756288309617.png"
+    },
+    {
+      "id": 107,
+      "title": "Club",
+      "altTag": "Club",
+      "image": "1756448522607_Club.png"
+    },
+    {
+      "id": 87,
+      "title": "Yoga Meditation Area",
+      "altTag": "Yoga Meditation Area",
+      "image": "1756448522336_Yoga_Meditation_Area.png"
+    },
+    {
+      "id": 66,
+      "title": "Restaurant",
+      "altTag": "Restaurant",
+      "image": "1756448522089_Restaurant.png"
+    },
+    {
+      "id": 42,
+      "title": "Gym",
+      "altTag": "Gym",
+      "image": "1756448521787_Gym.png"
+    },
+    {
+      "id": 98,
+      "title": "Bowling Alley",
+      "altTag": "Bowling Alley",
+      "image": "1756448522495_Bowling_Alley.png"
+    },
+    {
+      "id": 44,
+      "title": "Jacuzzi",
+      "altTag": "Jacuzzi",
+      "image": "1756448521813_Jacuzzi.png"
+    },
+    {
+      "id": 48,
+      "title": "Lifts",
+      "altTag": "Lifts",
+      "image": "1775649721733.png"
+    },
+    {
+      "id": 94,
+      "title": "Banquet Hall",
+      "altTag": "Banquet Hall",
+      "image": "1756448522429_Banquet_Hall.png"
+    },
+    {
+      "id": 101,
+      "title": "Car Parking",
+      "altTag": "Car Parking",
+      "image": "1756448522538_Car_Parking.png"
+    },
+    {
+      "id": 97,
+      "title": "Billiards",
+      "altTag": "Billiards",
+      "image": "1756448522485_Billiards.png"
+    },
+    {
+      "id": 78,
+      "title": "Swimming Pool",
+      "altTag": "Swimming Pool",
+      "image": "1775649736148.png"
+    },
+    {
+      "id": 102,
+      "title": "Card Room",
+      "altTag": "Card Room",
+      "image": "1756448522549_Card_Room.png"
+    },
+    {
+      "id": 49,
+      "title": "Lounge Lobby",
+      "altTag": "Lounge Lobby",
+      "image": "1756448521882_Lounge_Lobby.png"
+    }
+  ],
+  "desktopImages": [
+    {
+      "id": 0,
+      "projectId": 0,
+      "projectName": null,
+      "slugURL": null,
+      "desktopImage": "749074a1-110a-4f83-8414-445c8d2cac19.jpg",
+      "desktopAltTag": "ACE Hanei"
+    },
+    {
+      "id": 0,
+      "projectId": 0,
+      "projectName": null,
+      "slugURL": null,
+      "desktopImage": "1757308541606_Ace_Hanei_Desktop_Banner_2_-_My_property_Facts.jpg",
+      "desktopAltTag": "Ace Hanei Desktop Banner 2 My Property Facts"
+    }
+  ],
+  "mobileImages": [
+    {
+      "id": 0,
+      "projectId": 0,
+      "projectName": null,
+      "slugURL": null,
+      "mobileAltTag": "Ace Hanei Mobile Banner My Property Facts",
+      "mobileImage": "1757308541364_Ace_Hanei_Mobile_Banner_-_My_property_Facts.jpg"
+    },
+    {
+      "id": 0,
+      "projectId": 0,
+      "projectName": null,
+      "slugURL": null,
+      "mobileAltTag": "Ace Hanei Mobile Banner 2 My Property Facts",
+      "mobileImage": "1757308541449_Ace_Hanei_Mobile_Banner_2_-_My_property_Facts.jpg"
+    }
+  ],
+  "floorPlans": [
+    {
+      "projectId": 0,
+      "planType": "2 BHK",
+      "areaSqFt": 1342,
+      "areaSqMt": 124.675826,
+      "floorId": 0,
+      "pname": null
+    },
+    {
+      "projectId": 0,
+      "planType": "4BHK",
+      "areaSqFt": 2336,
+      "areaSqMt": 217.021408,
+      "floorId": 0,
+      "pname": null
+    },
+    {
+      "projectId": 0,
+      "planType": "3BHK",
+      "areaSqFt": 1624,
+      "areaSqMt": 150.874472,
+      "floorId": 0,
+      "pname": null
+    }
+  ],
+  "builder": {
+    "id": 6,
+    "metaTitle": null,
+    "metaKeywords": null,
+    "metaDescription": null,
+    "builderName": "ACE",
+    "builderDescription": "Everyone dreams, and while success is the goal, it’s the vision, passion, and purpose that fuel the journey. ACE Group, a leading real estate developer in Noida, creates exceptional residential and commercial spaces that reflect rare aspirations and modern lifestyles. Founded in 2010 by Ajay Choudha…",
+    "slugURL": "ace",
+    "builderLogo": null,
+    "developerGalleryImageNames": null,
+    "projectList": null
+  },
+  "galleryImages": [
+    {
+      "id": 131,
+      "imageName": "396c5d38-bc98-4981-9a83-0a7af328201f.jpg",
+      "altTag": null
+    },
+    {
+      "id": 132,
+      "imageName": "4046e0a1-2294-48ea-9ead-9b4b9767c66e.jpg",
+      "altTag": null
+    },
+    {
+      "id": 133,
+      "imageName": "31e7e27d-10eb-416c-b43c-4175cead950b.jpg",
+      "altTag": null
+    }
+  ],
+  "locationBenefits": [
+    {
+      "id": 0,
+      "distance": "2 Km",
+      "benefitName": "GD Goenka International School",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    },
+    {
+      "id": 0,
+      "distance": "8.9 Km",
+      "benefitName": "Gaur City Mall",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    },
+    {
+      "id": 0,
+      "distance": "6.5 Km",
+      "benefitName": "Yatharth Super Speciality Hospital",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    },
+    {
+      "id": 0,
+      "distance": "11.4 Km",
+      "benefitName": "Faridabad   Noida   Ghaziabad Expy",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    },
+    {
+      "id": 0,
+      "distance": "10.3 Km",
+      "benefitName": "CRPF Golf Course",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    },
+    {
+      "id": 0,
+      "distance": "47.2 Km",
+      "benefitName": "Indira Gandhi International Airport",
+      "image": null,
+      "projectName": null,
+      "projectId": 0,
+      "slugUrl": null
+    }
+  ],
+  "faqs": [
+    {
+      "id": 24,
+      "projectId": 19,
+      "question": "What is the location of ACE Hanei?",
+      "answer": "ACE Hanei is located at Plot No. GH-5, Sector 12, Noida Extension Greater Noida, Uttar Pradesh, with easy access to major roads and upcoming metro stations."
+    },
+    {
+      "id": 25,
+      "projectId": 19,
+      "question": "What are the key amenities offered at ACE Hanei?",
+      "answer": "ACE Hanei offers luxurious amenities such as massive decks, wraparound balconies, high-end specifications like Italian marble and modular kitchens, a sprawling clubhouse, state-of-the-art health facilities (gym, yoga, cycling track), and curated experiences like banquets and cafes."
+    },
+    {
+      "id": 26,
+      "projectId": 19,
+      "question": "How far is ACE Hanei from key locations in Noida?",
+      "answer": "ACE Hanei is approximately 18.5 km from Noida City Centre and is well connected to nearby expressways and metro stations, making it easily accessible from major parts of Noida and Greater Noida."
+    },
+    {
+      "id": 27,
+      "projectId": 19,
+      "question": "What is the builder’s track record?",
+      "answer": "ACE Group, the builder of ACE Hanei, has over 13 years of experience, having delivered more than 15 million sq. ft. of residential and commercial projects. They are known for their high-quality developments in the Noida region."
+    }
+  ],
+  "createdAt": "2025-04-09T11:26:31.142986",
+  "updatedAt": "2026-08-20T11:43:25.614048",
+  "projectWalkthroughDescription": "<p>Introducing <strong>ACE HANEI</strong>, a landmark residential development in <strong>Sector 12, Noida Extension,&nbsp;</strong>offering <strong>2,3 &amp; 4 BHK</strong> space ranging between <strong>1342 to 2336 sq.ft</strong> luxurious residences for a sophisticated lifestyle. Spread over 26,00…",
+  "state": null,
+  "city": null,
+  "country": null,
+  "propertyTypeName": "Residential",
+  "countryId": null,
+  "stateId": null,
+  "cityId": null,
+  "projectThumbnailImage": "1757308576461_Ace_Hanei_Thumbnail_-_My_property_Facts.jpg",
+  "propertyTypeId": 1,
+  "projectStatusId": 3
+}

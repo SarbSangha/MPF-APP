@@ -1,0 +1,17 @@
+[
+  {
+    "id": 2,
+    "projectTypeName": "Commercial",
+    "slugUrl": "commercial"
+  },
+  {
+    "id": 3,
+    "projectTypeName": "New Launches",
+    "slugUrl": "new-launches"
+  },
+  {
+    "id": 1,
+    "projectTypeName": "Residential",
+    "slugUrl": "residential"
+  }
+]

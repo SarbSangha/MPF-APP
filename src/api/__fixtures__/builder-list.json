@@ -1,0 +1,24 @@
+{
+  "builders": [
+    {
+      "id": 281,
+      "builderName": " Aigin Group",
+      "slugUrl": "-aigin-group"
+    },
+    {
+      "id": 313,
+      "builderName": " Amolik Group",
+      "slugUrl": "-amolik-group"
+    },
+    {
+      "id": 376,
+      "builderName": "3C Developer",
+      "slugUrl": "3c-developer"
+    }
+  ],
+  "response": {
+    "isSuccess": 1,
+    "message": "All builders fetched successfully...",
+    "projectId": 0
+  }
+}

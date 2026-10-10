@@ -1,0 +1,24 @@
+[
+  {
+    "id": 9,
+    "clientName": "Deepak Singhania",
+    "clientRole": "Gurugram",
+    "projectId": 586,
+    "projectName": "Ace Aquacasa",
+    "testimonialText": "I've now made three separate property investments through MyPropertyFact's guidance across Noida, Greater Noida West, and Gurgaon. Each time their market analysis, builder verification, and investment timing advice has been spot on. My portfolio has appreciated significantly. If you're serious about…",
+    "status": true,
+    "createdAt": "2026-04-28T11:01:18.864217",
+    "updatedAt": "2026-04-28T17:55:09.90252"
+  },
+  {
+    "id": 8,
+    "clientName": "Mr. & Mrs. Iyer",
+    "clientRole": null,
+    "projectId": 996,
+    "projectName": "Hiranandani Anchorage",
+    "testimonialText": "At our age, we wanted a safe, legally clear property with good amenities: no construction risk, no builder fraud. MyPropertyFact guided us to ready-to-move verified properties within our retirement budget. Their patient, honest team made the entire process stress-free. Best property advisory in Indi…",
+    "status": true,
+    "createdAt": "2026-04-28T11:00:36.664182",
+    "updatedAt": "2026-04-28T11:00:36.664186"
+  }
+]
