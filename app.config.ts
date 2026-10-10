@@ -19,6 +19,20 @@ const VARIANT = {
   production: { nameSuffix: '', idSuffix: '', schemeSuffix: '' },
 }[APP_ENV];
 
+/**
+ * Sentry source-map upload at build time. Only added once the Sentry project exists:
+ * set SENTRY_ORG and SENTRY_PROJECT (and SENTRY_AUTH_TOKEN as an EAS secret).
+ */
+const sentryPlugin: [string, Record<string, string>][] =
+  process.env.SENTRY_ORG && process.env.SENTRY_PROJECT
+    ? [
+        [
+          '@sentry/react-native/expo',
+          { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT },
+        ],
+      ]
+    : [];
+
 const BRAND_GREEN = '#0D5834';
 const APP_ID = `in.mypropertyfact.app${VARIANT.idSuffix}`;
 
@@ -62,6 +76,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-secure-store',
+    'expo-localization',
+    ...sentryPlugin,
   ],
   experiments: {
     typedRoutes: true,
