@@ -15,19 +15,19 @@ All endpoints below are public (no auth) unless marked 🔒.
 
 ## 1. Catalog / reference data
 
-| Endpoint | Returns | Size | Notes |
-|---|---|---|---|
-| `GET city/all` | `City[]` (33) | **1.4 MB** | Each city carries a ~70 KB `cityDescription` HTML. Too heavy for app start — see Missing #1. |
-| `GET city/get/{slug}` | `CityDetail` (city + `projectList` + `localities`) | 196 KB (Noida) | Still includes the 75 KB description. |
-| `GET project-types/get-all` | `[{ id, projectTypeName, slugUrl }]` (3) | 196 B | Residential, Commercial, New Launches (`new-launches`). |
-| `GET project-types/get/{slug}` | type + full `projectList` | **1 MB** (residential) | Not paginated. Use the listing endpoint instead. |
-| `GET project-status` | `[{ id, statusName, code, description, active }]` (6) | 613 B | Codes: `COMPLETED`, `READY_TO_MOVE`, `NEW_LAUNCHED`, `UNDER_CONSTRUCTION`, `ULTRA_LUXURY`, `FEATURED`. |
-| `GET builder/get-all` | `{ builders: [{ id, builderName, slugUrl }], response }` (607) | 43 KB | Light list — use for directory/search. |
-| `GET builder/get-all-builders` | full builders (desc, logo, meta) (607) | 733 KB | Avoid in app. |
-| `GET amenity/get-all` | `[{ id, title, altTag, amenityImageUrl, status }]` (138) | 29 KB | Master amenity icons. |
-| `GET nearby-benefit/get-all` | `[{ id, benefitName, benefitIcon, altTag }]` (19) | 3 KB | Icons for "location benefits" (matched by name, fuzzy). |
-| `GET floor-plans/get-all` | `[{ projectId, projectName, plans: [{ id, planType, areaSqft, areaSqMt }] }]` (1619) | 369 KB | Website uses it to validate BHK URL slugs. Not needed in app. |
-| `GET testimonial/get-active` | `[{ id, clientName, clientRole, projectId, projectName, testimonialText }]` (9) | 5 KB | Home page "clients speak". |
+| Endpoint                       | Returns                                                                              | Size                   | Notes                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET city/all`                 | `City[]` (33)                                                                        | **1.4 MB**             | Each city carries a ~70 KB `cityDescription` HTML. Too heavy for app start — see Missing #1.           |
+| `GET city/get/{slug}`          | `CityDetail` (city + `projectList` + `localities`)                                   | 196 KB (Noida)         | Still includes the 75 KB description.                                                                  |
+| `GET project-types/get-all`    | `[{ id, projectTypeName, slugUrl }]` (3)                                             | 196 B                  | Residential, Commercial, New Launches (`new-launches`).                                                |
+| `GET project-types/get/{slug}` | type + full `projectList`                                                            | **1 MB** (residential) | Not paginated. Use the listing endpoint instead.                                                       |
+| `GET project-status`           | `[{ id, statusName, code, description, active }]` (6)                                | 613 B                  | Codes: `COMPLETED`, `READY_TO_MOVE`, `NEW_LAUNCHED`, `UNDER_CONSTRUCTION`, `ULTRA_LUXURY`, `FEATURED`. |
+| `GET builder/get-all`          | `{ builders: [{ id, builderName, slugUrl }], response }` (607)                       | 43 KB                  | Light list — use for directory/search.                                                                 |
+| `GET builder/get-all-builders` | full builders (desc, logo, meta) (607)                                               | 733 KB                 | Avoid in app.                                                                                          |
+| `GET amenity/get-all`          | `[{ id, title, altTag, amenityImageUrl, status }]` (138)                             | 29 KB                  | Master amenity icons.                                                                                  |
+| `GET nearby-benefit/get-all`   | `[{ id, benefitName, benefitIcon, altTag }]` (19)                                    | 3 KB                   | Icons for "location benefits" (matched by name, fuzzy).                                                |
+| `GET floor-plans/get-all`      | `[{ projectId, projectName, plans: [{ id, planType, areaSqft, areaSqMt }] }]` (1619) | 369 KB                 | Website uses it to validate BHK URL slugs. Not needed in app.                                          |
+| `GET testimonial/get-active`   | `[{ id, clientName, clientRole, projectId, projectName, testimonialText }]` (9)      | 5 KB                   | Home page "clients speak".                                                                             |
 
 `City` shape:
 
@@ -44,21 +44,21 @@ All endpoints below are public (no auth) unless marked 🔒.
 
 Used by the website `/projects` page. **Server-side filtering, sorting, pagination and search all work.**
 
-| Param | Values (verified) | Example → total |
-|---|---|---|
-| `page` | 1-based | — |
-| `limit` | page size | — |
-| `city` | city slug, case-insensitive | `noida` → 159 |
-| `budget` | `Under 50 Lakhs*`, `Up to 1Cr*`, `1-3 Cr*`, `3-5 Cr*`, `Above 5 Cr*` (website "web" labels; api forms `1Cr-3Cr` etc. also work) | `Up to 1Cr*` → 591, `1Cr-3Cr` → 613 |
-| `bhkType` | `1 RK`, `1 BHK` … `5 BHK`, `Villa`, `Plots` | `3 BHK` → 1115 |
-| `configType` | `office`, `shops`, `showroom`, `food-court`, `kiosk`, `restaurant`, `sco-plots` | `shops` → 114 |
-| `projectStatus` | status name/code (not yet verified) | — |
-| `tab` | `all`, `residential`, `commercial` | `residential` → 1465 |
-| `quick` | `ready`, `new`, `under-construction`, `ultra-luxury` | `new` → 361 |
-| `sort` | `relevance` (default), `price-low`, `price-high`, `newest` | works |
-| `q` | free-text search (project / builder / locality) | `ace` → 39 |
-| `suggest` | `true` for typeahead | — |
-| `projectId` / `slug` | pin one project to the top | — |
+| Param                | Values (verified)                                                                                                               | Example → total                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `page`               | 1-based                                                                                                                         | —                                   |
+| `limit`              | page size                                                                                                                       | —                                   |
+| `city`               | city slug, case-insensitive                                                                                                     | `noida` → 159                       |
+| `budget`             | `Under 50 Lakhs*`, `Up to 1Cr*`, `1-3 Cr*`, `3-5 Cr*`, `Above 5 Cr*` (website "web" labels; api forms `1Cr-3Cr` etc. also work) | `Up to 1Cr*` → 591, `1Cr-3Cr` → 613 |
+| `bhkType`            | `1 RK`, `1 BHK` … `5 BHK`, `Villa`, `Plots`                                                                                     | `3 BHK` → 1115                      |
+| `configType`         | `office`, `shops`, `showroom`, `food-court`, `kiosk`, `restaurant`, `sco-plots`                                                 | `shops` → 114                       |
+| `projectStatus`      | status name/code (not yet verified)                                                                                             | —                                   |
+| `tab`                | `all`, `residential`, `commercial`                                                                                              | `residential` → 1465                |
+| `quick`              | `ready`, `new`, `under-construction`, `ultra-luxury`                                                                            | `new` → 361                         |
+| `sort`               | `relevance` (default), `price-low`, `price-high`, `newest`                                                                      | works                               |
+| `q`                  | free-text search (project / builder / locality)                                                                                 | `ace` → 39                          |
+| `suggest`            | `true` for typeahead                                                                                                            | —                                   |
+| `projectId` / `slug` | pin one project to the top                                                                                                      | —                                   |
 
 Response:
 
@@ -89,12 +89,12 @@ Hidden builders (Ashiana) are already excluded here: `q=ashiana` → 0, and `tot
 
 ### Other project endpoints
 
-| Endpoint | Notes |
-|---|---|
-| `GET projects/get/{slug}` | Full project detail (≈10 KB). Unknown slug → **HTTP 400** (not 404) with `{ error, message, timestamp, status }`. |
-| `GET projects` | Every project, unpaginated (1619 rows, **1.16 MB**). Website loads this client-side for city/BHK listing pages. **App must not use it.** |
-| `GET public/properties` | Owner-posted (user) listings — `{ success, count, properties[] }`. Ignores `page`/`size` (returns all 155, 100 KB). |
-| `GET public/properties/{id}` | One owner listing. |
+| Endpoint                     | Notes                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET projects/get/{slug}`    | Full project detail (≈10 KB). Unknown slug → **HTTP 400** (not 404) with `{ error, message, timestamp, status }`.                        |
+| `GET projects`               | Every project, unpaginated (1619 rows, **1.16 MB**). Website loads this client-side for city/BHK listing pages. **App must not use it.** |
+| `GET public/properties`      | Owner-posted (user) listings — `{ success, count, properties[] }`. Ignores `page`/`size` (returns all 155, 100 KB).                      |
+| `GET public/properties/{id}` | One owner listing.                                                                                                                       |
 
 ### `ProjectDetail` (`projects/get/{slug}`)
 
@@ -121,8 +121,8 @@ Hidden builders (Ashiana) are already excluded here: `q=ashiana` → 0, and `tot
 
 ## 3. Builders
 
-| Endpoint | Notes |
-|---|---|
+| Endpoint                 | Notes                                                                                                                                                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET builder/get/{slug}` | `{ id, builderName, slugURL, builderDescription, builderLogo, developerGalleryImageNames, projectList: ProjectSummary[], meta… }` (11 KB for ACE, 14 projects). |
 
 ## 4. Listing / SEO pages (`/flats-in-noida`, `/3-bhk-flats-in-noida`, …)
@@ -137,37 +137,37 @@ The website filters `GET projects` (1.16 MB) in the browser. **The app should ma
 `3-bhk-flats-in-noida` → `city=noida&bhkType=3 BHK`, `shops-in-noida` → `city=noida&configType=shops`.
 The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `lib/listingFloorValidation.js`.
 
-| Endpoint | Notes |
-|---|---|
+| Endpoint                                            | Notes                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `GET listing-page-contents/get-by-slug?slug={slug}` | Admin-written SEO intro/body HTML. Returns `{}` for `flats-in-noida` (no content yet). |
-| `GET listing-page-faqs/get/{slug}` | FAQ list. Returns `[]` for `flats-in-noida`. |
+| `GET listing-page-faqs/get/{slug}`                  | FAQ list. Returns `[]` for `flats-in-noida`.                                           |
 
 ## 5. Blog
 
-| Endpoint | Notes |
-|---|---|
+| Endpoint                                                    | Notes                                                                                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `GET blog/get?page={0-based}&size={n}&from=blog&search={q}` | Spring `Page<BlogSummary>`: `{ content[], totalElements (246), totalPages, number, size, first, last, empty }`. |
-| `GET blog/get/{slug}` | Full post; `blogDescription` is HTML (~10 KB). |
-| `GET blog-category/get-all` | Categories. |
+| `GET blog/get/{slug}`                                       | Full post; `blogDescription` is HTML (~10 KB).                                                                  |
+| `GET blog-category/get-all`                                 | Categories.                                                                                                     |
 
 `BlogSummary`: `{ id, blogTitle, slugUrl, blogImage, authorName, blogCategory, categoryId, cityId, cityName, blogMetaDescription, createdAt, scheduledPublishAt, status }`.
 
 ## 6. Write endpoints (documented from code — **not called**)
 
-| Endpoint | Used for | Body (from website code) |
-|---|---|---|
-| `POST enquiry/post` | All lead forms (Enquire, Callback, Site visit, Brochure, Chatbot) | `{ name, email, phone, message, enquiryFrom, projectLink, pageName, metadataJson, whatsapp? }` → `{ isSuccess: 1 }` |
-| `POST public/properties/lead` | Lead on an owner-posted property | — |
-| `POST career` | Job application with CV | multipart |
-| 🔒 `POST/PUT user/property-listings[/{id}]` | Post Property (owner portal) | multipart: `images[]` + JSON part (`approvalStatus: "PENDING"`, `isUserSubmitted: true`, property fields). Website authenticates with **cookies** (`withCredentials`). |
-| 🔒 `GET user/property-listings` | My listings | |
-| 🔒 `GET enquiry/get-user-leads` | Owner's received leads | |
-| 🔒 `GET users/me`, `GET/POST user/activity` | Profile, activity | `Authorization: Bearer {token}` |
-| `POST app/auth/send-otp`, `POST app/auth/verify-otp` | Old phone login (component no longer used on the site) | `{ phoneNumber }`, `{ phoneNumber, otp }` → `accessToken`, refresh token |
-| `POST app/auth/google` | Google sign-in | `{ token }` |
-| `POST app/auth/logout` | | |
-| `POST app/auth/phone/{send-otp,website,login,register}` | **Current** website + broker login | Requires server-only header `X-Broker-Auth-Secret` — called only from the website's Next.js server. |
-| `POST public/search-event`, `POST public/site-traffic`, `POST public/ip-track` | Website analytics beacons | |
+| Endpoint                                                                       | Used for                                                          | Body (from website code)                                                                                                                                               |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST enquiry/post`                                                            | All lead forms (Enquire, Callback, Site visit, Brochure, Chatbot) | `{ name, email, phone, message, enquiryFrom, projectLink, pageName, metadataJson, whatsapp? }` → `{ isSuccess: 1 }`                                                    |
+| `POST public/properties/lead`                                                  | Lead on an owner-posted property                                  | —                                                                                                                                                                      |
+| `POST career`                                                                  | Job application with CV                                           | multipart                                                                                                                                                              |
+| 🔒 `POST/PUT user/property-listings[/{id}]`                                    | Post Property (owner portal)                                      | multipart: `images[]` + JSON part (`approvalStatus: "PENDING"`, `isUserSubmitted: true`, property fields). Website authenticates with **cookies** (`withCredentials`). |
+| 🔒 `GET user/property-listings`                                                | My listings                                                       |                                                                                                                                                                        |
+| 🔒 `GET enquiry/get-user-leads`                                                | Owner's received leads                                            |                                                                                                                                                                        |
+| 🔒 `GET users/me`, `GET/POST user/activity`                                    | Profile, activity                                                 | `Authorization: Bearer {token}`                                                                                                                                        |
+| `POST app/auth/send-otp`, `POST app/auth/verify-otp`                           | Old phone login (component no longer used on the site)            | `{ phoneNumber }`, `{ phoneNumber, otp }` → `accessToken`, refresh token                                                                                               |
+| `POST app/auth/google`                                                         | Google sign-in                                                    | `{ token }`                                                                                                                                                            |
+| `POST app/auth/logout`                                                         |                                                                   |                                                                                                                                                                        |
+| `POST app/auth/phone/{send-otp,website,login,register}`                        | **Current** website + broker login                                | Requires server-only header `X-Broker-Auth-Secret` — called only from the website's Next.js server.                                                                    |
+| `POST public/search-event`, `POST public/site-traffic`, `POST public/ip-track` | Website analytics beacons                                         |                                                                                                                                                                        |
 
 ### How OTP works today (important for the app)
 
@@ -212,24 +212,24 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 
 ## Missing for the app (backend work)
 
-| # | Need | Why |
-|---|---|---|
-| 1 | **Slim cities endpoint** (`id, cityName, slugURL, stateName, monumentImage, projectCount`) | `city/all` is 1.4 MB because of descriptions. |
-| 2 | **Mobile OTP auth** — `POST auth/mobile/send-otp`, `POST auth/mobile/verify-otp` → access + refresh JWT; `POST auth/refresh`; `POST auth/logout` | Current login needs a website-server secret. Rate-limited per phone and IP. |
-| 3 | **OTP-verified lead submission** — backend issues and checks the lead OTP (or accepts a signed token from #2) | Today OTP is only checked by the website server; `enquiry/post` trusts the caller. |
-| 4 | **Bearer-token support on `user/property-listings`** (+ image upload limits documented) | Website uses cookies; app will send `Authorization: Bearer`. |
-| 5 | **Saved/shortlisted projects** — `GET/POST/DELETE user/saved-projects` | New app feature. |
-| 6 | **Saved searches + alerts** | New app feature. |
-| 7 | **Device token registration** — `POST user/devices` `{ token, platform }` / `DELETE` | Push notifications. |
-| 8 | **Account deletion** — `DELETE users/me` | Apple and Google requirement for any app with sign-up. |
-| 9 | **Image resizing** (e.g. `?w=` / thumbnails) and long `Cache-Control` on images | Data cost and speed on mid-range Android. |
-| 10 | **Brochure file URL** on project detail | No brochure field exists — the site's "Download Brochure" only opens a lead form. |
-| 11 | **Project status name** in `projects/get/{slug}` (only `projectStatusId` today) | Needed for the badge; can map via `project-status` meanwhile. |
-| 12 | **Coordinates** (`lat`, `lng`) on project detail | Only a map *image* exists; native map needs coordinates. |
-| 13 | **Proper 404** for unknown slugs (currently 400) | Clean "not found" handling. |
-| 14 | **Pagination on `public/properties`** | Returns everything. |
-| 15 | **App config endpoint** (`minVersion`, `latestVersion`, feature flags, top-pick slugs) | Force-update prompt; move hard-coded website rules to the server. |
-| 16 | **OpenAPI spec** for the backend | Generate/validate the typed client. |
+| #   | Need                                                                                                                                             | Why                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| 1   | **Slim cities endpoint** (`id, cityName, slugURL, stateName, monumentImage, projectCount`)                                                       | `city/all` is 1.4 MB because of descriptions.                                      |
+| 2   | **Mobile OTP auth** — `POST auth/mobile/send-otp`, `POST auth/mobile/verify-otp` → access + refresh JWT; `POST auth/refresh`; `POST auth/logout` | Current login needs a website-server secret. Rate-limited per phone and IP.        |
+| 3   | **OTP-verified lead submission** — backend issues and checks the lead OTP (or accepts a signed token from #2)                                    | Today OTP is only checked by the website server; `enquiry/post` trusts the caller. |
+| 4   | **Bearer-token support on `user/property-listings`** (+ image upload limits documented)                                                          | Website uses cookies; app will send `Authorization: Bearer`.                       |
+| 5   | **Saved/shortlisted projects** — `GET/POST/DELETE user/saved-projects`                                                                           | New app feature.                                                                   |
+| 6   | **Saved searches + alerts**                                                                                                                      | New app feature.                                                                   |
+| 7   | **Device token registration** — `POST user/devices` `{ token, platform }` / `DELETE`                                                             | Push notifications.                                                                |
+| 8   | **Account deletion** — `DELETE users/me`                                                                                                         | Apple and Google requirement for any app with sign-up.                             |
+| 9   | **Image resizing** (e.g. `?w=` / thumbnails) and long `Cache-Control` on images                                                                  | Data cost and speed on mid-range Android.                                          |
+| 10  | **Brochure file URL** on project detail                                                                                                          | No brochure field exists — the site's "Download Brochure" only opens a lead form.  |
+| 11  | **Project status name** in `projects/get/{slug}` (only `projectStatusId` today)                                                                  | Needed for the badge; can map via `project-status` meanwhile.                      |
+| 12  | **Coordinates** (`lat`, `lng`) on project detail                                                                                                 | Only a map _image_ exists; native map needs coordinates.                           |
+| 13  | **Proper 404** for unknown slugs (currently 400)                                                                                                 | Clean "not found" handling.                                                        |
+| 14  | **Pagination on `public/properties`**                                                                                                            | Returns everything.                                                                |
+| 15  | **App config endpoint** (`minVersion`, `latestVersion`, feature flags, top-pick slugs)                                                           | Force-update prompt; move hard-coded website rules to the server.                  |
+| 16  | **OpenAPI spec** for the backend                                                                                                                 | Generate/validate the typed client.                                                |
 
 ## Questions for the client
 
@@ -238,8 +238,8 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
    endpoint still live in production, and does it return the OTP? If yes, it's a security issue.
 2. **Who owns the backend** and can schedule items 1–16 above? Is there a staging API?
    (`.env.example` points to `localhost:8005` for development.)
-3. **Price data**: some prices look like lakhs entered as crores — e.g. *KLJ Platinum Heights* ₹60 Cr for
-   2 BHK 930 sq ft, *MGH Mulberry County* ₹50.4 Cr for 2 BHK 1050 sq ft. 11 projects are ≥ ₹20 Cr. Please
+3. **Price data**: some prices look like lakhs entered as crores — e.g. _KLJ Platinum Heights_ ₹60 Cr for
+   2 BHK 930 sq ft, _MGH Mulberry County_ ₹50.4 Cr for 2 BHK 1050 sq ft. 11 projects are ≥ ₹20 Cr. Please
    review before launch.
 4. **42 projects have no city** (`cityName`/`citySlug` null) — they won't appear in any city page or filter.
 5. **13 projects have no thumbnail.**
@@ -260,14 +260,14 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 
 ## Brand (for design work)
 
-| | Value | Source |
-|---|---|---|
-| Primary green | `#0D5834` (deep forest) | `globals.css`, most-used colour (305 uses) |
-| Gold accent | `#C9A24D` (`--btn-normal-color`), `#CDA958`, `#CFAB5A` | Buttons, highlights |
-| Secondary green | `#68AC78` (`--bg-color`), `#148A3D` | Backgrounds, success |
-| Dark green | `#0C2E23`, `#005032` | Footers, headers |
-| Neutrals | Tailwind grays `#111827` … `#F3F4F6` | Text, borders |
-| Body font | **Inter** 400/500/600/700 | `src/app/layout.js` |
-| Accent font | **Damion** (script) | Decorative headings |
-| Logo | `public/logo.webp` — gold + green houses, white wordmark (for dark backgrounds); `public/logo_flag_color.png` — saffron/white/green tricolour houses, black wordmark (light backgrounds) | |
-| Tone | "Verified properties", trust, transparency ("Fact"), Delhi NCR focus | Home page title/description |
+|                 | Value                                                                                                                                                                                    | Source                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Primary green   | `#0D5834` (deep forest)                                                                                                                                                                  | `globals.css`, most-used colour (305 uses) |
+| Gold accent     | `#C9A24D` (`--btn-normal-color`), `#CDA958`, `#CFAB5A`                                                                                                                                   | Buttons, highlights                        |
+| Secondary green | `#68AC78` (`--bg-color`), `#148A3D`                                                                                                                                                      | Backgrounds, success                       |
+| Dark green      | `#0C2E23`, `#005032`                                                                                                                                                                     | Footers, headers                           |
+| Neutrals        | Tailwind grays `#111827` … `#F3F4F6`                                                                                                                                                     | Text, borders                              |
+| Body font       | **Inter** 400/500/600/700                                                                                                                                                                | `src/app/layout.js`                        |
+| Accent font     | **Damion** (script)                                                                                                                                                                      | Decorative headings                        |
+| Logo            | `public/logo.webp` — gold + green houses, white wordmark (for dark backgrounds); `public/logo_flag_color.png` — saffron/white/green tricolour houses, black wordmark (light backgrounds) |                                            |
+| Tone            | "Verified properties", trust, transparency ("Fact"), Delhi NCR focus                                                                                                                     | Home page title/description                |

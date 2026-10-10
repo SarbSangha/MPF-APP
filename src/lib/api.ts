@@ -9,7 +9,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiGet<T>(path: string, params?: Record<string, string | number>): Promise<T> {
+export async function apiGet<T>(
+  path: string,
+  params?: Record<string, string | number>,
+): Promise<T> {
   const url = new URL(path.replace(/^\//, ''), config.apiUrl);
   if (params) for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
 
