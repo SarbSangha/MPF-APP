@@ -44,21 +44,21 @@ All endpoints below are public (no auth) unless marked 🔒.
 
 Used by the website `/projects` page. **Server-side filtering, sorting, pagination and search all work.**
 
-| Param                | Values (verified)                                                                                                               | Example → total                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `page`               | 1-based                                                                                                                         | —                                   |
-| `limit`              | page size                                                                                                                       | —                                   |
-| `city`               | city slug, case-insensitive                                                                                                     | `noida` → 159                       |
-| `budget`             | `Under 50 Lakhs*`, `Up to 1Cr*`, `1-3 Cr*`, `3-5 Cr*`, `Above 5 Cr*` (website "web" labels; api forms `1Cr-3Cr` etc. also work) | `Up to 1Cr*` → 591, `1Cr-3Cr` → 613 |
-| `bhkType`            | `1 RK`, `1 BHK` … `5 BHK`, `Villa`, `Plots`                                                                                     | `3 BHK` → 1115                      |
-| `configType`         | `office`, `shops`, `showroom`, `food-court`, `kiosk`, `restaurant`, `sco-plots`                                                 | `shops` → 114                       |
-| `projectStatus`      | status name/code (not yet verified)                                                                                             | —                                   |
-| `tab`                | `all`, `residential`, `commercial`                                                                                              | `residential` → 1465                |
-| `quick`              | `ready`, `new`, `under-construction`, `ultra-luxury`                                                                            | `new` → 361                         |
-| `sort`               | `relevance` (default), `price-low`, `price-high`, `newest`                                                                      | works                               |
-| `q`                  | free-text search (project / builder / locality)                                                                                 | `ace` → 39                          |
-| `suggest`            | `true` for typeahead                                                                                                            | —                                   |
-| `projectId` / `slug` | pin one project to the top                                                                                                      | —                                   |
+| Param                | Values (verified)                                                                                                                                                                                        | Example → total      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `page`               | 1-based                                                                                                                                                                                                  | —                    |
+| `limit`              | page size                                                                                                                                                                                                | —                    |
+| `city`               | city slug, case-insensitive. `gurgaon` = `gurugram` (369 both); `delhi` → **0**, `dwarka` → 1 (not merged)                                                                                               | `noida` → 159        |
+| `budget`             | `Under 50 Lakhs*` (145), `Up to 1Cr*` (591), `1-3 Cr*` (613), `3-5 Cr*` (139), `Above 5 Cr*` (116) — website labels, asterisk included; all five verified. App sends these (`src/api/domain/budget.ts`). | `Up to 1Cr*` → 591   |
+| `bhkType`            | `1 RK`, `1 BHK` … `5 BHK`, `Villa`, `Plots`                                                                                                                                                              | `3 BHK` → 1115       |
+| `configType`         | `office`, `shops`, `showroom`, `food-court`, `kiosk`, `restaurant`, `sco-plots`                                                                                                                          | `shops` → 114        |
+| `projectStatus`      | status **name** (`New Launched`, `Ready To Move`, …). Codes such as `NEW_LAUNCHED` return 0.                                                                                                             | `New Launched` → 361 |
+| `tab`                | `all`, `residential`, `commercial`                                                                                                                                                                       | `residential` → 1465 |
+| `quick`              | `ready`, `new`, `under-construction`, `ultra-luxury`                                                                                                                                                     | `new` → 361          |
+| `sort`               | `relevance` (default), `price-low`, `price-high`, `newest`                                                                                                                                               | works                |
+| `q`                  | free-text search (project / builder / locality)                                                                                                                                                          | `ace` → 39           |
+| `suggest`            | `true` for typeahead                                                                                                                                                                                     | —                    |
+| `projectId` / `slug` | pin one project to the top                                                                                                                                                                               | —                    |
 
 Response:
 
@@ -184,13 +184,23 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 - Pattern: `{IMAGE_URL}{folder}/{…}/{filename}` where `IMAGE_URL = https://apis.mypropertyfact.in/api/v1/get/images/`
   - Projects: `properties/{projectSlug}/{filename}` (thumbnail, banner, logo, gallery, desktop/mobile images, locationMap)
   - Builders: `builders/{builderSlug}/{builderLogo}` · Blog: `blog/{blogImage}` · Owner listings: `property-listings/{listingId}/{filename}`
-  - Icons: `fetch-image/amenity/{file}`, `fetch-image/nearby-benefit/{file}`, `fetch-image/feature/{file}`
+  - Icons: `amenity/{file}`, `nearby-benefit/{file}` (the older `{API}fetch-image/amenity/…` paths also work)
   - City monuments: `cities/{monumentImage}`
+  - All of the above verified 200 on 2026-10-10. Built by `src/api/images.ts`.
 - Filenames may already be absolute URLs or start with `/` (website-local static file) — use them as-is.
+- PNG files are served with `Content-Type: image/jpeg`. Harmless: expo-image detects the real format.
 - **No resizing**: `?w=300` is ignored; a card thumbnail is ~72 KB. The website relies on Next.js image
-  optimisation, which the app doesn't have.
-- **No caching headers**: `Cache-Control: no-cache, no-store, max-age=0`. expo-image's disk cache will
-  still help, but CDN/browser caching is defeated.
+  optimisation, which the app doesn't have. The helper accepts a `width` but does not send it until the
+  API can resize (adding it now would only split the cache across identical files).
+- **No caching headers**: `Cache-Control: no-cache, no-store, max-age=0`. This defeats CDN and browser
+  caching, but **not the app's image cache**:
+  - expo-image is configured with `cachePolicy="memory-disk"` (`IMAGE_CACHE_POLICY` in `src/api/images.ts`).
+  - Checked in expo-image 57 native source: on Android, `memory-disk` keeps Glide's default disk
+    strategy, whose cache is keyed by URL and ignores HTTP `Cache-Control`; on iOS it maps to
+    SDWebImage `SDImageCacheType.all`, also keyed by URL and independent of HTTP headers.
+  - So each image is downloaded once per device and then served from memory/disk.
+  - **On-device confirmation pending** (needs the Android emulator): load a project card twice and check
+    expo-image's `onLoad` event reports `cacheType: 'memory'` or `'disk'` on the second load.
 - Website overrides 15 card thumbnails with local files (`lib/projectImageUrl.js` → `CARD_THUMBNAIL_OVERRIDES`).
   The app won't have those files — the API thumbnails will show instead.
 
@@ -200,13 +210,32 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
    `ashiana-` are hidden everywhere (`app/_global_components/hiddenBuilderUtils.js`). The paged listing
    already excludes them; **`city/get`, `builder/get`, `project-types/get`, `builder/get-all` and
    `projects/get/{slug}` do not** — filter client-side.
-2. **City aliases**: `gurgaon`/`gurugram`, `noida-extension`/`greater-noida`, `dwarka` → `delhi` etc. are
-   merged (`app/_global_components/cityAliasUtils.js`).
+2. **City aliases**: only `gurgaon` → `gurugram` and `dwarka` → `delhi` are merged
+   (`app/_global_components/cityAliasUtils.js`); both legacy slugs are hidden from city lists.
+   Goa / North Goa / South Goa and Noida Extension / Greater Noida are **separate** cities on the website.
+   The API merges Gurgaon itself but not Delhi (`city=delhi` → 0 projects).
+   _(Corrected 10 Oct: an earlier version of this doc wrongly listed noida-extension/greater-noida as merged.)_
 3. **Price**: `projectPrice` is crores as a string; values `< 1` display in lakhs (₹ 65 L); non-numeric →
    "Price on Request".
 4. **Budget buckets**: Under 50 L · Up to 1 Cr · 1–3 Cr · 3–5 Cr · Above 5 Cr (`projectFilterUtils.js`).
 5. **Top picks** on Home: pinned project slugs, else a rotating builder pick every 4 days
    (`masterFunction.jsx` → `fetchTopPicksProjects`). Hard-coded in the website.
+
+Rules 1–4 are implemented, with tests, in **`src/api/domain/`** — the only place they live in the app.
+Each file names the backend item below that would let us delete it. Data is displayed exactly as the
+API sends it; suspicious values are not "corrected" in code.
+
+## Fallbacks until the backend catches up (later sprints — not built yet)
+
+| Feature              | Sprint | Fallback                                                                                                                                                | Real version needs       |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Project location map | 3      | Show the `locationMap` image, plus "Open in Google Maps / Apple Maps" using an **address search** (project name + locality + city)                      | #12 coordinates          |
+| Download Brochure    | 3      | Lead-gated like the website: the button opens the enquiry form; no file download                                                                        | #10 brochure files       |
+| Enquiry submit       | 3      | Built behind a `LeadService` interface. **Mock implementation in development** (never posts to production); real implementation plugs in when #3 exists | #3 OTP-verified enquiry  |
+| Login / OTP          | 4      | Built behind an `AuthService` interface with a **mock in development** (fixed test OTP); real implementation when #2 exists                             | #2 mobile OTP auth       |
+| City picker          | 1      | Static list in `src/api/domain/static-cities.ts`, generated from `city/all` on 10 Oct                                                                   | #1 light cities endpoint |
+| Delhi listings       | 2      | `city=delhi` returns 0; the Delhi page shows whatever the API returns (currently empty) until the backend merges `dwarka`                               | #18 alias merge          |
+| Image sizes          | —      | Full-size files, cached on device                                                                                                                       | #9 resizing              |
 
 ---
 
@@ -230,21 +259,30 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 | 14  | **Pagination on `public/properties`**                                                                                                            | Returns everything.                                                                |
 | 15  | **App config endpoint** (`minVersion`, `latestVersion`, feature flags, top-pick slugs)                                                           | Force-update prompt; move hard-coded website rules to the server.                  |
 | 16  | **OpenAPI spec** for the backend                                                                                                                 | Generate/validate the typed client.                                                |
+| 17  | **`hidden` flag** on builders/projects, filtered by every endpoint                                                                               | Ashiana hiding is hard-coded in website and app (`src/api/domain/hidden.ts`).      |
+| 18  | **Merge city aliases server-side** (`city=delhi` should include `dwarka` projects)                                                               | Delhi listing returns 0 today; Gurgaon/Gurugram is already merged.                 |
+| 19  | **Numeric price** (rupees) + explicit "price on request" flag                                                                                    | `projectPrice` is a crores string mixed with text (`src/api/domain/price.ts`).     |
+
+**Priority for the backend team** (blocks app sprints): #3 OTP-verified enquiry (Sprint 3) and the
+security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · #1 light cities ·
+#9 image resizing + caching · #12 coordinates, #10 brochures, #11 status name.
 
 ## Questions for the client
 
 1. **OTP security**: the backend `enquiry/post` accepts leads without OTP proof, and the unused
    `app/auth/send-otp` code expects the OTP back in the response ("Development only"). Is that
    endpoint still live in production, and does it return the OTP? If yes, it's a security issue.
-2. **Who owns the backend** and can schedule items 1–16 above? Is there a staging API?
+2. **Who owns the backend** and can schedule items 1–19 above? Is there a staging API?
    (`.env.example` points to `localhost:8005` for development.)
 3. **Price data**: some prices look like lakhs entered as crores — e.g. _KLJ Platinum Heights_ ₹60 Cr for
    2 BHK 930 sq ft, _MGH Mulberry County_ ₹50.4 Cr for 2 BHK 1050 sq ft. 11 projects are ≥ ₹20 Cr. Please
    review before launch.
 4. **42 projects have no city** (`cityName`/`citySlug` null) — they won't appear in any city page or filter.
 5. **13 projects have no thumbnail.**
-6. **Duplicate cities**: `gurgaon` and `gurugram`, `goa`/`north-goa`/`south-goa`, `noida-extension` — which are
-   canonical for the app's city picker?
+6. **Duplicate cities**: the website merges `gurgaon` → `gurugram` and `dwarka` → `delhi`, but keeps
+   `goa`, `north-goa` and `south-goa` separate, and `noida-extension` separate from `greater-noida`.
+   Should the app keep the same split? And Delhi currently has **0** projects under `delhi` (its one
+   project is filed under `dwarka`) — can the data be moved?
 7. **Status "Completed" vs "Ready To Move"** (57 vs 708) — show as one badge or two?
 8. **Brochures**: is there a real PDF per project, or is "Download Brochure" always a lead form?
 9. **Floor plans**: the site shows "Floor Plans & Price" but the API has no price or plan image per BHK.
