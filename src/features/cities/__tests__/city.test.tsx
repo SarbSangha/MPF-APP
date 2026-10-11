@@ -15,6 +15,7 @@ import {
   screen,
   waitFor,
   within,
+  settleQueries,
 } from '@/test-utils/render';
 
 jest.mock('@/api/endpoints/projects', () => ({
@@ -77,7 +78,7 @@ function renderCity(slug: string, params: Record<string, string> = {}) {
     </QueryClientProvider>,
   );
 }
-const settle = () => waitFor(() => expect(client.isFetching()).toBe(0));
+const settle = () => settleQueries(client);
 
 beforeEach(() => {
   mockSetParams.mockReset();
@@ -89,6 +90,10 @@ beforeEach(() => {
     .mockResolvedValue({ ...city, cityDescription: LONG_GUIDE, projectList: projects });
   (getListingPageContent as jest.Mock).mockReset().mockResolvedValue({});
   (getListingPageFaqs as jest.Mock).mockReset().mockResolvedValue([]);
+});
+
+afterEach(async () => {
+  if (client) await settleQueries(client);
 });
 
 describe('city page', () => {

@@ -14,6 +14,7 @@ import {
   waitFor,
   within,
   createTestQueryClient,
+  settleQueries,
 } from '@/test-utils/render';
 
 import { HomeScreen } from '../HomeScreen';
@@ -44,7 +45,7 @@ async function renderHome() {
     </QueryClientProvider>,
   );
   // Every section loads in the background; settle them inside the test (no updates after it)
-  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await settleQueries(client);
   return result;
 }
 
@@ -54,6 +55,11 @@ beforeEach(() => {
   listing.mockReset();
   (getTestimonials as jest.Mock).mockResolvedValue(testimonials);
   (getBuilderDetail as jest.Mock).mockResolvedValue({ projectList: [] });
+});
+
+// Sections start follow-up requests (top picks fall back to a builder); let them finish in the test
+afterEach(async () => {
+  if (client) await settleQueries(client);
 });
 
 describe('HomeScreen', () => {
@@ -134,6 +140,6 @@ describe('HomeScreen', () => {
     fireEvent.press(screen.getByRole('radio', { name: 'Gurugram, Haryana' }));
     expect(useCityStore.getState().citySlug).toBe('gurugram');
     // The new city starts new requests; let them finish inside the test
-    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await settleQueries(client);
   });
 });

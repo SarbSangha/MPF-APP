@@ -7,8 +7,8 @@ import { useTheme } from '@/theme';
 import { Icon } from './Icon';
 
 export interface ImageProps extends Omit<ExpoImageProps, 'source' | 'cachePolicy'> {
-  /** Full URL from api/images, or null when the API sent no file */
-  uri: string | null;
+  /** Full URL from api/images, a bundled asset (require(...)), or null when the API sent no file */
+  uri: string | number | null;
   /** Describe the photo, or pass "" for decorative images */
   alt: string;
 }
@@ -29,7 +29,7 @@ export function Image({ uri, alt, style, contentFit = 'cover', ...rest }: ImageP
       accessibilityLabel={decorative ? undefined : alt}
       importantForAccessibility={decorative ? 'no-hide-descendants' : 'yes'}
     >
-      {uri ? (
+      {uri !== null && uri !== '' ? (
         <ExpoImage
           source={uri}
           style={StyleSheet.absoluteFill}

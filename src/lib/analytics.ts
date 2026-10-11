@@ -6,6 +6,9 @@ import { logger } from './logger';
  *
  * Never include personal data (name, phone, email) in event params.
  */
+/** Which project-screen action set produced a click (src/config/contact.ts). */
+type ActionsMode = 'direct' | 'website';
+
 export type AnalyticsEvent =
   | { name: 'search'; params: { query: string; resultCount?: number } }
   | { name: 'filter_apply'; params: { filter: string; value: string } }
@@ -16,8 +19,16 @@ export type AnalyticsEvent =
   | { name: 'view_item'; params: { projectSlug: string; city?: string; builder?: string } }
   | { name: 'enquiry_start'; params: { projectSlug?: string; source: string } }
   | { name: 'enquiry_submit'; params: { projectSlug?: string; source: string } }
-  | { name: 'call_click'; params: { projectSlug?: string; source?: string } }
-  | { name: 'whatsapp_click'; params: { projectSlug?: string; source?: string } }
+  | { name: 'call_click'; params: { projectSlug?: string; source?: string; mode?: ActionsMode } }
+  | {
+      name: 'whatsapp_click';
+      params: { projectSlug?: string; source?: string; mode?: ActionsMode };
+    }
+  | {
+      name: 'enquiry_open';
+      params: { projectSlug?: string; source: string; mode?: ActionsMode; kind?: 'expert_advice' };
+    }
+  | { name: 'save_item'; params: { projectSlug: string; saved: boolean } }
   | { name: 'share'; params: { contentType: 'project' | 'blog' | 'builder'; id: string } }
   | { name: 'brochure_request'; params: { projectSlug: string } }
   | { name: 'login'; params: { method: 'otp' } }

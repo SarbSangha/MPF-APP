@@ -64,6 +64,9 @@ export const projectDetailSchema = z.object({
   slugURL: z.string(),
   projectPrice: text,
   projectLocality: text,
+  /** City and state names (null for some projects) */
+  city: text,
+  state: text,
   projectConfiguration: text,
   propertyTypeName: text,
   propertyTypeId: num,

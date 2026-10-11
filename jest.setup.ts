@@ -1,3 +1,4 @@
+import 'react-native-gesture-handler/jestSetup';
 // Global test setup. Feature-specific mocks belong next to their tests.
 
 // react-native-mmkv eagerly loads the native Nitro module on import, which does not exist in
@@ -99,4 +100,41 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   }
   Ionicons.glyphMap = new Proxy({}, { get: () => 0 });
   return { __esModule: true, default: Ionicons };
+});
+
+// react-native-zoom-toolkit's Gallery needs real gestures; tests get a pager stand-in that
+// renders the current photo and exposes onIndexChange through a "gallery-pager" swipe event.
+jest.mock('react-native-zoom-toolkit', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const Gallery = React.forwardRef(function Gallery(
+    props: {
+      data: unknown[];
+      renderItem: (item: unknown, index: number) => React.ReactNode;
+      initialIndex?: number;
+      onIndexChange?: (index: number) => void;
+    },
+    ref: React.Ref<unknown>,
+  ) {
+    const [index, setIndex] = React.useState(props.initialIndex ?? 0);
+    React.useImperativeHandle(ref, () => ({ setIndex, reset: () => {}, getState: () => ({}) }));
+    return React.createElement(
+      View,
+      {
+        testID: 'gallery-pager',
+        onSwipe: (next: number) => {
+          setIndex(next);
+          props.onIndexChange?.(next);
+        },
+      },
+      props.renderItem(props.data[index], index),
+    );
+  });
+  return {
+    Gallery,
+    fitContainer: (aspect: number, size: { width: number; height: number }) => ({
+      width: size.width,
+      height: size.width / aspect,
+    }),
+  };
 });

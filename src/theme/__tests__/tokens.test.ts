@@ -59,6 +59,12 @@ describe('colour tokens meet WCAG 2.2 AA', () => {
       expect(contrastRatio(colors.onPhoto, scrimOverWhite())).toBeGreaterThanOrEqual(AA_TEXT);
     });
 
+    it('gallery counter and close button on the viewer background', () => {
+      expect(contrastRatio(colors.onPhoto, colors.galleryBackground)).toBeGreaterThanOrEqual(
+        AA_TEXT,
+      );
+    });
+
     it('gold price on the photo scrim (large text)', () => {
       expect(contrastRatio(colors.onPhotoPrice, scrimOverWhite())).toBeGreaterThanOrEqual(
         AA_LARGE_TEXT,

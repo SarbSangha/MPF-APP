@@ -5,7 +5,12 @@ import { getListingPageContent, getListingPageFaqs } from '@/api/endpoints/conte
 import { getProjectListing } from '@/api/endpoints/projects';
 import { projectListingPageSchema } from '@/api/schemas/project';
 import SeoListingRoute from '@/app/listing/[slug]';
-import { createTestQueryClient, renderWithProviders, screen, waitFor } from '@/test-utils/render';
+import {
+  createTestQueryClient,
+  renderWithProviders,
+  screen,
+  settleQueries,
+} from '@/test-utils/render';
 
 jest.mock('@/api/endpoints/projects', () => ({
   ...jest.requireActual('@/api/endpoints/projects'),
@@ -48,6 +53,10 @@ beforeEach(() => {
   (getListingPageFaqs as jest.Mock).mockReset().mockResolvedValue([]);
 });
 
+afterEach(async () => {
+  if (client) await settleQueries(client);
+});
+
 describe('SEO listing pages', () => {
   it('title, preset locked to the city, and the slug’s SEO content', async () => {
     renderSeo('3-bhk-new-projects-in-noida');
@@ -64,7 +73,7 @@ describe('SEO listing pages', () => {
       '3-bhk-new-projects-in-noida',
       expect.anything(),
     );
-    await waitFor(() => expect(client.isFetching()).toBe(0));
+    await settleQueries(client);
   });
 
   it('unknown pages are not found', () => {

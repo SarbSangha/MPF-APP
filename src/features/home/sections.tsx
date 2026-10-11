@@ -18,6 +18,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { SALES_PHONE, TOP_DEVELOPERS } from '@/config/home';
+import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { useTheme } from '@/theme';
 
@@ -70,12 +71,15 @@ function CarouselSkeleton() {
   );
 }
 
-function openProject(project: ProjectSummary, listName: string, index: number) {
-  analytics.track({
-    name: 'select_item',
-    params: { listName, projectSlug: project.slugURL, index },
-  });
-  router.push(`/project/${project.slugURL}` as Href);
+function useOpenProjectFrom() {
+  const open = useOpenProject();
+  return (project: ProjectSummary, listName: string, index: number) => {
+    analytics.track({
+      name: 'select_item',
+      params: { listName, projectSlug: project.slugURL, index },
+    });
+    open(project.slugURL);
+  };
 }
 
 const withCity = (path: string, city: string | null) =>
@@ -152,6 +156,7 @@ export function QuickLinks({ city }: { city: string | null }) {
 // ---------- Featured new launches ----------
 
 export function FeaturedLaunches({ city }: { city: string | null }) {
+  const openProject = useOpenProjectFrom();
   const { t } = useTranslation();
   const query = useFeaturedLaunches(city);
   const cityName = city ? findCity(city)?.name : undefined;
@@ -186,6 +191,7 @@ export function FeaturedLaunches({ city }: { city: string | null }) {
 // ---------- Top picks ----------
 
 export function TopPicks() {
+  const openProject = useOpenProjectFrom();
   const theme = useTheme();
   const { t } = useTranslation();
   const { picks, isPending, error, refetch } = useTopPicks();

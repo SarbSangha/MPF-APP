@@ -1,4 +1,4 @@
-import { render, type RenderOptions } from '@testing-library/react-native';
+import { act, render, waitFor, type RenderOptions } from '@testing-library/react-native';
 import { QueryClient } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 
@@ -34,3 +34,18 @@ export function createTestQueryClient() {
 }
 
 export * from '@testing-library/react-native';
+
+/**
+ * Waits until no request is running *and* none starts on the next render (dependent queries are
+ * enabled only after the first ones finish), so nothing updates after the test ends.
+ */
+export async function settleQueries(client: QueryClient) {
+  for (let round = 0; round < 5; round += 1) {
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    // A short pause inside act also lets list virtualisation timers (FlatList batches) run
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+    if (client.isFetching() === 0) return;
+  }
+}

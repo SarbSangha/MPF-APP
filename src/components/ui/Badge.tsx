@@ -61,13 +61,20 @@ export function badgeKindForStatus(key: ProjectStatusKey | undefined): BadgeKind
 }
 
 /** RERA trust badge. Says "not available" rather than hiding when the API has no number. */
-export function ReraBadge({ reraNo }: { reraNo: string | null | undefined }) {
+export function ReraBadge({
+  reraNo,
+  showNumber = false,
+}: {
+  reraNo: string | null | undefined;
+  /** Project detail: "RERA: UPRERAPRJ…" like the website; cards keep the short label */
+  showNumber?: boolean;
+}) {
   const registered = Boolean(reraNo?.trim());
   return registered ? (
     <Badge
       kind="rera"
       icon="shield-checkmark"
-      label="RERA registered"
+      label={showNumber ? `RERA: ${reraNo!.trim()}` : 'RERA registered'}
       accessibilityLabel={`RERA registered, number ${reraNo}`}
     />
   ) : (

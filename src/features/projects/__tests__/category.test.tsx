@@ -12,6 +12,7 @@ import {
   renderWithProviders,
   screen,
   waitFor,
+  settleQueries,
 } from '@/test-utils/render';
 
 import { CategoryListingScreen, type ListingCategory } from '../CategoryListingScreen';
@@ -44,7 +45,7 @@ function renderCategory(category: ListingCategory) {
     </QueryClientProvider>,
   );
 }
-const settle = () => waitFor(() => expect(client.isFetching()).toBe(0));
+const settle = () => settleQueries(client);
 
 beforeEach(() => {
   getListing.mockReset().mockResolvedValue({ ...page, total: 708, totalPages: 1 });
@@ -52,6 +53,10 @@ beforeEach(() => {
   getFaqs
     .mockReset()
     .mockRejectedValue(new ApiError({ kind: 'http', status: 400, path: 'f', message: 'bad' }));
+});
+
+afterEach(async () => {
+  if (client) await settleQueries(client);
 });
 
 describe('category listings', () => {

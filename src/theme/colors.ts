@@ -71,6 +71,8 @@ export interface ColorTokens {
   /** Gold price on photoScrim (large text) */
   onPhotoPrice: string;
   backdrop: string;
+  /** Full-screen photo viewer background (both schemes) */
+  galleryBackground: string;
   skeleton: string;
   skeletonHighlight: string;
   focus: string;
@@ -133,6 +135,7 @@ export const lightColors: ColorTokens = {
   onPhoto: '#FFFFFF',
   onPhotoPrice: '#F4D58A',
   backdrop: 'rgba(0,0,0,0.45)',
+  galleryBackground: '#000000',
   skeleton: '#E4E8E9',
   skeletonHighlight: '#F1F3F4',
   focus: '#0D5834',
@@ -191,6 +194,7 @@ export const darkColors: ColorTokens = {
   onPhoto: '#FFFFFF',
   onPhotoPrice: '#F4D58A',
   backdrop: 'rgba(0,0,0,0.6)',
+  galleryBackground: '#000000',
   skeleton: '#222A28',
   skeletonHighlight: '#2C3532',
   focus: '#5DBA7D',

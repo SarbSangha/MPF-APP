@@ -8,18 +8,28 @@ import { Button } from './Button';
 export interface StickyActionBarProps {
   onCall?: () => void;
   onWhatsApp?: () => void;
+  /** Website mode: replaces Call and WhatsApp (src/config/contact.ts) */
+  onExpertAdvice?: () => void;
   onEnquire: () => void;
+  callLabel?: string;
+  whatsAppLabel?: string;
+  expertAdviceLabel?: string;
   enquireLabel?: string;
 }
 
 /**
- * Call · WhatsApp · Enquire, pinned to the bottom of every project screen. Enquire is the only
- * gold (accent) button in the app. Pass as <Screen footer>.
+ * Pinned to the bottom of every project screen: Call · WhatsApp · Enquire, or Expert Advice ·
+ * Enquire (website mode). Enquire is the only gold (accent) button in the app. Pass as
+ * <Screen footer>.
  */
 export function StickyActionBar({
   onCall,
   onWhatsApp,
+  onExpertAdvice,
   onEnquire,
+  callLabel = 'Call',
+  whatsAppLabel = 'WhatsApp',
+  expertAdviceLabel = 'Expert Advice',
   enquireLabel = 'Enquire',
 }: StickyActionBarProps) {
   const theme = useTheme();
@@ -38,23 +48,47 @@ export function StickyActionBar({
           gap: theme.spacing.sm,
         },
       ]}
+      testID="sticky-action-bar"
     >
-      {onCall ? (
-        <View style={styles.side}>
-          <Button label="Call" icon="call" variant="secondary" onPress={onCall} fullWidth />
-        </View>
-      ) : null}
-      {onWhatsApp ? (
-        <View style={styles.side}>
+      {onExpertAdvice ? (
+        <View style={styles.wide}>
           <Button
-            label="WhatsApp"
-            icon="logo-whatsapp"
+            label={expertAdviceLabel}
+            icon="chatbubbles-outline"
             variant="secondary"
-            onPress={onWhatsApp}
+            onPress={onExpertAdvice}
             fullWidth
+            testID="action-expert-advice"
           />
         </View>
-      ) : null}
+      ) : (
+        <>
+          {onCall ? (
+            <View style={styles.side}>
+              <Button
+                label={callLabel}
+                icon="call"
+                variant="secondary"
+                onPress={onCall}
+                fullWidth
+                testID="action-call"
+              />
+            </View>
+          ) : null}
+          {onWhatsApp ? (
+            <View style={styles.side}>
+              <Button
+                label={whatsAppLabel}
+                icon="logo-whatsapp"
+                variant="secondary"
+                onPress={onWhatsApp}
+                fullWidth
+                testID="action-whatsapp"
+              />
+            </View>
+          ) : null}
+        </>
+      )}
       <View style={styles.main}>
         <Button
           label={enquireLabel}
@@ -62,6 +96,7 @@ export function StickyActionBar({
           variant="accent"
           onPress={onEnquire}
           fullWidth
+          testID="action-enquire"
         />
       </View>
     </View>
@@ -71,5 +106,6 @@ export function StickyActionBar({
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center' },
   side: { flex: 1 },
+  wide: { flex: 1.3 },
   main: { flex: 1.3 },
 });

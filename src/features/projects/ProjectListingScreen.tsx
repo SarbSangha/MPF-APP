@@ -26,6 +26,7 @@ import {
 } from '@/api/domain/listing';
 import type { ProjectSummary } from '@/api/schemas/project';
 import { EmptyState, ErrorState, Header, Icon, ProjectCard, Text } from '@/components/ui';
+import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { useTheme } from '@/theme';
 
@@ -122,6 +123,7 @@ function ListingView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming]);
   const listing = useProjectListing(filters);
+  const openProject = useOpenProject();
   const list = useRef<FlashListRef<ProjectSummary>>(null);
   const filtersSheet = useRef<FiltersSheetHandle>(null);
   const sortSheet = useRef<SortSheetHandle>(null);
@@ -167,11 +169,11 @@ function ListingView({
             name: 'select_item',
             params: { listName, projectSlug: item.slugURL, index },
           });
-          router.push(`/project/${item.slugURL}`);
+          openProject(item.slugURL);
         }}
       />
     ),
-    [listName],
+    [listName, openProject],
   );
 
   const cityName =

@@ -3,9 +3,9 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { projectPhotos } from '@/api/domain/project-media';
 import { statusFromId } from '@/api/domain/status';
 import { ApiError } from '@/api/errors';
-import { imageUrl } from '@/api/images';
 import { projectQueries } from '@/api/queries';
 import {
   Accordion,
@@ -172,20 +172,12 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
           {project ? (
             <View style={{ marginHorizontal: -theme.layout.screenPadding, overflow: 'hidden' }}>
               <ProjectHero
-                imageUri={imageUrl({
-                  type: 'project',
-                  projectSlug: project.slugURL,
-                  file:
-                    project.desktopImages[0]?.desktopImage ??
-                    project.galleryImages[0]?.imageName ??
-                    project.projectThumbnailImage,
-                })}
+                images={projectPhotos(project).map((photo) => photo.url)}
                 name={project.projectName}
                 place={[project.projectLocality, project.builder?.builderName]
                   .filter(Boolean)
                   .join(' · by ')}
                 price={project.projectPrice}
-                photoCount={project.galleryImages.length + project.desktopImages.length}
                 badges={
                   <>
                     {status ? (
@@ -371,6 +363,11 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
 
         <Section title="Rich text (API HTML)">
           <RichText html={RICH_TEXT_SAMPLE} collapsedLines={3} />
+          <Accordion>
+            <AccordionItem title="Is the project RERA registered?">
+              <RichText html="<p>Yes — <strong>UPRERAPRJ677887</strong>.</p>" />
+            </AccordionItem>
+          </Accordion>
         </Section>
 
         <Section title="Typography">

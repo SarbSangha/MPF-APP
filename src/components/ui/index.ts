@@ -6,6 +6,7 @@ export { Card, type CardProps } from './Card';
 export { Chip, type ChipProps } from './Chip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
+export { GalleryViewer, type GalleryViewerProps } from './GalleryViewer';
 export { Header, type HeaderAction, type HeaderProps } from './Header';
 export { HighlightedText, type HighlightedTextProps } from './HighlightedText';
 export { Icon, type IconName, type IconProps } from './Icon';

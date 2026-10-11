@@ -12,6 +12,7 @@ import {
   screen,
   waitFor,
   createTestQueryClient,
+  settleQueries,
 } from '@/test-utils/render';
 
 import { ListingHeader } from '../ListingHeader';
@@ -68,7 +69,7 @@ beforeEach(() => {
 
 /** Wait for refetches started by the test, so none finish after it ends. */
 async function settle() {
-  if (client) await waitFor(() => expect(client!.isFetching()).toBe(0));
+  if (client) await settleQueries(client);
 }
 
 describe('ProjectListingScreen states', () => {
