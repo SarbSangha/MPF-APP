@@ -2,52 +2,108 @@
 
 # My Property Fact — mobile app
 
-Native Android/iOS app for mypropertyfact.in (real-estate listings and lead generation, India).
-Every website feature is rebuilt as a native screen — never wrap website pages in a WebView
-(Apple guideline 4.2).
+Native Android/iOS app (phones and tablets) for mypropertyfact.in: real-estate listings and lead
+generation for new projects across India, strongest in Delhi NCR. Every website feature is rebuilt
+as a native screen — **never wrap website pages in a WebView** (Apple guideline 4.2).
 
-> Interim version (Sprint 0, steps 1–4). The full version — delivery plan, design rules, CI — is
-> written in Sprint 0 step 10.
+## Delivery plan
+
+| Sprint | Scope                                                                                                                        | Status |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                 | Done   |
+| 1      | Home, global search, projects listing with all filters and sort                                                              | Next   |
+| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                |        |
+| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    |        |
+| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      |        |
+| 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
+| —      | QA hardening, performance pass, store assets, store submission                                                               |        |
+
+Backend dependencies per sprint: `docs/api-inventory.md` → "Missing for the app" and "Fallbacks".
 
 ## Read first
 
-- `docs/api-inventory.md` — every endpoint, parameter and response shape, backend gaps, client questions
+- `docs/api-inventory.md` — endpoints, params, response shapes, backend gaps, client questions
 - `docs/architecture.md` — folders, data flow, caching, environments
-- `docs/decisions/` — why the stack and key trade-offs are what they are
+- `docs/design/principles.md` and `docs/design/system.md` — UX rules, tokens, components
+- `docs/deep-links.md` — website URL → app route map
+- `docs/decisions/` — ADRs for the stack and key trade-offs
 - `src/api/domain/README.md` — website-only business rules and when each can be deleted
+
+## Stack (locked — ask before substituting or adding a library)
+
+TypeScript strict · React Native 0.86 / Expo SDK 57 · Expo Router (typed routes) · TanStack Query
+(server data, persisted to MMKV) · Zustand (client state) · React Hook Form + Zod (forms) · Zod
+(API validation) · FlashList · expo-image · Reanimated 4 · @gorhom/bottom-sheet · react-native-mmkv
+· expo-secure-store · i18next · Sentry · Firebase (Sprint 5; no-op wrappers now) · Jest + React
+Native Testing Library 13 · Maestro · ESLint + Prettier · EAS Build/Submit/Update · GitHub Actions.
+
+Install with `npx expo install <pkg>` (SDK-compatible versions). Version pins that differ from latest
+are explained in `docs/decisions/0004-dependency-version-pins.md`.
 
 ## Hard rules
 
-- **Production API: GET requests only.** Never call POST/PUT/DELETE or submit a form against
-  `apis.mypropertyfact.in` — it creates real leads. Writes go through mock services until the backend
-  provides app endpoints (see api-inventory → Fallbacks).
-- **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and the static
-  city list.
-- **Website source `../my-property-fact/my-property-fact` is read-only.** Trace API calls there; never
-  modify, move, or run install/build commands in that folder.
-- No secrets in the app. `EXPO_PUBLIC_*` values ship in the bundle.
-- Display API data exactly as given; report suspicious data to the client instead of "fixing" it.
-- Ask before adding a library that isn't already in `package.json`. Use `npx expo install`.
+- **Production API: GET only.** Never call POST/PUT/DELETE or submit a form against
+  `apis.mypropertyfact.in` — it creates real leads. Writes go through interfaces with mock
+  implementations until the backend provides app endpoints.
+- **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
+  `STATIC_CITIES`.
+- **Website source `../my-property-fact/my-property-fact` is read-only.** Trace API calls there;
+  never modify, move, or run install/build commands in that folder.
+- **No secrets in code.** `EXPO_PUBLIC_*` values ship in the bundle. SMS keys, client secrets and the
+  broker internal secret stay on the backend. Tokens only in `expo-secure-store`.
+- **Display API data exactly as given.** Report suspicious data to the client; don't "fix" it in code.
+- Commits are authored as **MPF APP**; push to `SarbSangha/MPF-APP`.
 
-## Code rules
+## Folder rules
 
-- TypeScript strict, no `any`.
-- `src/app/` holds routes only. Features never `fetch`: they use `src/api/queries.ts` with TanStack Query.
-- Website-only business rules go in `src/api/domain/` only, with tests.
-- Every new endpoint: Zod schema + fixture test.
-- Tokens in `expo-secure-store` only; preferences and query cache in MMKV (`src/lib/storage.ts`).
-- Every screen handles loading, empty and error states. Every feature ships with tests.
+| Folder                    | Rule                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                | Routes only. Thin: render a feature screen. No fetching, no business logic.                                          |
+| `src/features/<feature>/` | Screens' building blocks and hooks. Features don't import each other.                                                |
+| `src/components/ui/`      | Design system. No API calls. Tokens only.                                                                            |
+| `src/api/`                | The only code that knows URLs and response shapes. Endpoints validate with Zod.                                      |
+| `src/api/domain/`         | The only place for website-only business rules, each with tests.                                                     |
+| `src/stores/`             | Zustand, client state only (never server data — that's TanStack Query).                                              |
+| `src/theme/`              | Tokens and ThemeProvider.                                                                                            |
+| `src/lib/`                | Thin wrappers around SDKs (storage, i18n, Sentry, analytics, push, deep links). Features never import SDKs directly. |
+
+## Design rules
+
+- **Tokens only**: no hex colours, font sizes or spacing numbers in features — use `useTheme()` or
+  component props. New colour pairs get a WCAG AA test in `src/theme/__tests__/tokens.test.ts`.
+- Direction: **Clarity** everywhere; deep-green header; **gold only for Enquire**; photo hero
+  (`ProjectHero`) **only** on project detail.
+- Build screens from `src/components/ui`; if something's missing, add it to the system (with
+  style-guide entry + test), don't one-off it.
+- Every screen: light + dark, screen-reader labels, 48 dp targets, text scaling to 2×, Android
+  edge-to-edge (use `Screen`), tablet width cap.
+- Follow `docs/design/principles.md` (price formats, states, forms, navigation).
+
+## Coding standards
+
+- TypeScript strict, **no `any`**. Prefer types inferred from Zod schemas.
+- Screens never `fetch`: use `src/api/queries.ts` with `useQuery` / `useInfiniteQuery`.
+- **Every screen handles loading (Skeleton), empty (EmptyState) and error (ErrorState) states.**
+- **Every feature ships with tests**: unit tests for logic, RNTL tests for components; every new
+  endpoint gets a Zod schema + fixture test (fixtures = trimmed real GET responses).
+- User-facing strings go through i18n (`src/lib/i18n/locales/en.ts`).
+- Lists use FlashList; images use `components/ui/Image`.
+- Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
 
 ## Commands
 
 ```bash
-npm start               # dev server (development build needed: MMKV is native)
-npm test                # Jest
-npm run lint            # ESLint (expo lint)
-npm run typecheck       # tsc --noEmit
-npm run format          # Prettier
-npx expo-doctor         # dependency/config health
+npm start                    # Metro (development build required — not Expo Go)
+npm test                     # Jest
+npm run lint                 # ESLint
+npm run typecheck            # tsc --noEmit
+npm run format               # Prettier
+npx expo-doctor              # dependency/config health
+maestro test .maestro        # e2e on the emulator (Metro + adb reverse tcp:8081 tcp:8081)
+npx eas-cli@latest build --profile development --platform android   # cloud dev build
 ```
 
-Run `npm run lint`, `npm run typecheck` and `npm test` before calling a task done.
-The pre-commit hook runs lint-staged and the typecheck.
+Run `npm run lint`, `npm run typecheck` and `npm test` before calling a task done. The pre-commit
+hook runs lint-staged + typecheck; CI runs lint, format check, typecheck and tests.
+
+After adding routes, restart Metro if typecheck complains about stale typed routes.

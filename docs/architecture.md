@@ -73,6 +73,26 @@ Features: `home`, `search`, `projects`, `project-detail`, `builders`, `cities`, 
 | Preferences (city, recent searches) | MMKV `mpf.app`                                                      |
 | Query cache                         | MMKV `mpf.query-cache`                                              |
 
+## App shell
+
+`src/app/_layout.tsx` starts crash reporting and i18n before the first render, keeps the splash
+screen up until Inter is loaded, and wraps everything in `AppProviders`
+(`src/features/shell/AppProviders.tsx`), in this order:
+
+gesture handler → safe areas → i18n → theme (follows the system, user can override; persisted in
+MMKV) → React Navigation theme (from tokens) → TanStack Query (persisted) → bottom-sheet modals →
+toasts.
+
+- **Navigation**: a root Stack with the `(tabs)` group as anchor — Home, Search, Saved, Post,
+  Profile — and stack screens on top (project, builder, city, listing, projects, blog, enquiry and
+  login as modals, content pages, settings). Deep links open on top of the tabs, so Back always
+  works.
+- **Errors**: `RootErrorBoundary` (Expo Router `ErrorBoundary` export) catches render errors,
+  reports them to Sentry and offers Try again. Screen-level API errors use `ErrorState`.
+- **Deep links**: `src/app/+native-intent.tsx` rewrites incoming website URLs with
+  `mapIncomingLink()`; see `docs/deep-links.md`.
+- **Client state**: Zustand stores in `src/stores/` (e.g. `useCityStore`), persisted to MMKV.
+
 ## Environments
 
 `APP_ENV` (development / staging / production) selects app name, app ID and URL scheme in
@@ -84,8 +104,13 @@ No staging API exists yet, so every environment reads production — **GET reque
 
 - Jest (`jest-expo`) + React Native Testing Library. Tests sit in `__tests__/` next to the code.
 - API schemas are tested against trimmed real responses in `src/api/__fixtures__/`.
-- `react-native-mmkv` is replaced by its in-memory mock in `jest.setup.ts`.
-- Maestro flows for end-to-end (from step 10).
+- Components render through `renderWithProviders` (`src/test-utils/render.tsx`): theme + i18n,
+  light or dark.
+- `jest.setup.ts` swaps in official mocks for native pieces: MMKV (in-memory), Reanimated +
+  Worklets, safe-area insets.
+- Design tokens are tested for WCAG AA contrast and the 4 pt grid.
+- Maestro flows in `.maestro/` (launch → all tabs; website link → project screen).
+- CI (`.github/workflows/ci.yml`): lint, format check, typecheck, tests on every push and PR.
 
 ## Decisions
 

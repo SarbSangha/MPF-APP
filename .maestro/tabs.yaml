@@ -1,0 +1,46 @@
+# Launch the app and switch through all five tabs.
+# Development build: needs Metro running (npm start) and `adb reverse tcp:8081 tcp:8081`.
+#   maestro test .maestro/tabs.yaml
+# Other builds: maestro test -e APP_ID=in.mypropertyfact.app .maestro/tabs.yaml
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Launch → switch through all tabs
+tags:
+  - smoke
+---
+- launchApp:
+    stopApp: true
+# Development builds open the dev-client launcher; point it at Metro (no-op elsewhere)
+- runFlow:
+    when:
+      true: ${!APP_ID || APP_ID == "in.mypropertyfact.app.dev"}
+    commands:
+      - openLink: 'mypropertyfact-dev://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
+      # First launch of a dev build shows the developer-menu intro
+      - tapOn:
+          text: 'Continue'
+          optional: true
+
+- extendedWaitUntil:
+    visible: 'Coming in Sprint 1'
+    timeout: 90000
+- assertVisible: 'Verified projects across India'
+
+- tapOn:
+    id: 'tab-search'
+- assertVisible: '.*Find projects by name.*'
+
+- tapOn:
+    id: 'tab-saved'
+- assertVisible: '.*Projects and searches you save.*'
+
+- tapOn:
+    id: 'tab-post-property'
+- assertVisible: '.*List your property for free.*'
+
+- tapOn:
+    id: 'tab-profile'
+- assertVisible: '.*Login with OTP.*'
+
+- tapOn:
+    id: 'tab-index'
+- assertVisible: 'Verified projects across India'

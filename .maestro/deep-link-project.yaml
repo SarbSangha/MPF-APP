@@ -1,0 +1,17 @@
+# A mypropertyfact.in project URL opens the project screen.
+# Run after tabs.yaml (the app must already be connected to Metro in a development build).
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Website link → project screen
+tags:
+  - smoke
+---
+- openLink:
+    link: 'https://www.mypropertyfact.in/ace-hanei'
+    # Until assetlinks.json is live the OS can't auto-verify; target the app directly
+    browser: false
+- extendedWaitUntil:
+    visible: 'slug: ace-hanei'
+    timeout: 30000
+- assertVisible: 'Project'
+- tapOn: 'Back'
+- assertVisible: 'Verified projects across India'
