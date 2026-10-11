@@ -6,6 +6,7 @@ export { Chip, type ChipProps } from './Chip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Header, type HeaderAction, type HeaderProps } from './Header';
+export { HighlightedText, type HighlightedTextProps } from './HighlightedText';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { Image, type ImageProps } from './Image';
 export { Input, type InputProps } from './Input';
@@ -15,6 +16,7 @@ export { ProjectCard, PROJECT_CARD_IMAGE_HEIGHT, type ProjectCardProps } from '.
 export { RadioList, type RadioListProps, type RadioOption } from './RadioList';
 export { ProjectHero, PROJECT_HERO_HEIGHT, type ProjectHeroProps } from './ProjectHero';
 export { Screen, type ScreenProps } from './Screen';
+export { SearchField, type SearchFieldProps } from './SearchField';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Skeleton, SkeletonGroup, type SkeletonProps } from './Skeleton';
 export { StickyActionBar, type StickyActionBarProps } from './StickyActionBar';

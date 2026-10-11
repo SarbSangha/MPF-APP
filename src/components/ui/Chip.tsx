@@ -7,7 +7,10 @@ import { Text } from './Text';
 
 export interface ChipProps {
   label: string;
-  /** Filter chips: selected state is announced to screen readers */
+  /**
+   * Filter chips: pass a boolean and the chip is a toggle whose state is announced. Leave it out
+   * for action chips (a city shortcut, "Clear all"), which are plain buttons.
+   */
   selected?: boolean;
   onPress?: () => void;
   /** Shows a × and makes the chip remove itself (active-filter chips) */
@@ -19,8 +22,9 @@ export interface ChipProps {
  * Display chip (BHK, configuration) when no handlers are given; filter chip with onPress;
  * removable active-filter chip with onRemove. Interactive chips get a 48 dp touch target.
  */
-export function Chip({ label, selected = false, onPress, onRemove, icon }: ChipProps) {
+export function Chip({ label, selected, onPress, onRemove, icon }: ChipProps) {
   const theme = useTheme();
+  const isToggle = selected !== undefined && !onRemove;
   const colors = selected ? theme.colors.chipSelected : theme.colors.chip;
   const interactive = Boolean(onPress || onRemove);
 
@@ -55,9 +59,9 @@ export function Chip({ label, selected = false, onPress, onRemove, icon }: ChipP
 
   return (
     <Pressable
-      accessibilityRole={onRemove ? 'button' : 'togglebutton'}
+      accessibilityRole={isToggle ? 'togglebutton' : 'button'}
       accessibilityLabel={onRemove ? `Remove filter ${label}` : label}
-      accessibilityState={onRemove ? undefined : { checked: selected }}
+      accessibilityState={isToggle ? { checked: selected } : undefined}
       onPress={onRemove ?? onPress}
       // Visual chip is 32 dp; the touch area is extended to 48 dp
       hitSlop={{ top: 8, bottom: 8 }}
