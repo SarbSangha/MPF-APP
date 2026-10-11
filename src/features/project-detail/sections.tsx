@@ -3,12 +3,18 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { floorPlanArea, type ProjectPhoto } from '@/api/domain/project-media';
+import {
+  floorPlanArea,
+  floorPlanImageUrl,
+  floorPlanPrice,
+  type ProjectPhoto,
+} from '@/api/domain/project-media';
 import type { ProjectStatus } from '@/api/domain/status';
 import type { ProjectDetail } from '@/api/schemas/project';
 import {
   Badge,
   badgeKindForStatus,
+  Button,
   Card,
   Chip,
   Image,
@@ -18,9 +24,6 @@ import {
   Text,
 } from '@/components/ui';
 import { useTheme } from '@/theme';
-
-// The website's placeholder for plans without an image (public/static/floor_plans.png, resized)
-const FLOOR_PLAN_FALLBACK: number = require('../../../assets/images/floor-plan-fallback.png');
 
 function SectionTitle({ children }: { children: string }) {
   return (
@@ -113,13 +116,20 @@ export function OverviewSection({ html }: { html: string }) {
 
 type FloorPlan = ProjectDetail['floorPlans'][number];
 
-/** Plans grouped by BHK (chips with counts), sq ft and sq m, "Price on Request". */
+/**
+ * Plans grouped by BHK (chips with counts), sq ft and sq m. Each plan shows its image and price
+ * when the API sends them; until then a clean card with "Price on request" and "Get price".
+ */
 export function FloorPlansSection({
+  projectSlug,
   description,
   groups,
+  onGetPrice,
 }: {
+  projectSlug: string;
   description: string | null | undefined;
   groups: { label: string; plans: FloorPlan[] }[];
+  onGetPrice: (plan: FloorPlan) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -154,7 +164,12 @@ export function FloorPlansSection({
           </Text>
           <View style={{ gap: theme.spacing.md }}>
             {active.plans.map((plan, index) => (
-              <FloorPlanCard key={`${plan.planType}-${index}`} plan={plan} />
+              <FloorPlanCard
+                key={`${plan.planType}-${index}`}
+                plan={plan}
+                projectSlug={projectSlug}
+                onGetPrice={() => onGetPrice(plan)}
+              />
             ))}
           </View>
         </>
@@ -163,10 +178,20 @@ export function FloorPlansSection({
   );
 }
 
-function FloorPlanCard({ plan }: { plan: FloorPlan }) {
+function FloorPlanCard({
+  plan,
+  projectSlug,
+  onGetPrice,
+}: {
+  plan: FloorPlan;
+  projectSlug: string;
+  onGetPrice: () => void;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const area = floorPlanArea(plan);
+  const image = floorPlanImageUrl(projectSlug, plan);
+  const price = floorPlanPrice(plan);
   const areaText =
     [
       area.sqFt ? t('project.sqft', { value: area.sqFt }) : null,
@@ -176,23 +201,38 @@ function FloorPlanCard({ plan }: { plan: FloorPlan }) {
       .join(' · ') || t('project.areaOnRequest');
   return (
     <Card padded={false} testID="floor-plan-card">
-      <Image
-        uri={FLOOR_PLAN_FALLBACK}
-        alt={t('project.floorPlanImage', { type: plan.planType })}
-        style={{ height: 160 }}
-      />
-      <View style={{ padding: theme.spacing.lg, gap: theme.spacing.xs }}>
-        <View style={[styles.row, { gap: theme.spacing.sm }]}>
-          <Text variant="title3" style={styles.flex}>
-            {plan.planType}
-          </Text>
-          <Text variant="bodyStrong" color="price">
-            {t('price.onRequest')}
+      {image ? (
+        <Image
+          uri={image}
+          alt={t('project.floorPlanImage', { type: plan.planType })}
+          contentFit="contain"
+          style={{ height: 200 }}
+          testID="floor-plan-image"
+        />
+      ) : null}
+      <View style={{ padding: theme.spacing.lg, gap: theme.spacing.md }}>
+        <View style={{ gap: theme.spacing.xxs }}>
+          <Text variant="title3">{plan.planType}</Text>
+          <Text variant="label" color="textMuted">
+            {areaText}
           </Text>
         </View>
-        <Text variant="label" color="textMuted">
-          {areaText}
-        </Text>
+        {price ? (
+          <PriceTag price={price} label={t('project.facts.price')} />
+        ) : (
+          <View style={[styles.row, styles.between, { gap: theme.spacing.md }]}>
+            <Text variant="bodyStrong" color="price">
+              {t('project.priceOnRequest')}
+            </Text>
+            <Button
+              variant="secondary"
+              label={t('project.getPrice')}
+              accessibilityHint={t('project.getPriceHint', { type: plan.planType })}
+              onPress={onGetPrice}
+              testID="floor-plan-get-price"
+            />
+          </View>
+        )}
       </View>
     </Card>
   );
@@ -260,6 +300,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   fact: { minWidth: 136, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
+  between: { justifyContent: 'space-between', flexWrap: 'wrap' },
   flex: { flex: 1 },
   underline: { textDecorationLine: 'underline' },
 });

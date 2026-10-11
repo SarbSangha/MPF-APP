@@ -29,6 +29,10 @@ export type AnalyticsEvent =
       params: { projectSlug?: string; source: string; mode?: ActionsMode; kind?: 'expert_advice' };
     }
   | { name: 'save_item'; params: { projectSlug: string; saved: boolean } }
+  | {
+      name: 'floorplan_price_request';
+      params: { projectSlug: string; planType: string; mode?: ActionsMode };
+    }
   | { name: 'share'; params: { contentType: 'project' | 'blog' | 'builder'; id: string } }
   | { name: 'brochure_request'; params: { projectSlug: string } }
   | { name: 'login'; params: { method: 'otp' } }

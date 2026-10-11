@@ -55,6 +55,10 @@ const floorPlanSchema = z.object({
   planType: z.string(),
   areaSqFt: num,
   areaSqMt: num,
+  /** Not sent today (none of 35 plans sampled, 12 Oct 2026); the website shows it when present */
+  floorPlanImage: text,
+  /** Crores, like projectPrice. Not sent today; "Price on request" until it is */
+  price: z.union([z.string(), z.number()]).nullish(),
 });
 
 /** GET projects/get/{slug} */

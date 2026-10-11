@@ -131,14 +131,43 @@ describe('project detail content', () => {
     expect(screen.queryByTestId('section-floor-plans')).toBeNull();
   });
 
-  it('floor plans grouped by BHK with sq ft, sq m and Price on Request', async () => {
+  it('floor plans grouped by BHK: sizes, no placeholder image, Get price opens Enquire with the plan', async () => {
     renderDetail();
     await screen.findByTestId('section-floor-plans');
     expect(screen.getByRole('togglebutton', { name: '2 BHK, 1 plan' })).toBeOnTheScreen();
     expect(screen.getByText('1342 sq ft · 124.68 sq m')).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('togglebutton', { name: '4 BHK, 1 plan' }));
     expect(screen.getByText('2336 sq ft · 217.02 sq m')).toBeOnTheScreen();
-    expect(screen.getAllByText('Price on Request').length).toBeGreaterThan(0);
+    expect(screen.getByText('Price on request')).toBeOnTheScreen();
+    expect(screen.queryByTestId('floor-plan-image')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Get price' }));
+    expect(mockPush).toHaveBeenCalledWith('/enquiry?project=ace-hanei&plan=4BHK');
+    expect(track).toHaveBeenCalledWith({
+      name: 'floorplan_price_request',
+      params: { projectSlug: 'ace-hanei', planType: '4BHK', mode: 'direct' },
+    });
+  });
+
+  it('floor plans show the image and price when the API sends them', async () => {
+    getDetail.mockResolvedValue({
+      ...detail,
+      floorPlans: [{ ...detail.floorPlans[0]!, floorPlanImage: '2bhk.jpg', price: '1.25' }],
+    });
+    renderDetail();
+    await screen.findByTestId('section-floor-plans');
+    expect(screen.getByTestId('floor-plan-image')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Price, 1.25 crore rupees').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Get price' })).toBeNull();
+  });
+
+  it('price on the photo hero as well as in key facts', async () => {
+    renderDetail();
+    await screen.findByRole('header', { name: 'ACE Hanei' });
+    expect(screen.getByLabelText('Starting price, 1.88 crore rupees')).toBeOnTheScreen();
+    expect(
+      within(screen.getByTestId('key-facts')).getByLabelText('Price, 1.88 crore rupees'),
+    ).toBeOnTheScreen();
   });
 
   it('records the view: analytics and recently viewed', async () => {

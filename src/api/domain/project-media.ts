@@ -76,3 +76,18 @@ export function floorPlanArea(plan: Pick<FloorPlan, 'areaSqFt' | 'areaSqMt'>): F
   const sqMt = plan.areaSqMt !== null && plan.areaSqMt !== undefined ? Number(plan.areaSqMt) : NaN;
   return { sqFt, sqM: Number.isFinite(sqMt) ? sqMt.toFixed(2) : null };
 }
+
+/** The plan's image when the API sends one (website: properties/{slug}/{floorPlanImage}). */
+export function floorPlanImageUrl(
+  projectSlug: string,
+  plan: Pick<FloorPlan, 'floorPlanImage'>,
+): string | null {
+  return imageUrl({ type: 'project', projectSlug, file: plan.floorPlanImage });
+}
+
+/** The plan's price when the API sends one; null → "Price on request" (website generatePrice). */
+export function floorPlanPrice(plan: Pick<FloorPlan, 'price'>): string | null {
+  const raw = plan.price === null || plan.price === undefined ? '' : String(plan.price).trim();
+  if (!raw || /on\s*request/i.test(raw) || Number(raw) === 0) return null;
+  return raw;
+}

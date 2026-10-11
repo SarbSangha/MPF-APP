@@ -68,6 +68,20 @@ export function useProjectActions(
     [slug, mode],
   );
 
+  /** "Get price" on a floor plan: the enquiry screen with that plan pre-selected. */
+  const getPrice = useCallback(
+    (planType: string) => {
+      analytics.track({
+        name: 'floorplan_price_request',
+        params: { projectSlug: slug, planType, mode },
+      });
+      router.push(
+        `/enquiry?project=${encodeURIComponent(slug)}&plan=${encodeURIComponent(planType)}` as Href,
+      );
+    },
+    [slug, mode],
+  );
+
   const share = useCallback(async () => {
     if (!project) return;
     try {
@@ -91,5 +105,5 @@ export function useProjectActions(
     toast({ message: nowSaved ? t('project.saved') : t('project.removed'), kind: 'success' });
   }, [snapshot, toggleSaved, slug, toast, t]);
 
-  return { mode, call, whatsApp, enquire, share, saved, toggleSave };
+  return { mode, call, whatsApp, enquire, getPrice, share, saved, toggleSave };
 }

@@ -303,21 +303,26 @@ projects. `toListingQuery` now sends the name (`src/api/endpoints/projects.ts`, 
 
 `npm run parity` (`src/api/parity/seo.parity.ts`) applies the website's in-browser rules to the full
 project list and compares with the app's listing preset (`src/api/domain/seo-listing.ts`) for
-20 pages covering every pattern. **16/20 identical** (same projects, same count).
+18 pages covering every pattern the website serves. **15/18 identical** (same projects, same count).
 
 | Page                              | App | Website | Cause                                                                                                                                                         |
 | --------------------------------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `commercial-property-in-noida`    | 21  | 23      | Website also counts projects typed **Residential** whose configuration lists plots/shops (Ace Acreville, Urbtech Trade Centre). The API's `tab` has one type. |
 | `commercial-property-in-gurugram` | 31  | 57      | Same rule: 26 Residential-typed projects with plot/shop configurations (mostly plotted developments, e.g. Aanandam Ora). Data question → client question 18.  |
 | `offices-and-shop-in-noida`       | 21  | 22      | Urbtech Trade Centre is typed Residential but lists offices/shops. The app can't OR two configurations (backend #21).                                         |
-| `3-bhk-commercial-in-noida`       | 21  | 0       | The website 404s compound commercial pages unless a commercial project lists that BHK (none do); the app shows all commercial projects.                       |
 
-Also: `3-bhk-flats-in-noida` and other `{n}-bhk-flats-in-` URLs are 404 on the website (not a compound
-category there); the app serves them as `{n}-bhk-apartments` (identical results). Titles are written
-"Flats in Noida" / "3 BHK New Projects in Noida"; the website's are "Flats In Noida" / "3 Bhk New
-Projects In Noida" (`titleFromSlug`). `{n}-sq.ft-in-{city}` and free-text configurations
-(e.g. penthouse) have no API filter, so the app shows not found for them. `listing-page-contents` is
-empty for every SEO slug checked; `listing-page-faqs` has FAQs only for `apartments-in-noida` (10).
+**404 on the website → not found in the app** (mapping returns no page; website links open the
+app's "This listing page doesn't exist" screen, never a listing or a project):
+
+| URL pattern                                              | Why the website 404s                                                                                      |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `{n}-bhk-flats-in-{city}`                                | "flats" isn't a compound category (`LISTING_URL_CATEGORY_SEGMENTS`)                                       |
+| `{n}-bhk-commercial-in-`, `{n}-bhk-offices-and-shop-in-` | Served only if a commercial project in the city lists that BHK — none does (checked by the parity script) |
+| `{n}-sq.ft-in-`, free-text configurations (penthouse…)   | The website serves these from project data; the app has no API filter, so not found (a known gap)         |
+
+Titles are written "Flats in Noida" / "3 BHK New Projects in Noida"; the website's are "Flats In
+Noida" / "3 Bhk New Projects In Noida" (`titleFromSlug`). `listing-page-contents` is empty for every
+SEO slug checked; `listing-page-faqs` has FAQs only for `apartments-in-noida` (10).
 
 ## Fallbacks until the backend catches up (later sprints — not built yet)
 
@@ -384,6 +389,9 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
 7. **Status "Completed" vs "Ready To Move"** (57 vs 708) — show as one badge or two?
 8. **Brochures**: is there a real PDF per project, or is "Download Brochure" always a lead form?
 9. **Floor plans**: the site shows "Floor Plans & Price" but the API has no price or plan image per BHK.
+   The app shows a card with BHK, sq ft / sq m and "Price on request" + **Get price** (opens Enquire
+   with the plan; event `floorplan_price_request`), and shows `floorPlanImage` / `price` automatically
+   once the API sends them (0 of 35 plans had either on 12 Oct 2026).
    Is that data stored anywhere?
 10. **Post Property** sits in the broker/owner portal. Should every app user be able to post, or only
     registered brokers/owners? Is moderation the existing `approvalStatus: PENDING` flow?

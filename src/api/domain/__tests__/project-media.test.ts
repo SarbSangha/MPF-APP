@@ -4,6 +4,8 @@ import {
   floorPlanArea,
   floorPlanGroupLabel,
   floorPlanGroups,
+  floorPlanImageUrl,
+  floorPlanPrice,
   galleryGrid,
   projectPhotos,
 } from '../project-media';
@@ -62,5 +64,25 @@ describe('floor plans (website getBhkLabel / getFloorPlanArea)', () => {
       sqM: '124.68',
     });
     expect(floorPlanArea({ areaSqFt: null, areaSqMt: null })).toEqual({ sqFt: null, sqM: null });
+  });
+});
+
+describe('floor plan image and price (shown only when the API sends them)', () => {
+  it('image URL under the project folder, or null', () => {
+    expect(floorPlanImageUrl('ace-hanei', { floorPlanImage: '2bhk.jpg' })).toMatch(
+      /properties\/ace-hanei\/2bhk\.jpg$/,
+    );
+    expect(floorPlanImageUrl('ace-hanei', { floorPlanImage: null })).toBeNull();
+  });
+
+  it.each([
+    ['1.25', '1.25'],
+    [0.85, '0.85'],
+    ['Price on Request', null],
+    ['0', null],
+    ['', null],
+    [null, null],
+  ])('price %s → %s', (price, expected) => {
+    expect(floorPlanPrice({ price })).toBe(expected);
   });
 });

@@ -21,7 +21,7 @@ export interface ProjectHeroProps {
   images: readonly string[];
   name: string;
   place?: string | null;
-  /** Omit to leave the price to the content below (project detail shows it in key facts) */
+  /** Crores string from the API; null shows "Price on Request"; omit to hide */
   price?: string | null;
   /** Badges row (status, RERA) shown above the name */
   badges?: React.ReactNode;

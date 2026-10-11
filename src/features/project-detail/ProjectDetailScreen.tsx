@@ -118,6 +118,7 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
         saved={actions.saved}
         onToggleSave={actions.toggleSave}
         onShare={() => void actions.share()}
+        onGetPrice={actions.getPrice}
       />
       {actions.mode === 'website' ? (
         <StickyActionBar
@@ -161,6 +162,7 @@ function DetailBody({
   saved,
   onToggleSave,
   onShare,
+  onGetPrice,
 }: {
   project: Project;
   derived: Derived;
@@ -172,6 +174,7 @@ function DetailBody({
   saved: boolean;
   onToggleSave: () => void;
   onShare: () => void;
+  onGetPrice: (planType: string) => void;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -199,13 +202,21 @@ function DetailBody({
     [sections, sectionY, bodyY, compactHeight, tabsHeight],
   );
 
+  // A tab press keeps its tab active while the page scrolls there (and when a short page can't
+  // scroll the section to the top)
+  const pressed = useRef<SectionKey | null>(null);
+
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = event.nativeEvent.contentOffset.y;
-      setPastHero(y > heroHeight - compactHeight);
+      const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
+      const y = contentOffset.y;
+      // Before the hero text reaches the status bar (it sits on the photo's lower part)
+      setPastHero(y > heroHeight * 0.45);
       setPastTabs(tabsY > 0 && y > tabsY - compactHeight);
+      const atBottom = y + layoutMeasurement.height >= contentSize.height - theme.spacing.sm;
       let current = offsets[0]?.key;
       for (const entry of offsets) if (y >= entry.y - theme.spacing.sm) current = entry.key;
+      if (atBottom) current = pressed.current ?? offsets[offsets.length - 1]?.key ?? current;
       setActive(current);
     },
     [heroHeight, compactHeight, tabsY, offsets, theme.spacing.sm],
@@ -213,6 +224,7 @@ function DetailBody({
 
   const scrollToSection = (key: SectionKey) => {
     const target = offsets.find((entry) => entry.key === key);
+    pressed.current = key;
     if (target) scroll.current?.scrollTo({ y: Math.max(0, target.y), animated: true });
     setActive(key);
   };
@@ -250,6 +262,9 @@ function DetailBody({
       <ScrollView
         ref={scroll}
         onScroll={onScroll}
+        onScrollBeginDrag={() => {
+          pressed.current = null;
+        }}
         scrollEventThrottle={32}
         contentContainerStyle={{ paddingBottom: theme.spacing.xxxl }}
         refreshControl={
@@ -267,6 +282,7 @@ function DetailBody({
           images={derived.photos.map((photo) => photo.url)}
           name={project.projectName}
           place={derived.place}
+          price={project.projectPrice ?? null}
           overlay={heroButtons}
           onImagePress={onOpenViewer}
           openGalleryHint={t('project.openGallery')}
@@ -308,6 +324,8 @@ function DetailBody({
             {derived.floorPlanGroups.length ? (
               <View onLayout={measureSection('floorPlans')}>
                 <FloorPlansSection
+                  projectSlug={project.slugURL}
+                  onGetPrice={(plan) => onGetPrice(plan.planType)}
                   description={project.floorPlanDesc}
                   groups={derived.floorPlanGroups}
                 />
