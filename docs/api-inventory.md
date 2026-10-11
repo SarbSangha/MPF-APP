@@ -231,6 +231,48 @@ Rules 1–4 are implemented, with tests, in **`src/api/domain/`** — the only p
 Each file names the backend item below that would let us delete it. Data is displayed exactly as the
 API sends it; suspicious values are not "corrected" in code.
 
+## Parity with the website (Sprint 1, 12 Oct 2026)
+
+`npm run parity` (`src/api/parity/listing.parity.ts`, GET only, run by hand) compares the app's
+listing requests with the website's for the same filters, and the API's city filter with the
+website's city pages.
+
+**Listing — 12 / 12 match** (same total, same first 20 projects in the same order, although the
+website pages by 10 and the app by 20):
+
+| Case                              | Total (app = website) |
+| --------------------------------- | --------------------- |
+| All projects                      | 1614                  |
+| Noida                             | 159                   |
+| Gurugram (via a `gurgaon` link)   | 369                   |
+| Noida + 3 BHK                     | 119                   |
+| Noida + 1–3 Cr, price low → high  | 67                    |
+| Noida commercial shops            | 17                    |
+| Gurugram new launches             | 87                    |
+| Above 5 Cr, price high → low      | 116                   |
+| Search “ace”                      | 39                    |
+| Greater Noida 2 BHK ready, newest | 57                    |
+| 5+ BHK                            | 110                   |
+| Plots                             | 78                    |
+
+**Found and fixed during parity**: the API's `city` filter matches the city **name**, not the slug
+(`Greater Noida` → 113, `greater-noida` → 0). The website sends `city.cityName`. The app was sending
+slugs, so Greater Noida (113), Noida Extension (96), North Goa (26) and South Goa (9) showed 0
+projects. `toListingQuery` now sends the name (`src/api/endpoints/projects.ts`, tested).
+
+**City counts (API `city=` vs the website's city pages, all 31 cities) — 1 difference:**
+
+| City  | API | Website | Why                                                                                                                                     |
+| ----- | --- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Delhi | 0   | 1       | The website merges Dwarka into Delhi in the browser; the API doesn't (backend #18). The app shows the API's 0 until the backend merges. |
+
+**Other observations** (website and app behave the same; noted for the client):
+
+- With a text search (`q`) applied, `quickFilterCounts` still count the whole city, not the search
+  results, so the chip counts can exceed the result count.
+- Several builders in `builder/get-all` have leading spaces in their names (" Aigin Group"); the app
+  trims them for display.
+
 ## Fallbacks until the backend catches up (later sprints — not built yet)
 
 | Feature              | Sprint | Fallback                                                                                                                                                | Real version needs       |

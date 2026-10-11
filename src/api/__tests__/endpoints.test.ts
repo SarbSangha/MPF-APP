@@ -11,6 +11,13 @@ const get = api.get as jest.Mock;
 beforeEach(() => get.mockReset());
 
 describe('toListingQuery', () => {
+  it('sends the city NAME the API matches on (slugs return 0 for multi-word cities)', () => {
+    expect(toListingQuery({ city: 'greater-noida' }).city).toBe('Greater Noida');
+    expect(toListingQuery({ city: 'noida-extension' }).city).toBe('Noida extension');
+    expect(toListingQuery({ city: 'north-goa' }).city).toBe('North Goa');
+    expect(toListingQuery({ city: 'gurgaon' }).city).toBe('Gurugram');
+  });
+
   it('maps app filters to the API parameters', () => {
     expect(
       toListingQuery({
@@ -26,7 +33,7 @@ describe('toListingQuery', () => {
       page: 1,
       limit: 20,
       tab: 'residential',
-      city: 'gurugram',
+      city: 'Gurugram',
       budget: '1-3 Cr*',
       bhkType: '3 BHK',
       configType: undefined,

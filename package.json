@@ -70,7 +70,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "parity": "jest --testMatch \"**/*.parity.ts\" --runInBand --testTimeout 180000"
   },
   "private": true,
   "jest": {

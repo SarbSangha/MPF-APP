@@ -1,6 +1,6 @@
 import { api } from '../client';
 import { budgetApiValue, type BudgetKey } from '../domain/budget';
-import { canonicalCitySlug } from '../domain/cities';
+import { canonicalCitySlug, findCity } from '../domain/cities';
 import { isHiddenProject, isHiddenProjectSlug } from '../domain/hidden';
 import { allStatuses, type ProjectStatusKey } from '../domain/status';
 import {
@@ -41,6 +41,16 @@ export interface ProjectListingParams {
 
 export const DEFAULT_PAGE_SIZE = 20;
 
+/**
+ * The API's `city` filter matches the city NAME, case-insensitively — not the slug: "Greater Noida"
+ * → 113, "greater-noida" → 0 (verified 12 Oct 2026; the website sends city.cityName). Single-word
+ * cities only looked fine because their slug is the lowercase name.
+ */
+function apiCityValue(slug: string): string {
+  const canonical = canonicalCitySlug(slug);
+  return findCity(canonical)?.name ?? canonical;
+}
+
 export function toListingQuery(params: ProjectListingParams) {
   const status = params.status
     ? allStatuses().find((item) => item.key === params.status)?.apiName
@@ -49,7 +59,7 @@ export function toListingQuery(params: ProjectListingParams) {
     page: params.page ?? 1,
     limit: params.limit ?? DEFAULT_PAGE_SIZE,
     tab: params.tab && params.tab !== 'all' ? params.tab : undefined,
-    city: params.city ? canonicalCitySlug(params.city) : undefined,
+    city: params.city ? apiCityValue(params.city) : undefined,
     budget: params.budget ? budgetApiValue(params.budget) : undefined,
     bhkType: params.bhkType,
     configType: params.configType,

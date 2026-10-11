@@ -30,7 +30,7 @@ describe('filters → API query (website values)', () => {
   });
 
   it.each([
-    [{ city: 'noida' }, { city: 'noida' }],
+    [{ city: 'noida' }, { city: 'Noida' }],
     [{ budget: '1-3cr' }, { budget: '1-3 Cr*' }],
     [{ budget: 'under-50l' }, { budget: 'Under 50 Lakhs*' }],
     [{ bhk: '3-bhk' }, { bhkType: '3 BHK', tab: 'residential' }],
@@ -61,7 +61,7 @@ describe('filters → API query (website values)', () => {
       sort: 'price-high',
     };
     expect(apiQuery(filters)).toMatchObject({
-      city: 'gurugram',
+      city: 'Gurugram',
       budget: 'Above 5 Cr*',
       bhkType: '4 BHK',
       quick: 'ready',
