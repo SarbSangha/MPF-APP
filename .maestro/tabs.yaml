@@ -7,9 +7,9 @@ name: Launch → switch through all tabs
 tags:
   - smoke
 ---
-- launchApp:
-    stopApp: true
-# Development builds open the dev-client launcher; point it at Metro (no-op elsewhere)
+- stopApp
+# Development builds start through the dev-client link, which also connects them to Metro.
+# (launchApp drops the emulator's adb connection with the 267 MB debug build — see README.)
 - runFlow:
     when:
       true: ${!APP_ID || APP_ID == "in.mypropertyfact.app.dev"}
@@ -19,6 +19,11 @@ tags:
       - tapOn:
           text: 'Continue'
           optional: true
+- runFlow:
+    when:
+      true: ${APP_ID && APP_ID != "in.mypropertyfact.app.dev"}
+    commands:
+      - launchApp
 
 - extendedWaitUntil:
     visible: 'Coming in Sprint 1'
