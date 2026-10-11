@@ -1,0 +1,394 @@
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { statusFromId } from '@/api/domain/status';
+import { ApiError } from '@/api/errors';
+import { imageUrl } from '@/api/images';
+import { projectQueries } from '@/api/queries';
+import {
+  Badge,
+  BottomSheet,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  ErrorState,
+  Header,
+  Icon,
+  Input,
+  PriceTag,
+  ProjectCard,
+  ProjectHero,
+  ReraBadge,
+  Screen,
+  Select,
+  Skeleton,
+  SkeletonGroup,
+  StickyActionBar,
+  Text,
+  badgeKindForStatus,
+  useToast,
+  type BottomSheetHandle,
+} from '@/components/ui';
+import { PROJECT_CARD_IMAGE_HEIGHT } from '@/components/ui/ProjectCard';
+import { lightColors, typography, useTheme, useThemePreference, type ColorTokens } from '@/theme';
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <Text variant="title2" accessibilityRole="header">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function Row({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  return <View style={[styles.row, { gap: theme.spacing.sm }]}>{children}</View>;
+}
+
+const SWATCHES: (keyof ColorTokens)[] = [
+  'background',
+  'surface',
+  'surfaceAlt',
+  'border',
+  'text',
+  'textMuted',
+  'primary',
+  'primarySoft',
+  'accent',
+  'accentText',
+  'header',
+  'danger',
+];
+
+function Swatches() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.row, { gap: theme.spacing.sm }]}>
+      {SWATCHES.map((key) => {
+        const value = theme.colors[key] as string;
+        return (
+          <View key={key} style={{ width: 96, gap: theme.spacing.xs }}>
+            <View
+              style={{
+                height: 48,
+                borderRadius: theme.radius.sm,
+                backgroundColor: value,
+                borderColor: theme.colors.border,
+                borderWidth: theme.layout.hairline,
+              }}
+            />
+            <Text variant="caption">{key}</Text>
+            <Text variant="caption" color="textMuted">
+              {value}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Relevance' },
+  { value: 'price-low', label: 'Price: low to high' },
+  { value: 'price-high', label: 'Price: high to low' },
+  { value: 'newest', label: 'Newest first' },
+] as const;
+
+/**
+ * Living style guide (development builds only): every design-system component and state,
+ * with real API data (GET only). Documented in docs/design/system.md.
+ */
+export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) {
+  const theme = useTheme();
+  const toast = useToast();
+  const { preference, setPreference } = useThemePreference();
+  const sheet = useRef<BottomSheetHandle>(null);
+  const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number]['value'] | null>('relevance');
+  const [bhk, setBhk] = useState<string[]>(['3 BHK']);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (initialScheme === 'light' || initialScheme === 'dark') setPreference(initialScheme);
+    // Only on mount: the switch below takes over afterwards
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const listing = useInfiniteQuery(projectQueries.listing({ city: 'noida', limit: 2 }));
+  const detail = useQuery(projectQueries.detail('ace-hanei'));
+  const projects = listing.data?.pages[0]?.projects ?? [];
+  const project = detail.data;
+  const status = statusFromId(project?.projectStatusId);
+
+  const toggleBhk = (value: string) =>
+    setBhk((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value],
+    );
+
+  return (
+    <Screen
+      header={
+        <Header
+          title="Design system"
+          subtitle={`Clarity · ${theme.scheme} · ${typography.body.fontFamily}`}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          actions={[
+            {
+              icon: theme.scheme === 'dark' ? 'sunny-outline' : 'moon-outline',
+              accessibilityLabel: theme.scheme === 'dark' ? 'Use light mode' : 'Use dark mode',
+              onPress: () => setPreference(theme.scheme === 'dark' ? 'light' : 'dark'),
+            },
+          ]}
+        />
+      }
+      footer={
+        <StickyActionBar
+          onCall={() => toast({ message: 'Call (preview)', kind: 'info' })}
+          onWhatsApp={() => toast({ message: 'WhatsApp (preview)', kind: 'info' })}
+          onEnquire={() => toast({ message: 'Enquiry sent', kind: 'success' })}
+        />
+      }
+    >
+      <View style={{ gap: theme.spacing.xxxl, paddingTop: theme.spacing.lg }}>
+        <Text variant="caption" color="textMuted">
+          Theme preference: {preference}. Light-mode tokens are the reference set (
+          {Object.keys(lightColors).length} colour tokens).
+        </Text>
+
+        <Section title="Project hero (detail screen only)">
+          {project ? (
+            <View style={{ marginHorizontal: -theme.layout.screenPadding, overflow: 'hidden' }}>
+              <ProjectHero
+                imageUri={imageUrl({
+                  type: 'project',
+                  projectSlug: project.slugURL,
+                  file:
+                    project.desktopImages[0]?.desktopImage ??
+                    project.galleryImages[0]?.imageName ??
+                    project.projectThumbnailImage,
+                })}
+                name={project.projectName}
+                place={[project.projectLocality, project.builder?.builderName]
+                  .filter(Boolean)
+                  .join(' · by ')}
+                price={project.projectPrice}
+                photoCount={project.galleryImages.length + project.desktopImages.length}
+                badges={
+                  <>
+                    {status ? (
+                      <Badge label={status.label} kind={badgeKindForStatus(status.key)} />
+                    ) : null}
+                    <ReraBadge reraNo={project.reraNo} />
+                  </>
+                }
+              />
+            </View>
+          ) : detail.error ? (
+            <ErrorState error={detail.error} onRetry={() => detail.refetch()} />
+          ) : (
+            <Skeleton height={320} radius="md" />
+          )}
+        </Section>
+
+        <Section title="Project cards">
+          {projects.length
+            ? projects.map((item) => (
+                <ProjectCard
+                  key={item.id}
+                  project={item}
+                  onPress={() => router.push(`/project/${item.slugURL}`)}
+                  saved={saved}
+                  onToggleSave={() => {
+                    setSaved(!saved);
+                    toast({ message: saved ? 'Removed from saved' : 'Saved', kind: 'success' });
+                  }}
+                />
+              ))
+            : null}
+          <Text variant="label" color="textMuted">
+            Loading state
+          </Text>
+          <SkeletonGroup label="Loading projects">
+            <Card style={{ gap: theme.spacing.sm, padding: theme.spacing.md }}>
+              <Skeleton height={PROJECT_CARD_IMAGE_HEIGHT} radius="md" />
+              <Skeleton width="70%" height={20} />
+              <Skeleton width="45%" height={14} />
+              <Row>
+                <Skeleton width={64} height={32} radius="pill" />
+                <Skeleton width={64} height={32} radius="pill" />
+              </Row>
+            </Card>
+          </SkeletonGroup>
+        </Section>
+
+        <Section title="Buttons">
+          <Button label="Primary" onPress={() => {}} />
+          <Button label="Enquire" variant="accent" icon="chatbubble-ellipses" onPress={() => {}} />
+          <Row>
+            <Button label="Call" variant="secondary" icon="call" onPress={() => {}} />
+            <Button label="Ghost" variant="ghost" onPress={() => {}} />
+          </Row>
+          <Row>
+            <Button label="Loading" loading onPress={() => {}} />
+            <Button label="Disabled" disabled onPress={() => {}} />
+          </Row>
+          <Button label="Delete account" variant="danger" icon="trash-outline" onPress={() => {}} />
+        </Section>
+
+        <Section title="Badges">
+          <Row>
+            <Badge label="New Launch" kind="newLaunch" />
+            <Badge label="Under Construction" kind="underConstruction" />
+            <Badge label="Ready to Move" kind="readyToMove" />
+            <Badge label="Ultra Luxury" kind="ultraLuxury" />
+          </Row>
+          <Row>
+            <ReraBadge reraNo="UPRERAPRJ677887/10/2024" />
+            <ReraBadge reraNo={null} />
+          </Row>
+        </Section>
+
+        <Section title="Chips">
+          <Row>
+            <Chip label="2 BHK" />
+            <Chip label="Office" icon="briefcase-outline" />
+          </Row>
+          <Row>
+            {['2 BHK', '3 BHK', '4 BHK'].map((value) => (
+              <Chip
+                key={value}
+                label={value}
+                selected={bhk.includes(value)}
+                onPress={() => toggleBhk(value)}
+              />
+            ))}
+          </Row>
+          <Row>
+            <Chip label="Noida" onRemove={() => toast({ message: 'Filter removed' })} />
+            <Chip label="1 – 3 Cr" onRemove={() => toast({ message: 'Filter removed' })} />
+          </Row>
+        </Section>
+
+        <Section title="Price">
+          <Row>
+            <PriceTag price="0.85" />
+            <PriceTag price="1.88" />
+            <PriceTag price="Price on Request" />
+          </Row>
+          <PriceTag price="5.84" size="lg" label="Starting price" />
+        </Section>
+
+        <Section title="Forms">
+          <Input label="Full name" placeholder="Your name" autoComplete="name" required />
+          <Input
+            label="Mobile number"
+            prefix="+91"
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            helper="We'll send a one-time password"
+          />
+          <Input label="Email" error="Enter a valid email address" defaultValue="name@" />
+          <Input label="City" editable={false} defaultValue="Noida" />
+          <Select
+            label="Sort by"
+            value={sort}
+            options={SORT_OPTIONS}
+            onChange={(value) => setSort(value)}
+          />
+          <Button
+            label="Open filters sheet"
+            variant="secondary"
+            icon="options-outline"
+            onPress={() => sheet.current?.present()}
+          />
+          <BottomSheet
+            ref={sheet}
+            title="Filters"
+            footerAction={{ label: 'Show 159 projects', onPress: () => sheet.current?.dismiss() }}
+          >
+            <Text variant="label" color="textMuted">
+              Configuration
+            </Text>
+            <Row>
+              {['1 BHK', '2 BHK', '3 BHK', '4 BHK', 'Villa', 'Plots'].map((value) => (
+                <Chip
+                  key={value}
+                  label={value}
+                  selected={bhk.includes(value)}
+                  onPress={() => toggleBhk(value)}
+                />
+              ))}
+            </Row>
+          </BottomSheet>
+        </Section>
+
+        <Section title="States">
+          <Card padded={false}>
+            <EmptyState
+              title="No projects match"
+              message="Try fewer filters or another city."
+              actionLabel="Clear filters"
+              onAction={() => setBhk([])}
+            />
+          </Card>
+          <Card padded={false}>
+            <ErrorState
+              error={new ApiError({ kind: 'network', path: 'preview', message: 'offline' })}
+              onRetry={() => toast({ message: 'Retrying…' })}
+            />
+          </Card>
+          <ErrorState
+            compact
+            error={new ApiError({ kind: 'timeout', path: 'preview', message: 'slow' })}
+            onRetry={() => {}}
+          />
+          <Button
+            label="Show a toast"
+            variant="ghost"
+            icon="notifications-outline"
+            onPress={() =>
+              toast({
+                message: 'Project saved',
+                kind: 'success',
+                action: { label: 'Undo', onPress: () => {} },
+              })
+            }
+          />
+        </Section>
+
+        <Section title="Typography">
+          {(Object.keys(typography) as (keyof typeof typography)[]).map((variant) => (
+            <Text key={variant} variant={variant}>
+              {variant} · ₹ 1.88 Cr · 3 BHK
+            </Text>
+          ))}
+        </Section>
+
+        <Section title="Colour">
+          <Swatches />
+        </Section>
+
+        <Section title="Icons">
+          <Row>
+            {(
+              ['home', 'search', 'heart', 'call', 'logo-whatsapp', 'location', 'business'] as const
+            ).map((name) => (
+              <Icon key={name} name={name} size={24} />
+            ))}
+          </Row>
+        </Section>
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+});

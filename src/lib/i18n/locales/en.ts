@@ -23,6 +23,62 @@ export const en = {
   price: {
     onRequest: 'Price on Request',
   },
+  tabs: {
+    home: 'Home',
+    search: 'Search',
+    saved: 'Saved',
+    postProperty: 'Post Property',
+    /** Visible tab label; fits 360 dp phones. Screen readers hear postProperty. */
+    postPropertyShort: 'Post',
+    profile: 'Profile',
+  },
+  /** Placeholder screens (Sprint 0 shell): title + what will be built */
+  screens: {
+    home: {
+      title: 'My Property Fact',
+      subtitle: 'Verified projects across India',
+      summary: 'Search, featured new launches, top developers and cities.',
+    },
+    search: {
+      title: 'Search',
+      summary: 'Find projects by name, builder, locality or city, with filters and sort.',
+    },
+    saved: { title: 'Saved', summary: 'Projects and searches you save, synced to your account.' },
+    postProperty: {
+      title: 'Post Property',
+      summary: 'List your property for free: details, location, price and photos.',
+    },
+    profile: {
+      title: 'Profile',
+      summary: 'Login with OTP, your enquiries, listings and settings.',
+    },
+    project: {
+      title: 'Project',
+      summary: 'Photos, price, RERA, floor plans, amenities, location, builder and FAQs.',
+    },
+    builder: { title: 'Builder', summary: 'About the developer and all their projects.' },
+    city: { title: 'City', summary: 'Projects, localities and market overview for the city.' },
+    listing: { title: 'Projects', summary: 'Projects for this city and property type.' },
+    projects: { title: 'Projects', summary: 'All projects in this category, with filters.' },
+    blog: { title: 'Articles & News', summary: 'Market news, guides and project updates.' },
+    blogPost: { title: 'Article', summary: 'The full article with related projects.' },
+    enquiry: {
+      title: 'Enquire',
+      summary: 'Request a callback, site visit, brochure or quotation.',
+    },
+    login: { title: 'Login', summary: 'Sign in with your mobile number and a one-time password.' },
+    about: { title: 'About us', summary: 'Who we are and what we do.' },
+    careers: { title: 'Join our team', summary: 'Open roles and how to apply.' },
+    contact: { title: 'Contact us', summary: 'Call, email, WhatsApp or visit us.' },
+    privacy: { title: 'Privacy policy', summary: 'How we collect and use your data.' },
+    settings: { title: 'Settings', summary: 'Appearance, notifications, language and legal.' },
+    notifications: { title: 'Notifications', summary: 'Enquiry updates, new launches and alerts.' },
+    deleteAccount: {
+      title: 'Delete account',
+      summary: 'Permanently delete your account and personal data.',
+    },
+    notFound: { title: 'Page not found', summary: 'This link doesn’t open anything in the app.' },
+  },
 } as const;
 
 /** Same shape as English with any string values, so other locales can differ in wording. */

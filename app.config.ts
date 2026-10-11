@@ -36,6 +36,13 @@ const sentryPlugin: [string, Record<string, string>][] =
 const BRAND_GREEN = '#0D5834';
 const APP_ID = `in.mypropertyfact.app${VARIANT.idSuffix}`;
 
+/**
+ * Website links that open the app (Android App Links / iOS Universal Links). The app maps each
+ * URL to a screen in src/lib/deep-links.ts. Verification needs files on the website — see
+ * docs/deep-links.md (assetlinks.json, apple-app-site-association).
+ */
+const WEB_HOSTS = ['www.mypropertyfact.in', 'mypropertyfact.in'];
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `My Property Fact${VARIANT.nameSuffix}`,
@@ -51,6 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     icon: './assets/expo.icon',
     bundleIdentifier: APP_ID,
     supportsTablet: true,
+    associatedDomains: WEB_HOSTS.map((host) => `applinks:${host}`),
   },
   android: {
     package: APP_ID,
@@ -61,6 +69,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    intentFilters: [
+      {
+        action: 'VIEW',
+        // Verified App Links: open without the "open with" chooser once assetlinks.json is live
+        autoVerify: true,
+        data: WEB_HOSTS.map((host) => ({ scheme: 'https', host })),
+        category: ['BROWSABLE', 'DEFAULT'],
+      },
+    ],
   },
   web: {
     output: 'static',

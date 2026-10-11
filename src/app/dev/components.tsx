@@ -1,24 +1,15 @@
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { DesignPreviewScreen } from '@/features/dev/design-preview/DesignPreviewScreen';
+import { StyleGuideScreen } from '@/features/dev/style-guide/StyleGuideScreen';
 
 /**
- * Living style guide (development builds only). Sprint 0: compares the three design
- * directions. Deep-linkable for screenshots:
- *   mypropertyfact-dev://dev/components?direction=clarity&scheme=dark
+ * Living style guide (development builds only). Deep-linkable for screenshots:
+ *   mypropertyfact-dev://dev/components?scheme=dark
+ * Sprint 0 direction screenshots are kept in docs/design/directions.
  */
 export default function DevComponentsRoute() {
-  const { direction, scheme } = useLocalSearchParams<{ direction?: string; scheme?: string }>();
+  const { scheme } = useLocalSearchParams<{ scheme?: string }>();
   if (!__DEV__) return <Redirect href="/" />;
-  return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      {/* Keyed so a deep link with new params starts from those params */}
-      <DesignPreviewScreen
-        key={`${direction}-${scheme}`}
-        initialDirection={direction}
-        initialScheme={scheme}
-      />
-    </>
-  );
+  // Keyed so a deep link with a new scheme applies it
+  return <StyleGuideScreen key={scheme} initialScheme={scheme} />;
 }

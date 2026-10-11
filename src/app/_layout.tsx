@@ -1,22 +1,40 @@
 import { Stack } from 'expo-router';
-import { I18nextProvider } from 'react-i18next';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 
-import { QueryProvider } from '@/api/QueryProvider';
+import { AppProviders } from '@/features/shell/AppProviders';
+import { useAppFonts } from '@/features/shell/fonts';
+import { RootErrorBoundary } from '@/features/shell/RootErrorBoundary';
 import { initCrashReporting, wrapRoot } from '@/lib/crash-reporting';
 import { initI18n } from '@/lib/i18n';
 
-// Before the first render: crash reporting catches startup errors; strings are ready.
+// Before the first render: crash reporting catches start-up errors; strings are ready.
 initCrashReporting();
-const i18n = initI18n();
+initI18n();
+void SplashScreen.preventAutoHideAsync();
 
-// Theme, error boundary and toast providers arrive with the navigation shell (step 9).
+export const ErrorBoundary = RootErrorBoundary;
+
+/** Deep links open on top of the tabs, so Back always has somewhere to go. */
+export const unstable_settings = { anchor: '(tabs)' };
+
 function RootLayout() {
+  const fontsReady = useAppFonts();
+
+  useEffect(() => {
+    if (fontsReady) void SplashScreen.hideAsync();
+  }, [fontsReady]);
+
+  if (!fontsReady) return null;
+
   return (
-    <I18nextProvider i18n={i18n}>
-      <QueryProvider>
-        <Stack />
-      </QueryProvider>
-    </I18nextProvider>
+    <AppProviders>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="enquiry" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="login" options={{ presentation: 'modal' }} />
+      </Stack>
+    </AppProviders>
   );
 }
 
