@@ -1,4 +1,5 @@
-import { canonicalCitySlug, findCity } from '@/api/domain/cities';
+import { canonicalCitySlug } from '@/api/domain/cities';
+import { parseSeoListingSlug } from '@/api/domain/seo-listing';
 
 /**
  * Maps an incoming link to an app route. Handles:
@@ -41,19 +42,6 @@ const STATIC_PAGES: Record<string, string> = {
   city: '/',
 };
 
-/** Listing-page prefixes before "-in-{city}" (website lib/listingProjectsViewConfig.js). */
-const LISTING_WORDS =
-  /(^|-)(new-projects|apartments|flats|commercial-property|offices-and-shop|bhk|rk|studio|villa|plots?|shops?|office|kiosk|food-court|restaurant|showroom|sco-plots|floors?)(-|$)/;
-
-/** e.g. "flats-in-noida" → { type: "flats", city: "noida" } when the city is known. */
-export function parseListingSlug(slug: string): { type: string; city: string } | null {
-  const match = /^(.+)-in-([a-z0-9-]+)$/.exec(slug);
-  if (!match) return null;
-  const [, type, city] = match as unknown as [string, string, string];
-  if (!findCity(city) || !LISTING_WORDS.test(type)) return null;
-  return { type, city: canonicalCitySlug(city) };
-}
-
 function mapWebPath(pathname: string): string {
   const segments = pathname
     .split('/')
@@ -82,8 +70,8 @@ function mapWebPath(pathname: string): string {
   const page = STATIC_PAGES[first];
   if (page) return page;
 
-  const listing = parseListingSlug(first);
-  if (listing) return `/listing/${listing.type}/${listing.city}`;
+  const listing = parseSeoListingSlug(first);
+  if (listing) return `/listing/${listing.slug}`;
 
   // Every other single segment on the website is a project page (/ace-hanei)
   return `/project/${first}`;

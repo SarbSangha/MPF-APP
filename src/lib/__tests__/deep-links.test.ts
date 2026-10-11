@@ -1,4 +1,4 @@
-import { mapIncomingLink, parseListingSlug } from '../deep-links';
+import { mapIncomingLink } from '../deep-links';
 
 const web = (path: string) => `https://www.mypropertyfact.in${path}`;
 
@@ -9,12 +9,16 @@ describe('mapIncomingLink — website URLs', () => {
     ['/ace-hanei?utm_source=whatsapp', '/project/ace-hanei'],
     ['/ACE-Hanei/', '/project/ace-hanei'],
     // Listing (SEO) pages
-    ['/flats-in-noida', '/listing/flats/noida'],
-    ['/new-projects-in-gurugram', '/listing/new-projects/gurugram'],
-    ['/apartments-in-gurgaon', '/listing/apartments/gurugram'],
-    ['/commercial-property-in-noida', '/listing/commercial-property/noida'],
-    ['/3-bhk-flats-in-noida', '/listing/3-bhk-flats/noida'],
-    ['/shops-in-noida', '/listing/shops/noida'],
+    ['/flats-in-noida', '/listing/flats-in-noida'],
+    ['/new-projects-in-gurugram', '/listing/new-projects-in-gurugram'],
+    ['/apartments-in-gurgaon', '/listing/apartments-in-gurugram'],
+    ['/commercial-property-in-noida', '/listing/commercial-property-in-noida'],
+    ['/3-bhk-in-noida', '/listing/3-bhk-in-noida'],
+    ['/3BHK-new-projects-in-noida', '/listing/3-bhk-new-projects-in-noida'],
+    ['/3-bhk-flats-in-noida', '/listing/3-bhk-flats-in-noida'],
+    ['/shop-in-noida', '/listing/shops-in-noida'],
+    ['/plot-in-greater-noida', '/listing/plot-in-greater-noida'],
+    ['/1-rk-studio-in-noida', '/listing/1-rk-studio-in-noida'],
     // Sections
     ['/builder/ace', '/builder/ace'],
     ['/city/noida', '/city/noida'],
@@ -62,12 +66,5 @@ describe('mapIncomingLink — app links', () => {
 
   it('leaves other websites alone', () => {
     expect(mapIncomingLink('https://example.com/ace-hanei')).toBe('https://example.com/ace-hanei');
-  });
-});
-
-describe('parseListingSlug', () => {
-  it('needs a known city', () => {
-    expect(parseListingSlug('flats-in-noida')).toEqual({ type: 'flats', city: 'noida' });
-    expect(parseListingSlug('flats-in-mars')).toBeNull();
   });
 });

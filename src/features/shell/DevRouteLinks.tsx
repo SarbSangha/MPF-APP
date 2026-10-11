@@ -10,7 +10,7 @@ const ROUTES: { label: string; href: Href }[] = [
   { label: 'Project · ace-hanei', href: '/project/ace-hanei' },
   { label: 'Builder · ace', href: '/builder/ace' },
   { label: 'City · noida', href: '/city/noida' },
-  { label: 'Listing · flats in noida', href: '/listing/flats/noida' },
+  { label: 'Listing · flats in noida', href: '/listing/flats-in-noida' },
   { label: 'Projects · residential', href: '/projects/residential' },
   { label: 'Blog', href: '/blog' },
   { label: 'Blog post', href: '/blog/commercial-real-estate-consultants-noida-investors' },

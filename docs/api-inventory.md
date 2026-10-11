@@ -299,6 +299,26 @@ projects. `toListingQuery` now sends the name (`src/api/endpoints/projects.ts`, 
 - Several builders in `builder/get-all` have leading spaces in their names (" Aigin Group"); the app
   trims them for display.
 
+### SEO listing pages (Sprint 2, 12 Oct 2026)
+
+`npm run parity` (`src/api/parity/seo.parity.ts`) applies the website's in-browser rules to the full
+project list and compares with the app's listing preset (`src/api/domain/seo-listing.ts`) for
+20 pages covering every pattern. **16/20 identical** (same projects, same count).
+
+| Page                              | App | Website | Cause                                                                                                                                                         |
+| --------------------------------- | --- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commercial-property-in-noida`    | 21  | 23      | Website also counts projects typed **Residential** whose configuration lists plots/shops (Ace Acreville, Urbtech Trade Centre). The API's `tab` has one type. |
+| `commercial-property-in-gurugram` | 31  | 57      | Same rule: 26 Residential-typed projects with plot/shop configurations (mostly plotted developments, e.g. Aanandam Ora). Data question → client question 18.  |
+| `offices-and-shop-in-noida`       | 21  | 22      | Urbtech Trade Centre is typed Residential but lists offices/shops. The app can't OR two configurations (backend #21).                                         |
+| `3-bhk-commercial-in-noida`       | 21  | 0       | The website 404s compound commercial pages unless a commercial project lists that BHK (none do); the app shows all commercial projects.                       |
+
+Also: `3-bhk-flats-in-noida` and other `{n}-bhk-flats-in-` URLs are 404 on the website (not a compound
+category there); the app serves them as `{n}-bhk-apartments` (identical results). Titles are written
+"Flats in Noida" / "3 BHK New Projects in Noida"; the website's are "Flats In Noida" / "3 Bhk New
+Projects In Noida" (`titleFromSlug`). `{n}-sq.ft-in-{city}` and free-text configurations
+(e.g. penthouse) have no API filter, so the app shows not found for them. `listing-page-contents` is
+empty for every SEO slug checked; `listing-page-faqs` has FAQs only for `apartments-in-noida` (10).
+
 ## Fallbacks until the backend catches up (later sprints — not built yet)
 
 | Feature              | Sprint | Fallback                                                                                                                                                | Real version needs       |
@@ -387,6 +407,10 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
     visitor's browser. Is it meant to be public? If not, it should move server-side and be rotated.
 17. `NEXTAUTH_SECRET`, `LOGIN_PROXY_URL` and `GOOGLE_CLIENT_SECRET` are in the website `.env` but not used by
     the current website code — can they be removed (fewer secrets to protect)?
+18. **Property type vs configuration**: 26 Gurugram projects (and 2 in Noida) are typed **Residential**
+    but their configuration lists plots, shops or offices — e.g. Aanandam Ora, Urbtech Trade Centre.
+    The website's commercial SEO pages include them, the app's (API) commercial filter doesn't.
+    Should these projects be re-typed, or is "Residential plot" intended?
 
 ## Brand (for design work)
 

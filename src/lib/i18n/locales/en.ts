@@ -64,6 +64,7 @@ export const en = {
       plots: 'No plots match',
     },
     faqs: 'Frequently asked questions',
+    seoNotFound: 'This listing page doesn’t exist.',
     emptyTitle: 'No projects match',
     emptyMessage: 'Try fewer filters or another city.',
     clearFilters: 'Clear filters',
