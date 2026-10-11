@@ -1,5 +1,4 @@
 # A mypropertyfact.in project URL opens the project screen.
-# Run after tabs.yaml (the app must already be connected to Metro in a development build).
 #
 # One-time device setup until assetlinks.json is live on the website — Android otherwise sends
 # the link to the browser (verification state 1024). Same as Settings → Apps → Open by default:
@@ -9,6 +8,8 @@ name: Website link → project screen
 tags:
   - smoke
 ---
+- runFlow: subflows/launch.yaml
+
 - openLink:
     link: 'https://www.mypropertyfact.in/ace-hanei'
     autoVerify: true # not enough on Android 16 without the setup above
@@ -17,4 +18,4 @@ tags:
     timeout: 30000
 - assertVisible: 'Project'
 - tapOn: 'Back'
-- assertVisible: 'Verified projects across India'
+- assertVisible: 'Buy'

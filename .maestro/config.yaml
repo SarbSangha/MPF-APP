@@ -1,0 +1,5 @@
+# `maestro test .maestro` runs the top-level flows only; subflows/ are building blocks.
+flows:
+  - '*.yaml'
+executionOrder:
+  continueOnFailure: true

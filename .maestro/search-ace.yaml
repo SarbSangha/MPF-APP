@@ -1,0 +1,22 @@
+# Search "ace" → suggestions → open a project suggestion.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Search “ace” → suggestion
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-search'
+- tapOn: 'Search project, builder, locality or city'
+- inputText: 'ace'
+- extendedWaitUntil:
+    visible: 'See all results for “ace”'
+    timeout: 15000
+- assertVisible: 'Builders'
+
+# Project suggestions are labelled "<name>, <locality, city · builder>"
+- tapOn: 'ACE 153, .*'
+- extendedWaitUntil:
+    visible: 'slug: ace-153'
+    timeout: 15000

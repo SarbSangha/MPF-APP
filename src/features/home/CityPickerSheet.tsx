@@ -23,10 +23,14 @@ export const CityPickerSheet = forwardRef<CityPickerHandle>(function CityPickerS
   const citySlug = useCityStore((state) => state.citySlug);
   const setCity = useCityStore((state) => state.setCity);
   const [query, setQuery] = useState('');
+  // Uncontrolled input (no `value`): fast typing can't drop characters on Android. Re-keyed to
+  // start empty each time the sheet opens.
+  const [inputKey, setInputKey] = useState(0);
 
   useImperativeHandle(ref, () => ({
     open: () => {
       setQuery('');
+      setInputKey((key) => key + 1);
       sheet.current?.present();
     },
   }));
@@ -56,7 +60,7 @@ export const CityPickerSheet = forwardRef<CityPickerHandle>(function CityPickerS
         <Icon name="search" size={20} color="textMuted" />
         {/* BottomSheetTextInput keeps the field above the keyboard inside the sheet */}
         <BottomSheetTextInput
-          value={query}
+          key={inputKey}
           onChangeText={setQuery}
           placeholder={t('home.citySearch')}
           accessibilityLabel={t('home.citySearch')}

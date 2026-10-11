@@ -132,6 +132,7 @@ function ListingView({
     ({ item, index }: { item: ProjectSummary; index: number }) => (
       <ProjectCard
         project={item}
+        testID={`project-card-${index}`}
         onPress={() => {
           analytics.track({
             name: 'select_item',

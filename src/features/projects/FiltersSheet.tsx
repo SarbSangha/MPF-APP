@@ -109,6 +109,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                 key={option.key}
                 label={option.label}
                 selected={draft.tab === option.key}
+                testID={`filter-tab-${option.key}`}
                 onPress={() => setDraft((current) => updateFilters(current, 'tab', option.key))}
               />
             ))}
@@ -120,6 +121,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                 key={option.key}
                 label={option.label}
                 selected={draft.status === option.key}
+                testID={`filter-status-${option.key}`}
                 onPress={() => toggle('status', option.key)}
               />
             ))}
@@ -131,6 +133,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                 key={option.key}
                 label={option.label}
                 selected={draft.budget === option.key}
+                testID={`filter-budget-${option.key}`}
                 onPress={() => toggle('budget', option.key)}
               />
             ))}
@@ -143,6 +146,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                   key={option.key}
                   label={option.label}
                   selected={draft.bhk === option.key}
+                  testID={`filter-bhk-${option.key}`}
                   onPress={() => toggle('bhk', option.key)}
                 />
               ))}
@@ -156,6 +160,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                   key={option.key}
                   label={option.label}
                   selected={draft.config === option.key}
+                  testID={`filter-config-${option.key}`}
                   onPress={() => toggle('config', option.key)}
                 />
               ))}
@@ -168,6 +173,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
                 key={city.slug}
                 label={city.name}
                 selected={draft.city === city.slug}
+                testID={`filter-city-${city.slug}`}
                 onPress={() => toggle('city', city.slug)}
               />
             ))}

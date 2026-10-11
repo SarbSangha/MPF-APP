@@ -7,32 +7,11 @@ name: Launch → switch through all tabs
 tags:
   - smoke
 ---
-- stopApp
-# Development builds start through the dev-client link, which also connects them to Metro.
-# (launchApp drops the emulator's adb connection with the 267 MB debug build — see README.)
-- runFlow:
-    when:
-      true: ${!APP_ID || APP_ID == "in.mypropertyfact.app.dev"}
-    commands:
-      - openLink: 'mypropertyfact-dev://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081'
-      # First launch of a dev build shows the developer-menu intro
-      - tapOn:
-          text: 'Continue'
-          optional: true
-- runFlow:
-    when:
-      true: ${APP_ID && APP_ID != "in.mypropertyfact.app.dev"}
-    commands:
-      - launchApp
-
-- extendedWaitUntil:
-    visible: 'Coming in Sprint 1'
-    timeout: 90000
-- assertVisible: 'Verified projects across India'
+- runFlow: subflows/launch.yaml
 
 - tapOn:
     id: 'tab-search'
-- assertVisible: '.*Find projects by name.*'
+- assertVisible: 'Popular cities'
 
 - tapOn:
     id: 'tab-saved'
@@ -48,4 +27,4 @@ tags:
 
 - tapOn:
     id: 'tab-index'
-- assertVisible: 'Verified projects across India'
+- assertVisible: 'Buy'

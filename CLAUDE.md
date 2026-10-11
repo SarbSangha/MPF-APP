@@ -11,8 +11,8 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 | Sprint | Scope                                                                                                                        | Status |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
 | 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                 | Done   |
-| 1      | Home, global search, projects listing with all filters and sort                                                              | Next   |
-| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                |        |
+| 1      | Home, global search, projects listing with all filters and sort                                                              | Done   |
+| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Next   |
 | 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    |        |
 | 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      |        |
 | 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
@@ -56,16 +56,17 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 
 ## Folder rules
 
-| Folder                    | Rule                                                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/app/`                | Routes only. Thin: render a feature screen. No fetching, no business logic.                                          |
-| `src/features/<feature>/` | Screens' building blocks and hooks. Features don't import each other.                                                |
-| `src/components/ui/`      | Design system. No API calls. Tokens only.                                                                            |
-| `src/api/`                | The only code that knows URLs and response shapes. Endpoints validate with Zod.                                      |
-| `src/api/domain/`         | The only place for website-only business rules, each with tests.                                                     |
-| `src/stores/`             | Zustand, client state only (never server data — that's TanStack Query).                                              |
-| `src/theme/`              | Tokens and ThemeProvider.                                                                                            |
-| `src/lib/`                | Thin wrappers around SDKs (storage, i18n, Sentry, analytics, push, deep links). Features never import SDKs directly. |
+| Folder                    | Rule                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/`                | Routes only. Thin: render a feature screen. No fetching, no business logic.                                                            |
+| `src/features/<feature>/` | Screens' building blocks and hooks. Features don't import each other.                                                                  |
+| `src/components/ui/`      | Design system. No API calls. Tokens only.                                                                                              |
+| `src/api/`                | The only code that knows URLs and response shapes. Endpoints validate with Zod.                                                        |
+| `src/api/domain/`         | The only place for website-only business rules, each with tests.                                                                       |
+| `src/stores/`             | Zustand, client state only (never server data — that's TanStack Query).                                                                |
+| `src/theme/`              | Tokens and ThemeProvider.                                                                                                              |
+| `src/config/`             | App configuration copied from the website (Home lists, sales number), each with a backend TODO. Generated files say how to regenerate. |
+| `src/lib/`                | Thin wrappers around SDKs (storage, i18n, Sentry, analytics, push, deep links). Features never import SDKs directly.                   |
 
 ## Design rules
 
@@ -87,6 +88,10 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 - **Every feature ships with tests**: unit tests for logic, RNTL tests for components; every new
   endpoint gets a Zod schema + fixture test (fixtures = trimmed real GET responses).
 - User-facing strings go through i18n (`src/lib/i18n/locales/en.ts`).
+- The API's `city` filter takes the city NAME; always go through `toListingQuery` (never build
+  listing URLs by hand). Run `npm run parity` after changing listing filters.
+- The projects listing is one reusable feature (`src/features/projects/`); new listing pages
+  (city, category, SEO) reuse `ProjectListingScreen` with a preset.
 - Lists use FlashList; images use `components/ui/Image`.
 - Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
 
@@ -100,6 +105,7 @@ npm run typecheck            # tsc --noEmit
 npm run format               # Prettier
 npx expo-doctor              # dependency/config health
 maestro test .maestro        # e2e on the emulator (Metro + adb reverse tcp:8081 tcp:8081)
+npm run parity               # website ↔ app listing parity (live, GET only, by hand)
 npx eas-cli@latest build --profile development --platform android   # cloud dev build
 ```
 

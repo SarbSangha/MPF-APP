@@ -21,6 +21,8 @@ export interface ProjectCardProps {
   saved?: boolean;
   /** Omit to hide the save button (e.g. before login exists) */
   onToggleSave?: () => void;
+  /** For end-to-end tests */
+  testID?: string;
 }
 
 export const PROJECT_CARD_IMAGE_HEIGHT = 172;
@@ -30,7 +32,13 @@ export const PROJECT_CARD_IMAGE_HEIGHT = 172;
  * and builder; configuration chips. The whole card is one touch target. Answers what / where /
  * how much / what size / when at a glance.
  */
-export function ProjectCard({ project, onPress, saved = false, onToggleSave }: ProjectCardProps) {
+export function ProjectCard({
+  project,
+  onPress,
+  saved = false,
+  onToggleSave,
+  testID,
+}: ProjectCardProps) {
   const theme = useTheme();
   const status = statusFromName(project.projectStatusName);
   const chips = configurationChips(project.projectConfiguration, 3);
@@ -57,6 +65,7 @@ export function ProjectCard({ project, onPress, saved = false, onToggleSave }: P
         onPress={onPress}
         accessibilityLabel={summary}
         accessibilityHint="Opens project details"
+        testID={testID}
         style={{ padding: theme.spacing.md }}
       >
         <View>

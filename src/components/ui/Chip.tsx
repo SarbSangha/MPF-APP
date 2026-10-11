@@ -16,13 +16,15 @@ export interface ChipProps {
   /** Shows a × and makes the chip remove itself (active-filter chips) */
   onRemove?: () => void;
   icon?: IconName;
+  /** For end-to-end tests */
+  testID?: string;
 }
 
 /**
  * Display chip (BHK, configuration) when no handlers are given; filter chip with onPress;
  * removable active-filter chip with onRemove. Interactive chips get a 48 dp touch target.
  */
-export function Chip({ label, selected, onPress, onRemove, icon }: ChipProps) {
+export function Chip({ label, selected, onPress, onRemove, icon, testID }: ChipProps) {
   const theme = useTheme();
   const isToggle = selected !== undefined && !onRemove;
   const colors = selected ? theme.colors.chipSelected : theme.colors.chip;
@@ -63,6 +65,7 @@ export function Chip({ label, selected, onPress, onRemove, icon }: ChipProps) {
       accessibilityLabel={onRemove ? `Remove filter ${label}` : label}
       accessibilityState={isToggle ? { checked: selected } : undefined}
       onPress={onRemove ?? onPress}
+      testID={testID}
       // Visual chip is 32 dp; the touch area is extended to 48 dp
       hitSlop={{ top: 8, bottom: 8 }}
       style={({ pressed }) => [styles.touch, pressed && { opacity: 0.8 }]}

@@ -74,6 +74,7 @@ npm run lint           # ESLint
 npm run typecheck      # tsc --noEmit
 npm run format         # Prettier (format:check in CI)
 npx expo-doctor        # dependency/config health
+npm run parity         # website ↔ app listing parity (live, GET only)
 maestro test .maestro  # end-to-end (dev build + Metro running)
 ```
 
@@ -119,7 +120,7 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 adb shell pm set-app-links-user-selection --user 0 --package in.mypropertyfact.app.dev true all
 
 npm start                                  # Metro, then: adb reverse tcp:8081 tcp:8081
-maestro test .maestro                      # all flows (last run: 2/2 passed)
+maestro test .maestro                      # all flows (12 Oct 2026: 4/4 passed)
 ```
 
 - Give the emulator **4 GB RAM** (Device Manager → Edit → RAM; cold boot). With ~2.5 GB, Maestro's

@@ -1,0 +1,46 @@
+# Home → pick a city → Buy → filter 3 BHK → sort price low→high → open a project.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Home → city → 3 BHK → sort → project
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+# City picker (the button's label is "City: <current city>. Change city")
+- tapOn: 'City: .*Change city'
+- tapOn: 'Search city'
+- inputText: 'Noida'
+- tapOn: 'Noida, Uttar Pradesh'
+- assertVisible: 'New launches in Noida'
+
+# Buy → residential listing for Noida
+- tapOn: 'Buy'
+- extendedWaitUntil:
+    visible: '\d+ projects'
+    timeout: 30000
+- assertVisible: 'Remove filter Noida'
+
+# Filters: 3 BHK, apply with the live count
+- tapOn: 'Filters.*'
+- tapOn:
+    id: 'filter-bhk-3-bhk'
+- extendedWaitUntil:
+    visible: 'Show \d+ projects'
+    timeout: 15000
+- tapOn: 'Show \d+ projects'
+- assertVisible: 'Remove filter 3 BHK'
+
+# Sort: price low to high
+- tapOn: 'Sort'
+- tapOn: 'Price: low to high'
+- extendedWaitUntil:
+    visible:
+      id: 'project-card-0'
+    timeout: 15000
+
+# Open the first project
+- tapOn:
+    id: 'project-card-0'
+- extendedWaitUntil:
+    visible: 'slug: .*'
+    timeout: 15000
