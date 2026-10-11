@@ -40,7 +40,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: `My Property Fact${VARIANT.nameSuffix}`,
   slug: 'my-property-fact',
-  owner: process.env.EXPO_OWNER, // TODO(sprint-0): set once the company Expo account exists
+  // Personal Expo account for now; transfer the project to the team account when ready.
+  owner: 'sarbjeet1',
   version: '1.0.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png', // TODO(design): replace Expo placeholder icons
@@ -85,6 +86,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appEnv: APP_ENV,
-    eas: { projectId: process.env.EAS_PROJECT_ID }, // TODO(sprint-0): set after `eas init`
+    eas: { projectId: 'a30ea3d2-081d-4028-982d-6dcfe2129dea' },
   },
 });
