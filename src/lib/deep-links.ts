@@ -1,4 +1,4 @@
-import { canonicalCitySlug } from '@/api/domain/cities';
+import { canonicalCitySlug, findCity } from '@/api/domain/cities';
 import { parseSeoListingSlug } from '@/api/domain/seo-listing';
 
 /**
@@ -42,6 +42,16 @@ const STATIC_PAGES: Record<string, string> = {
   city: '/',
 };
 
+/** "{words}-in-{known city}" where the words are listing words (BHK, flats, commercial…). */
+const LISTING_WORDS =
+  /(^|-)(\d+-?bhk|bhk|rk|studio|flats?|apartments?|new-projects|commercial(-property)?|offices?|shops?|plots?|villas?|kiosks?|food-courts?|restaurants?|showrooms?|sco|sq\.ft)(-|$)/;
+
+function looksLikeListing(slug: string): boolean {
+  const index = slug.lastIndexOf('-in-');
+  if (index <= 0) return false;
+  return Boolean(findCity(slug.slice(index + 4))) && LISTING_WORDS.test(slug.slice(0, index));
+}
+
 function mapWebPath(pathname: string): string {
   const segments = pathname
     .split('/')
@@ -72,6 +82,9 @@ function mapWebPath(pathname: string): string {
 
   const listing = parseSeoListingSlug(first);
   if (listing) return `/listing/${listing.slug}`;
+  // Looks like a listing for a real city but isn't a website page (404 there, e.g.
+  // /3-bhk-flats-in-noida): the listing route shows the not-found screen
+  if (looksLikeListing(first)) return `/listing/${first}`;
 
   // Every other single segment on the website is a project page (/ace-hanei)
   return `/project/${first}`;

@@ -180,8 +180,6 @@ const PAGES = [
   'sco-plots-in-gurugram',
   '3-bhk-new-projects-in-noida',
   '2-bhk-apartments-in-greater-noida',
-  '3-bhk-flats-in-noida',
-  '3-bhk-commercial-in-noida',
 ];
 
 describe('website ↔ app SEO listing parity (live, GET only)', () => {
@@ -192,6 +190,25 @@ describe('website ↔ app SEO listing parity (live, GET only)', () => {
     const res = await nodeFetch(`${API}projects`);
     all = ((await res.json()) as Row[]).filter((row) => !isHiddenProject(row as never));
   });
+
+  it.each(['3-bhk-flats-in-noida', '3-bhk-commercial-in-noida', '2-bhk-offices-and-shop-in-noida'])(
+    '%s is 404 on the website and not found in the app',
+    (slug) => {
+      const [prefix = ''] = slug.split('-in-');
+      const category = prefix.replace(/^\d+-bhk-/, '');
+      const website = all.filter(
+        (row) =>
+          inCity(row, 'noida') &&
+          norm(row.propertyTypeName) === 'commercial' &&
+          types(row).includes(`${prefix.split('-')[0]} bhk`),
+      ).length;
+      // eslint-disable-next-line no-console -- report output
+      console.log(
+        `${slug.padEnd(36)} website ${category === 'flats' ? '404 (not a category)' : `404 unless > 0 commercial ${prefix.split('-')[0]} BHK: ${website}`} · app not found`,
+      );
+      expect(parseSeoListingSlug(slug)).toBeNull();
+    },
+  );
 
   it.each(PAGES)('%s', async (slug) => {
     const page = parseSeoListingSlug(slug);

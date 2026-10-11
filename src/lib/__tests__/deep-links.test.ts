@@ -15,7 +15,9 @@ describe('mapIncomingLink — website URLs', () => {
     ['/commercial-property-in-noida', '/listing/commercial-property-in-noida'],
     ['/3-bhk-in-noida', '/listing/3-bhk-in-noida'],
     ['/3BHK-new-projects-in-noida', '/listing/3-bhk-new-projects-in-noida'],
+    // 404 on the website → the app's not-found listing screen, never a project
     ['/3-bhk-flats-in-noida', '/listing/3-bhk-flats-in-noida'],
+    ['/3-bhk-commercial-in-noida', '/listing/3-bhk-commercial-in-noida'],
     ['/shop-in-noida', '/listing/shops-in-noida'],
     ['/plot-in-greater-noida', '/listing/plot-in-greater-noida'],
     ['/1-rk-studio-in-noida', '/listing/1-rk-studio-in-noida'],

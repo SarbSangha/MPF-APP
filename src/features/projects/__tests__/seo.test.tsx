@@ -76,9 +76,12 @@ describe('SEO listing pages', () => {
     await settleQueries(client);
   });
 
-  it('unknown pages are not found', () => {
-    renderSeo('penthouse-in-noida');
-    expect(screen.getByText('This listing page doesn’t exist.')).toBeOnTheScreen();
-    expect(getProjectListing).not.toHaveBeenCalled();
-  });
+  it.each(['penthouse-in-noida', '3-bhk-flats-in-noida', '3-bhk-commercial-in-noida'])(
+    '%s (404 on the website) is not found',
+    (slug) => {
+      renderSeo(slug);
+      expect(screen.getByText('This listing page doesn’t exist.')).toBeOnTheScreen();
+      expect(getProjectListing).not.toHaveBeenCalled();
+    },
+  );
 });

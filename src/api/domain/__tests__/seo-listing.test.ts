@@ -113,27 +113,6 @@ describe('parseSeoListingSlug — every website pattern', () => {
       '2 BHK Apartments in Noida',
       { bhk: '2-bhk' },
     ],
-    [
-      '3-bhk-flats-in-noida',
-      'compound',
-      '3-bhk-flats-in-noida',
-      '3 BHK Flats in Noida',
-      { bhk: '3-bhk' },
-    ],
-    [
-      '3-bhk-commercial-in-noida',
-      'compound',
-      '3-bhk-commercial-in-noida',
-      '3 BHK Commercial in Noida',
-      { tab: 'commercial' },
-    ],
-    [
-      '2-bhk-offices-and-shop-in-noida',
-      'compound',
-      '2-bhk-offices-and-shop-in-noida',
-      '2 BHK Offices and Shop in Noida',
-      { tab: 'commercial' },
-    ],
   ])('%s', (slug, kind, canonical, title, preset) => {
     expect(pick(slug)).toEqual({
       kind,
@@ -152,6 +131,10 @@ describe('parseSeoListingSlug — every website pattern', () => {
     '1200-sq.ft-in-noida', // no API filter
     '2-rk-studio-in-noida',
     'plot-new-projects-in-noida', // compound pages are BHK only
+    // 404 on the website, so not found in the app
+    '3-bhk-flats-in-noida',
+    '3-bhk-commercial-in-noida',
+    '2-bhk-offices-and-shop-in-gurugram',
     'penthouse-in-noida',
     '',
   ])('%s is not an SEO page', (slug) => {
@@ -161,7 +144,7 @@ describe('parseSeoListingSlug — every website pattern', () => {
   it('explains pages whose results may differ from the website', () => {
     expect(parseSeoListingSlug('offices-and-shop-in-noida')?.difference).toMatch(/office\/shop/);
     expect(parseSeoListingSlug('flats-in-noida')?.difference).toBeUndefined();
-    expect(parseSeoListingSlug('3-bhk-flats-in-noida')?.difference).toMatch(/404/);
+    expect(parseSeoListingSlug('7-bhk-in-gurugram')?.difference).toMatch(/5\+ BHK/);
   });
 
   it('is case- and alias-insensitive', () => {

@@ -54,29 +54,20 @@ export const SEO_HUBS: Readonly<Record<string, Hub>> = {
   },
 };
 
-/** `{n}-bhk-{category}-in-{city}` categories (website LISTING_URL_CATEGORY_SEGMENTS) + "flats". */
+/**
+ * `{n}-bhk-{category}-in-{city}` categories the website serves today.
+ *
+ * Not app pages, because they are 404 on the website:
+ * - `{n}-bhk-commercial` and `{n}-bhk-offices-and-shop`: the website serves them only when a
+ *   commercial project in the city lists that BHK (isValidCompoundFloorListing); none does.
+ *   TODO(backend #22): if that ever happens, the app needs a listing query that can express it.
+ * - `{n}-bhk-flats`: "flats" isn't a compound category on the website (LISTING_URL_CATEGORY_SEGMENTS).
+ */
 const COMPOUND_CATEGORIES: Readonly<
-  Record<string, { label: string; preset: Partial<ListingFilters>; difference?: string }>
+  Record<string, { label: string; preset: Partial<ListingFilters> }>
 > = {
   'new-projects': { label: 'New Projects', preset: { status: 'new' } },
   apartments: { label: 'Apartments', preset: {} },
-  commercial: {
-    label: 'Commercial',
-    preset: { tab: 'commercial' },
-    difference:
-      'Website serves this only when a commercial project lists {n} BHK (none today, so 404 there); the app shows all commercial projects',
-  },
-  'offices-and-shop': {
-    label: 'Offices and Shop',
-    preset: { tab: 'commercial' },
-    difference:
-      'Website serves this only when a commercial project lists {n} BHK (none today, so 404 there); the app shows all commercial projects',
-  },
-  flats: {
-    label: 'Flats',
-    preset: {},
-    difference: 'Not a website page (404 there); served as {n} BHK apartments',
-  },
 };
 
 /** Plural/alias floor segments → canonical (website CANONICAL_FLOOR_URL_SLUG). */
@@ -196,10 +187,8 @@ export function parseSeoListingSlug(input: string): SeoListingPage | null {
       city,
       cityName,
       title: `${floor.label} ${config.label} in ${cityName}`,
-      // The category wins over the BHK for commercial pages (website clears bhkType there)
-      preset:
-        config.preset.tab === 'commercial' ? config.preset : { ...floor.preset, ...config.preset },
-      difference: config.difference ?? floor.difference,
+      preset: { ...floor.preset, ...config.preset },
+      difference: floor.difference,
     };
   }
 
