@@ -111,6 +111,7 @@ One font file per weight — never use `fontWeight` with Inter (Android won't sy
 | `HighlightedText`                          | Search suggestions: the matched part in bold                                                                                                                                                                 | Emphasis in body copy                                                     |
 | `OfflineBanner`                            | Cached content shown while the latest refresh failed for lack of network                                                                                                                                     | Errors with no cached content (use `ErrorState`)                          |
 | `RichText`                                 | HTML from the API (descriptions, FAQ answers, city guides, blog): design-system text, links via the deep-link map, tables scroll sideways; `collapsedLines` = preview + Read more, parsed only when expanded | Text the app writes itself; `dangerouslySetInnerHTML`-style WebViews      |
+| `Accordion`, `AccordionItem`               | FAQs and other question/answer lists; content renders only when open, `expanded` state announced                                                                                                             | Navigation or tabs                                                        |
 
 ## Adding to the system
 

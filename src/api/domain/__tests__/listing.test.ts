@@ -174,3 +174,29 @@ describe('active chips and count', () => {
     expect(activeFilterCount(filters)).toBe(5);
   });
 });
+
+describe('locked filters and locality (city and SEO pages)', () => {
+  const preset = { city: 'noida', tab: 'residential' as const };
+
+  it('ignores URL params for locked keys and keeps them out of URL, chips and count', () => {
+    const filters = filtersFromParams({ city: 'gurugram', locality: ' Sector 150 ' }, preset, [
+      'city',
+    ]);
+    expect(filters).toMatchObject({ city: 'noida', locality: 'Sector 150', tab: 'residential' });
+    expect(paramsFromFilters(filters, ['city'])).toEqual({
+      locality: 'Sector 150',
+      tab: 'residential',
+    });
+    expect(activeChips(filters, ['city']).map((chip) => chip.key)).toEqual(['locality', 'tab']);
+    expect(activeFilterCount(filters, ['city'])).toBe(2);
+    // Unlocked, the city is a normal filter
+    expect(activeFilterCount(filters)).toBe(3);
+  });
+
+  it('locality has no API parameter and survives tab changes; blank clears it', () => {
+    const filters = filtersFromParams({ locality: 'Sector 150' });
+    expect(toListingParams(filters)).not.toHaveProperty('locality');
+    expect(updateFilters(filters, 'tab', 'commercial').locality).toBe('Sector 150');
+    expect(updateFilters(filters, 'locality', '  ')).not.toHaveProperty('locality');
+  });
+});

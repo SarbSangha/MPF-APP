@@ -8,6 +8,8 @@ import { ApiError } from '@/api/errors';
 import { imageUrl } from '@/api/images';
 import { projectQueries } from '@/api/queries';
 import {
+  Accordion,
+  AccordionItem,
   Badge,
   BottomSheet,
   Button,

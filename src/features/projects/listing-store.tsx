@@ -1,12 +1,21 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
 
-import { DEFAULT_FILTERS, updateFilters, type ListingFilters } from '@/api/domain/listing';
+import type { LocalityOption } from '@/api/domain/city-projects';
+import {
+  DEFAULT_FILTERS,
+  updateFilters,
+  type ListingFilters,
+  type LockableKey,
+} from '@/api/domain/listing';
+import type { ProjectSummary } from '@/api/schemas/project';
 
 export interface ListingState {
   filters: ListingFilters;
   /** Filters a screen always starts from (e.g. the Commercial category); "Clear all" returns here */
   base: ListingFilters;
+  /** Filters the page fixes (city on city/SEO pages); setFilter ignores them */
+  locked: readonly LockableKey[];
   setFilter: <K extends keyof ListingFilters>(key: K, value: ListingFilters[K] | undefined) => void;
   replace: (filters: ListingFilters) => void;
   clear: () => void;
@@ -21,12 +30,18 @@ export type ListingStore = StoreApi<ListingState>;
 export function createListingStore(
   initial: ListingFilters,
   base: ListingFilters = DEFAULT_FILTERS,
+  locked: readonly LockableKey[] = [],
 ) {
   return createStore<ListingState>()((set) => ({
     filters: initial,
     base,
+    locked,
     setFilter: (key, value) =>
-      set((state) => ({ filters: updateFilters(state.filters, key, value) })),
+      set((state) =>
+        (locked as readonly string[]).includes(key)
+          ? state
+          : { filters: updateFilters(state.filters, key, value) },
+      ),
     replace: (filters) => set({ filters }),
     clear: () => set((state) => ({ filters: state.base })),
   }));
@@ -37,14 +52,41 @@ const ListingStoreContext = createContext<ListingStore | null>(null);
 export function ListingStoreProvider({
   initial,
   base,
+  locked,
+  pool,
   children,
 }: {
   initial: ListingFilters;
   base?: ListingFilters;
+  locked?: readonly LockableKey[];
+  pool?: LocalPool;
   children: ReactNode;
 }) {
-  const [store] = useState(() => createListingStore(initial, base));
-  return <ListingStoreContext.Provider value={store}>{children}</ListingStoreContext.Provider>;
+  const [store] = useState(() => createListingStore(initial, base, locked));
+  return (
+    <ListingStoreContext.Provider value={store}>
+      <LocalPoolContext.Provider value={pool}>{children}</LocalPoolContext.Provider>
+    </ListingStoreContext.Provider>
+  );
+}
+
+/**
+ * A page's own project list, for filters the API can't apply (the city page's locality filter,
+ * see domain/city-projects.ts). Loaded by the page; may still be pending.
+ */
+export interface LocalPool {
+  projects: readonly ProjectSummary[];
+  localities: readonly LocalityOption[];
+  localityOf: (project: ProjectSummary) => string;
+  isPending: boolean;
+  error: unknown;
+  refetch: () => unknown;
+}
+
+const LocalPoolContext = createContext<LocalPool | undefined>(undefined);
+
+export function useLocalPool(): LocalPool | undefined {
+  return useContext(LocalPoolContext);
 }
 
 export function useListing<T>(selector: (state: ListingState) => T): T {

@@ -1,6 +1,6 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -17,10 +17,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { findCity } from '@/api/domain/cities';
 import {
-  CATEGORY_PRESETS,
   filtersFromParams,
   paramsFromFilters,
+  ROUTE_KEYS,
   type ListingFilters,
+  type LockableKey,
   type RouteParams,
 } from '@/api/domain/listing';
 import type { ProjectSummary } from '@/api/schemas/project';
@@ -32,46 +33,70 @@ import { FiltersSheet, type FiltersSheetHandle } from './FiltersSheet';
 import { useProjectListing } from './hooks';
 import { ListingHeader } from './ListingHeader';
 import { ListingSkeleton } from './ListingSkeleton';
-import { ListingStoreProvider, useListing } from './listing-store';
+import { ListingStoreProvider, useListing, type LocalPool } from './listing-store';
 import { SortSheet, type SortSheetHandle } from './SortSheet';
 
-const ROUTE_KEYS = ['city', 'budget', 'bhk', 'config', 'status', 'tab', 'sort', 'q'] as const;
-
 export interface ProjectListingScreenProps {
-  /** Preset from CATEGORY_PRESETS (all, residential, commercial, new-launches, plots) */
-  category: string;
+  /** Analytics list name (view_item_list, select_item) */
+  listName: string;
   title: string;
+  /** Defaults to "in {city}" when the city is a removable filter */
+  subtitle?: string;
+  /** Filters the page starts from; "Clear all" returns here */
+  preset?: Partial<ListingFilters>;
+  /** Filters the page fixes (the city on city and SEO pages) */
+  locked?: readonly LockableKey[];
+  /** Above the toolbar: page intro, city header */
+  intro?: ReactElement;
+  /** After the last result: SEO content, FAQs */
+  outro?: ReactElement;
+  emptyTitle?: string;
+  emptyMessage?: string;
+  /** The page's own project list, for the on-device locality filter (city pages) */
+  pool?: LocalPool;
 }
 
 /**
- * The reusable projects listing: /projects/[category] today, city and SEO listing pages in
- * Sprint 2. Filters live in a per-screen store mirrored into the URL, so a filtered list can be
- * shared (/projects/all?city=noida&bhk=3-bhk).
+ * The reusable projects listing: /projects/[category], city pages and city × type SEO pages.
+ * Filters live in a per-screen store mirrored into the URL, so a filtered list can be shared
+ * (/projects/all?city=noida&bhk=3-bhk). Locked filters (the page's city) stay out of the URL.
  */
-export function ProjectListingScreen({ category, title }: ProjectListingScreenProps) {
+export function ProjectListingScreen({
+  preset = EMPTY_PRESET,
+  locked = NO_LOCKS,
+  pool,
+  ...props
+}: ProjectListingScreenProps) {
   const params = useLocalSearchParams<RouteParams>();
-  const preset = CATEGORY_PRESETS[category] ?? {};
   const [base] = useState(() => filtersFromParams({}, preset));
-  const [initial] = useState(() => filtersFromParams(params, preset));
+  const [initial] = useState(() => filtersFromParams(params, preset, locked));
 
   return (
-    <ListingStoreProvider initial={initial} base={base}>
-      <ListingView title={title} listName={category} preset={preset} />
+    <ListingStoreProvider initial={initial} base={base} locked={locked} pool={pool}>
+      <ListingView {...props} preset={preset} locked={locked} />
     </ListingStoreProvider>
   );
 }
 
-const routeKey = (params: RouteParams) =>
-  JSON.stringify(ROUTE_KEYS.map((key) => params[key] ?? null));
+const EMPTY_PRESET: Partial<ListingFilters> = {};
+const NO_LOCKS: readonly LockableKey[] = [];
+
+const routeKey = (params: RouteParams, keys: readonly (typeof ROUTE_KEYS)[number][]) =>
+  JSON.stringify(keys.map((key) => params[key] ?? null));
 
 function ListingView({
   title,
+  subtitle,
   listName,
   preset,
-}: {
-  title: string;
-  listName: string;
+  locked,
+  intro,
+  outro,
+  emptyTitle,
+  emptyMessage,
+}: Omit<ProjectListingScreenProps, 'pool' | 'preset' | 'locked'> & {
   preset: Partial<ListingFilters>;
+  locked: readonly LockableKey[];
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -84,10 +109,14 @@ function ListingView({
 
   // A link opened while this screen is showing (e.g. another shared filter URL) replaces the
   // filters. URL updates made by this screen itself match the store, so they're ignored.
-  const incoming = routeKey(params);
+  const urlKeys = useMemo(
+    () => ROUTE_KEYS.filter((key) => !(locked as readonly string[]).includes(key)),
+    [locked],
+  );
+  const incoming = routeKey(params, urlKeys);
   useEffect(() => {
-    if (incoming !== routeKey(paramsFromFilters(filters))) {
-      replace(filtersFromParams(params, preset));
+    if (incoming !== routeKey(paramsFromFilters(filters, locked), urlKeys)) {
+      replace(filtersFromParams(params, preset, locked));
     }
     // Only when the URL changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -104,9 +133,9 @@ function ListingView({
 
   // Mirror filters into the URL (shareable, survives reloads). Removed filters are cleared.
   useEffect(() => {
-    const next = paramsFromFilters(filters);
-    router.setParams(Object.fromEntries(ROUTE_KEYS.map((key) => [key, next[key]])));
-  }, [filters]);
+    const next = paramsFromFilters(filters, locked);
+    router.setParams(Object.fromEntries(urlKeys.map((key) => [key, next[key]])));
+  }, [filters, locked, urlKeys]);
 
   // Announce the result count to screen readers when it changes (Android uses the live region)
   const { total } = listing;
@@ -145,7 +174,8 @@ function ListingView({
     [listName],
   );
 
-  const cityName = filters.city ? findCity(filters.city)?.name : undefined;
+  const cityName =
+    filters.city && !locked.includes('city') ? findCity(filters.city)?.name : undefined;
   const refreshError = listing.isRefetchError && !listing.isOfflineWithCache ? listing.error : null;
 
   const empty = useMemo(() => {
@@ -156,8 +186,8 @@ function ListingView({
     return (
       <EmptyState
         icon="search"
-        title={t('listing.emptyTitle')}
-        message={t('listing.emptyMessage')}
+        title={emptyTitle ?? t('listing.emptyTitle')}
+        message={emptyMessage ?? t('listing.emptyMessage')}
         actionLabel={t('listing.clearFilters')}
         onAction={() => {
           clear();
@@ -165,13 +195,13 @@ function ListingView({
         }}
       />
     );
-  }, [listing, t, clear, scrollToTop]);
+  }, [listing, t, clear, scrollToTop, emptyTitle, emptyMessage]);
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
       <Header
         title={title}
-        subtitle={cityName ? t('listing.inCity', { city: cityName }) : undefined}
+        subtitle={subtitle ?? (cityName ? t('listing.inCity', { city: cityName }) : undefined)}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       />
       <FlashList
@@ -187,33 +217,41 @@ function ListingView({
         }}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
-          <ListingHeader
-            total={listing.total}
-            quickFilterCounts={listing.quickFilterCounts}
-            onOpenFilters={() => filtersSheet.current?.open()}
-            onOpenSort={() => sortSheet.current?.open()}
-            onChanged={scrollToTop}
-            offline={listing.isOfflineWithCache}
-            refreshError={refreshError}
-            onRetry={() => listing.refetch()}
-          />
+          <>
+            {intro}
+            <ListingHeader
+              total={listing.total}
+              quickFilterCounts={listing.quickFilterCounts}
+              onOpenFilters={() => filtersSheet.current?.open()}
+              onOpenSort={() => sortSheet.current?.open()}
+              onChanged={scrollToTop}
+              offline={listing.isOfflineWithCache}
+              refreshError={refreshError}
+              onRetry={() => listing.refetch()}
+            />
+          </>
         }
         ListEmptyComponent={empty}
         ListFooterComponent={
-          listing.isFetchingNextPage ? (
-            <View style={{ paddingTop: theme.spacing.md }}>
-              <ListingSkeleton count={1} />
-            </View>
-          ) : listing.projects.length && !listing.hasNextPage ? (
-            <Text
-              variant="label"
-              color="textMuted"
-              align="center"
-              style={{ padding: theme.spacing.xl }}
-            >
-              {t('listing.end', { count: listing.total ?? listing.projects.length })}
-            </Text>
-          ) : null
+          <>
+            {listing.isFetchingNextPage ? (
+              <View style={{ paddingTop: theme.spacing.md }}>
+                <ListingSkeleton count={1} />
+              </View>
+            ) : listing.projects.length && !listing.hasNextPage ? (
+              <Text
+                variant="label"
+                color="textMuted"
+                align="center"
+                style={{ padding: theme.spacing.xl }}
+              >
+                {t('listing.end', { count: listing.total ?? listing.projects.length })}
+              </Text>
+            ) : null}
+            {outro && !listing.hasNextPage && !listing.isPending ? (
+              <View style={{ paddingTop: theme.spacing.xl }}>{outro}</View>
+            ) : null}
+          </>
         }
         onEndReached={() => {
           if (listing.hasNextPage && !listing.isFetchingNextPage && !listing.isError) {

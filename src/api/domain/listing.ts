@@ -71,7 +71,15 @@ export interface ListingFilters {
   config?: CommercialKey;
   status?: StatusKey;
   q?: string;
+  /** City pages only: filtered on the device (domain/city-projects.ts) */
+  locality?: string;
 }
+
+/**
+ * Filters a page fixes (the city on city and SEO pages): kept out of the URL, the chips, the
+ * active-filter count and the filters sheet, and never cleared.
+ */
+export type LockableKey = 'city';
 
 export const DEFAULT_FILTERS: ListingFilters = { tab: 'all', sort: 'relevance' };
 
@@ -115,10 +123,12 @@ export function updateFilters<K extends keyof ListingFilters>(
   if (key === 'sort' && value === undefined) next.sort = 'relevance';
   if (key === 'city' && typeof value === 'string') next.city = canonicalCitySlug(value);
   if (key === 'q' && typeof value === 'string' && !value.trim()) delete next.q;
+  if (key === 'locality' && typeof value === 'string' && !value.trim()) delete next.locality;
   return next;
 }
 
-/** Filters → get-projects-in-parts parameters (page is added by the query). */
+/** Filters → get-projects-in-parts parameters (page is added by the query). `locality` has no
+ * API parameter (it's applied on the device). */
 export function toListingParams(filters: ListingFilters): Omit<ProjectListingParams, 'page'> {
   return {
     tab: filters.tab,
@@ -132,10 +142,14 @@ export function toListingParams(filters: ListingFilters): Omit<ProjectListingPar
   };
 }
 
-export function activeFilterCount(filters: ListingFilters): number {
+export function activeFilterCount(
+  filters: ListingFilters,
+  locked: readonly LockableKey[] = [],
+): number {
   return (
-    (['city', 'budget', 'bhk', 'config', 'status'] as const).filter((key) => filters[key]).length +
-    (filters.tab !== 'all' ? 1 : 0)
+    (['city', 'locality', 'budget', 'bhk', 'config', 'status'] as const).filter(
+      (key) => filters[key] && !locked.includes(key as LockableKey),
+    ).length + (filters.tab !== 'all' ? 1 : 0)
   );
 }
 
@@ -145,11 +159,15 @@ export interface ActiveChip {
 }
 
 /** Removable chips above the list, in a stable order. */
-export function activeChips(filters: ListingFilters): ActiveChip[] {
+export function activeChips(
+  filters: ListingFilters,
+  locked: readonly LockableKey[] = [],
+): ActiveChip[] {
   const chips: ActiveChip[] = [];
   if (filters.q) chips.push({ key: 'q', label: `“${filters.q}”` });
-  if (filters.city)
+  if (filters.city && !locked.includes('city'))
     chips.push({ key: 'city', label: findCity(filters.city)?.name ?? filters.city });
+  if (filters.locality) chips.push({ key: 'locality', label: filters.locality });
   if (filters.tab !== 'all') {
     chips.push({ key: 'tab', label: TAB_OPTIONS.find((o) => o.key === filters.tab)?.label ?? '' });
   }
@@ -179,9 +197,18 @@ export function activeChips(filters: ListingFilters): ActiveChip[] {
 
 // ---------- Route params (shareable, deep-linkable URLs) ----------
 
-export type RouteParams = Partial<
-  Record<'city' | 'budget' | 'bhk' | 'config' | 'status' | 'tab' | 'sort' | 'q', string>
->;
+export const ROUTE_KEYS = [
+  'city',
+  'locality',
+  'budget',
+  'bhk',
+  'config',
+  'status',
+  'tab',
+  'sort',
+  'q',
+] as const;
+export type RouteParams = Partial<Record<(typeof ROUTE_KEYS)[number], string>>;
 
 const pick = <T extends { key: string }>(options: readonly T[], value: string | undefined) =>
   options.find((option) => option.key === value)?.key as T['key'] | undefined;
@@ -190,9 +217,13 @@ const pick = <T extends { key: string }>(options: readonly T[], value: string | 
 export function filtersFromParams(
   params: RouteParams,
   preset: Partial<ListingFilters> = {},
+  locked: readonly LockableKey[] = [],
 ): ListingFilters {
   let filters: ListingFilters = { ...DEFAULT_FILTERS, ...preset };
-  const city = params.city && findCity(params.city) ? canonicalCitySlug(params.city) : undefined;
+  const city =
+    !locked.includes('city') && params.city && findCity(params.city)
+      ? canonicalCitySlug(params.city)
+      : undefined;
   const candidates: Partial<ListingFilters> = {
     tab: pick(TAB_OPTIONS, params.tab),
     sort: pick(SORT_OPTIONS, params.sort),
@@ -202,9 +233,20 @@ export function filtersFromParams(
     status: pick(STATUS_OPTIONS, params.status),
     city,
     q: params.q?.trim() || undefined,
+    locality: params.locality?.trim().slice(0, 80) || undefined,
   };
   // Apply in an order that lets the compatibility rules settle (tab first, then configurations)
-  for (const key of ['tab', 'sort', 'city', 'budget', 'status', 'q', 'bhk', 'config'] as const) {
+  for (const key of [
+    'tab',
+    'sort',
+    'city',
+    'locality',
+    'budget',
+    'status',
+    'q',
+    'bhk',
+    'config',
+  ] as const) {
     const value = candidates[key];
     if (value !== undefined) filters = updateFilters(filters, key, value as never);
   }
@@ -212,9 +254,13 @@ export function filtersFromParams(
 }
 
 /** Filters → URL params, omitting defaults so URLs stay short. */
-export function paramsFromFilters(filters: ListingFilters): RouteParams {
+export function paramsFromFilters(
+  filters: ListingFilters,
+  locked: readonly LockableKey[] = [],
+): RouteParams {
   const params: RouteParams = {};
-  if (filters.city) params.city = filters.city;
+  if (filters.city && !locked.includes('city')) params.city = filters.city;
+  if (filters.locality) params.locality = filters.locality;
   if (filters.budget) params.budget = filters.budget;
   if (filters.bhk) params.bhk = filters.bhk;
   if (filters.config) params.config = filters.config;

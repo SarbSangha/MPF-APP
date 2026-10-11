@@ -1,11 +1,16 @@
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { activeChips, activeFilterCount, STATUS_OPTIONS } from '@/api/domain/listing';
+import {
+  activeChips,
+  activeFilterCount,
+  paramsFromFilters,
+  STATUS_OPTIONS,
+} from '@/api/domain/listing';
 import { Chip, ErrorState, Icon, OfflineBanner, Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
-import { useListing } from './listing-store';
+import { useListing, useLocalPool } from './listing-store';
 
 export interface ListingHeaderProps {
   total: number | undefined;
@@ -87,8 +92,11 @@ export function ListingHeader({
   const filters = useListing((state) => state.filters);
   const setFilter = useListing((state) => state.setFilter);
   const clear = useListing((state) => state.clear);
-  const chips = activeChips(filters);
-  const activeCount = activeFilterCount(filters);
+  const base = useListing((state) => state.base);
+  const locked = useListing((state) => state.locked);
+  const pool = useLocalPool();
+  const chips = activeChips(filters, locked);
+  const activeCount = activeFilterCount(filters, locked);
 
   return (
     <View
@@ -118,6 +126,33 @@ export function ListingHeader({
           badge={activeCount || undefined}
         />
       </View>
+
+      {pool?.localities.length ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: theme.spacing.sm }}
+          accessibilityLabel={t('listing.sections.locality')}
+          testID="locality-chips"
+        >
+          {pool.localities.map((option) => (
+            <Chip
+              key={option.name}
+              label={`${option.name} · ${option.count}`}
+              accessibilityLabel={t('listing.localityChip', {
+                locality: option.name,
+                count: option.count,
+              })}
+              selected={filters.locality === option.name}
+              testID={`locality-${option.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+              onPress={() => {
+                setFilter('locality', filters.locality === option.name ? undefined : option.name);
+                onChanged();
+              }}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
 
       <ScrollView
         horizontal
@@ -155,7 +190,8 @@ export function ListingHeader({
               }}
             />
           ))}
-          {chips.length > 1 ? (
+          {chips.length > 1 &&
+          JSON.stringify(paramsFromFilters(filters)) !== JSON.stringify(paramsFromFilters(base)) ? (
             <Chip
               label={t('listing.clearAll')}
               icon="close-circle-outline"

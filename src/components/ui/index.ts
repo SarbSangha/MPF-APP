@@ -1,3 +1,4 @@
+export { Accordion, AccordionItem, type AccordionItemProps } from './Accordion';
 export { Badge, badgeKindForStatus, ReraBadge, type BadgeKind, type BadgeProps } from './Badge';
 export { BottomSheet, type BottomSheetHandle, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';

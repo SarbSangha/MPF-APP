@@ -53,6 +53,7 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
     const filters = useListing((state) => state.filters);
     const base = useListing((state) => state.base);
     const replace = useListing((state) => state.replace);
+    const locked = useListing((state) => state.locked);
     const [draft, setDraft] = useState<ListingFilters>(filters);
     const [open, setOpen] = useState(false);
     const count = useListingCount(draft, open);
@@ -167,17 +168,19 @@ export const FiltersSheet = forwardRef<FiltersSheetHandle, { onApplied: () => vo
             </Group>
           ) : null}
 
-          <Group title={t('listing.sections.city')}>
-            {STATIC_CITIES.map((city) => (
-              <Chip
-                key={city.slug}
-                label={city.name}
-                selected={draft.city === city.slug}
-                testID={`filter-city-${city.slug}`}
-                onPress={() => toggle('city', city.slug)}
-              />
-            ))}
-          </Group>
+          {locked.includes('city') ? null : (
+            <Group title={t('listing.sections.city')}>
+              {STATIC_CITIES.map((city) => (
+                <Chip
+                  key={city.slug}
+                  label={city.name}
+                  selected={draft.city === city.slug}
+                  testID={`filter-city-${city.slug}`}
+                  onPress={() => toggle('city', city.slug)}
+                />
+              ))}
+            </Group>
+          )}
         </View>
       </BottomSheet>
     );

@@ -16,6 +16,8 @@ export interface ChipProps {
   /** Shows a × and makes the chip remove itself (active-filter chips) */
   onRemove?: () => void;
   icon?: IconName;
+  /** Spoken label when it should differ from the visible one (counts, abbreviations) */
+  accessibilityLabel?: string;
   /** For end-to-end tests */
   testID?: string;
 }
@@ -24,7 +26,15 @@ export interface ChipProps {
  * Display chip (BHK, configuration) when no handlers are given; filter chip with onPress;
  * removable active-filter chip with onRemove. Interactive chips get a 48 dp touch target.
  */
-export function Chip({ label, selected, onPress, onRemove, icon, testID }: ChipProps) {
+export function Chip({
+  label,
+  selected,
+  onPress,
+  onRemove,
+  icon,
+  accessibilityLabel,
+  testID,
+}: ChipProps) {
   const theme = useTheme();
   const isToggle = selected !== undefined && !onRemove;
   const colors = selected ? theme.colors.chipSelected : theme.colors.chip;
@@ -53,7 +63,7 @@ export function Chip({ label, selected, onPress, onRemove, icon, testID }: ChipP
 
   if (!interactive) {
     return (
-      <View accessible accessibilityLabel={label}>
+      <View accessible accessibilityLabel={accessibilityLabel ?? label}>
         {body}
       </View>
     );
@@ -62,7 +72,7 @@ export function Chip({ label, selected, onPress, onRemove, icon, testID }: ChipP
   return (
     <Pressable
       accessibilityRole={isToggle ? 'togglebutton' : 'button'}
-      accessibilityLabel={onRemove ? `Remove filter ${label}` : label}
+      accessibilityLabel={onRemove ? `Remove filter ${label}` : (accessibilityLabel ?? label)}
       accessibilityState={isToggle ? { checked: selected } : undefined}
       onPress={onRemove ?? onPress}
       testID={testID}

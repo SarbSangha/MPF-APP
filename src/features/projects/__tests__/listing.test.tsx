@@ -53,7 +53,7 @@ function renderListing(params: Record<string, string> = {}) {
   return renderWithProviders(
     <QueryClientProvider client={client}>
       <ToastProvider>
-        <ProjectListingScreen category="all" title="All projects" />
+        <ProjectListingScreen listName="projects_all" title="All projects" />
       </ToastProvider>
     </QueryClientProvider>,
   );
