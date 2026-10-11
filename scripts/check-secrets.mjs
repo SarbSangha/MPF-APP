@@ -119,6 +119,7 @@ if (problems.length) {
   console.error('Server-only secrets stay on the backend. See docs/architecture.md.');
   process.exit(1);
 }
+// eslint-disable-next-line no-console -- CLI output
 console.log(
   `✔ No secrets in ${scanned.length} files (${SECRET_NAMES.length} names, ${SECRET_PATTERNS.length} patterns` +
     (values.size ? `, ${values.size} website secret values` : '') +
