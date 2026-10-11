@@ -138,3 +138,45 @@ jest.mock('react-native-zoom-toolkit', () => {
     }),
   };
 });
+
+// TanStack Query notifies components on a timer; run those updates inside act() so a request
+// finishing mid-test (e.g. SEO copy below a list) doesn't log "not wrapped in act" under load.
+{
+  const { notifyManager } = require('@tanstack/react-query');
+  const { act } = require('@testing-library/react-native');
+  notifyManager.setNotifyFunction((callback: () => void) => {
+    act(callback);
+  });
+}
+
+// FlatList renders extra cells on a timer (virtualisation). Tests render every item at once
+// instead, like the FlashList stand-in above, so nothing updates after an assertion.
+jest.mock('react-native/Libraries/Lists/FlatList', () => {
+  const React = require('react');
+  const { ScrollView, View } = require('react-native');
+  const FlatList = React.forwardRef(function FlatList(
+    props: {
+      data?: readonly unknown[] | null;
+      renderItem: (info: { item: unknown; index: number }) => React.ReactNode;
+      keyExtractor?: (item: unknown, index: number) => string;
+      horizontal?: boolean;
+      testID?: string;
+    },
+    ref: React.Ref<unknown>,
+  ) {
+    React.useImperativeHandle(ref, () => ({ scrollToIndex: () => {}, scrollToOffset: () => {} }));
+    const data = props.data ?? [];
+    return React.createElement(
+      ScrollView,
+      { horizontal: props.horizontal, testID: props.testID },
+      data.map((item, index) =>
+        React.createElement(
+          View,
+          { key: props.keyExtractor ? props.keyExtractor(item, index) : String(index) },
+          props.renderItem({ item, index }),
+        ),
+      ),
+    );
+  });
+  return { __esModule: true, default: FlatList };
+});
