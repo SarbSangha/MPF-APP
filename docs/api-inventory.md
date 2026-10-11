@@ -301,6 +301,12 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
 13. Project-specific phone numbers (`ivrNo`): should Call buttons use the project's `ivrNo` or the main
     number +91 8920024793?
 14. Listing SEO content (`listing-page-contents`) is empty for `flats-in-noida` — is it filled for any pages?
+15. **`ONYX_GTAG_KEY`** is in the website `.env` but not referenced in the website code. What is it, and
+    does the app need an equivalent?
+16. **`NEXT_PUBLIC_ELDECO_API_KEY`**: the `NEXT_PUBLIC_` prefix means the website ships this key to every
+    visitor's browser. Is it meant to be public? If not, it should move server-side and be rotated.
+17. `NEXTAUTH_SECRET`, `LOGIN_PROXY_URL` and `GOOGLE_CLIENT_SECRET` are in the website `.env` but not used by
+    the current website code — can they be removed (fewer secrets to protect)?
 
 ## Brand (for design work)
 

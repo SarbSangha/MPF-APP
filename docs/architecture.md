@@ -93,6 +93,73 @@ toasts.
   `mapIncomingLink()`; see `docs/deep-links.md`.
 - **Client state**: Zustand stores in `src/stores/` (e.g. `useCityStore`), persisted to MMKV.
 
+## Website ↔ app configuration
+
+The app reads **the same live data source as the website** (verified 12 Oct 2026 against the
+website's code and the pages it serves):
+
+- API: `https://apis.mypropertyfact.in/api/v1/` in every EAS profile, `.env.example` and tests.
+- Images: `https://apis.mypropertyfact.in/api/v1/get/images/` — one base for every image type
+  (`properties/`, `builders/`, `blog/`, `amenity/`, `nearby-benefit/`, `cities/`,
+  `property-listings/`), exactly the folders the live website serves. Built only by
+  `src/api/images.ts`.
+- `src/lib/__tests__/environments.test.ts` fails if any build profile drifts from these, or if the
+  image base stops being `{API}get/images/`.
+
+How each website variable maps to the app (names from the website's code and `.env`; values
+were not copied):
+
+| Website variable                                                     | Website use                                               | In the app                                                                                                             | When                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `NEXT_PUBLIC_API_URL`                                                | Backend base URL                                          | `EXPO_PUBLIC_API_URL`                                                                                                  | Done                                     |
+| `NEXT_PUBLIC_IMAGE_URL`                                              | Image base URL                                            | `EXPO_PUBLIC_IMAGE_URL`                                                                                                | Done                                     |
+| `NEXT_PUBLIC_ROOT_URL`, `NEXT_PUBLIC_UI_URL`                         | Website origin (sitemap, links)                           | `EXPO_PUBLIC_WEB_URL` (share links, deep links, website-relative images)                                               | Done                                     |
+| GA4 `G-QCFJENDW3M`, GTM `GTM-WL4BBZM8` (hard-coded in the website)   | Web analytics                                             | Firebase Analytics with the same event names (`src/lib/analytics.ts` provider)                                         | Sprint 5                                 |
+| Facebook Pixel                                                       | Ads attribution                                           | Meta App ID + Meta SDK, behind consent / App Tracking Transparency                                                     | Sprint 5                                 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`                                       | Google sign-in (web)                                      | **Not reused.** Native Google sign-in needs separate Android and iOS OAuth client IDs in the same Google Cloud project | Sprint 4, only if Google login is wanted |
+| `NEXT_PUBLIC_LOCATE_SCORE_API_URL`                                   | Locate-score tool                                         | Not needed (no app screen)                                                                                             | —                                        |
+| `NEXT_PUBLIC_ELDECO_API_KEY`                                         | Eldeco landing pages                                      | Not needed. Note: `NEXT_PUBLIC_` means the website already ships it to every browser — client question                 | —                                        |
+| `BROKER_AUTH_INTERNAL_SECRET`                                        | Website server → backend login calls                      | **Never in the app.** Replaced by backend mobile-OTP endpoints (api-inventory Missing #2)                              | Sprint 4 (backend)                       |
+| `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`                        | Website server sends lead OTPs                            | **Never in the app.** Backend sends OTPs (Missing #2, #3)                                                              | Sprint 3–4 (backend)                     |
+| `NEXTAUTH_SECRET`, `LOGIN_PROXY_URL`, `GOOGLE_CLIENT_SECRET`         | Server-side auth (not referenced in current website code) | **Never in the app**; covered by the backend mobile-OTP item                                                           | —                                        |
+| `GOOGLE_MAPS_API_KEY`, `GOOGLE_MAPS_GEOCODING_API_KEY`               | Website server (geocoding)                                | **Never in the app.** If the app needs maps, it gets its own key restricted to the app's package/bundle ID             | Sprint 3 (if native map)                 |
+| `MPF_CRM_WEBHOOK_KEY`, `CRM_RITZ_UID`, `CRM_RITZ_PWD`, `MPF_API_URL` | Website server → CRM                                      | **Never in the app.** App leads go to the backend, which forwards to the CRM                                           | —                                        |
+| `ONYX_GTAG_KEY`                                                      | Unknown (not referenced in website code)                  | **Question for the client**: what is it, and does the app need it?                                                     | —                                        |
+
+**Enforcement**: `npm run check:secrets` (`scripts/check-secrets.mjs`) runs in CI, in the pre-commit
+hook, and fails if any server-only variable name or a credential-shaped string (Google OAuth secret,
+Google API key, private key, JWT, AWS/GitHub/Slack tokens) appears in `src/`, `app.config.ts`,
+`eas.json`, `.env.example`, `package.json` or `jest.env.ts`. To also check the actual secret
+**values** locally (they can't be stored in the repo for CI):
+
+```bash
+node scripts/check-secrets.mjs --env-file ../my-property-fact/my-property-fact/.env.local
+```
+
+It prints variable names only, never values.
+
+### Running against a local backend (port 8005)
+
+The Android emulator can't reach your PC as `localhost` — inside the emulator, `localhost` is the
+emulator itself. Use `10.0.2.2`, the emulator's alias for the host machine. Put the override in
+**`.env.local`** (git-ignored by `.env*.local`; never commit it), then restart Metro:
+
+```bash
+# .env.local — local backend (never committed)
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8005/api/v1/
+EXPO_PUBLIC_IMAGE_URL=http://10.0.2.2:8005/api/v1/get/images/
+```
+
+- Check the path with the backend team: the website's `.env.example` uses `http://localhost:8005/`
+  (no `/api/v1/`), so a local backend may serve from the root. Keep the image base as
+  `{API}get/images/`.
+- Alternative: `adb reverse tcp:8005 tcp:8005` and use `http://localhost:8005/…`.
+- A real phone on Wi-Fi needs the PC's LAN IP (e.g. `http://192.168.1.20:8005/api/v1/`) and the
+  backend listening on `0.0.0.0`.
+- Plain `http://` works only in **development** builds (debug builds allow cleartext traffic);
+  staging and production builds require HTTPS.
+- A local backend is the place to try POST endpoints (enquiries, login) — never production.
+
 ## Environments
 
 `APP_ENV` (development / staging / production) selects app name, app ID and URL scheme in

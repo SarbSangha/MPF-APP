@@ -69,7 +69,8 @@
     "test:watch": "jest --watch",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "private": true,
   "jest": {

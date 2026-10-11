@@ -19,7 +19,7 @@ env:
 
 jobs:
   checks:
-    name: Lint, typecheck, test
+    name: Secrets, lint, typecheck, test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,6 +40,10 @@ jobs:
       - name: Install dependencies
         if: steps.node-modules-cache.outputs.cache-hit != 'true'
         run: npm ci
+
+      # Server-only secrets (SMS, broker secret, OAuth secrets…) must never reach the app
+      - name: Secret check
+        run: npm run check:secrets
 
       - name: Lint
         run: npm run lint
