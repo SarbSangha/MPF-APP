@@ -13,7 +13,12 @@ export default function DevComponentsRoute() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <DesignPreviewScreen initialDirection={direction} initialScheme={scheme} />
+      {/* Keyed so a deep link with new params starts from those params */}
+      <DesignPreviewScreen
+        key={`${direction}-${scheme}`}
+        initialDirection={direction}
+        initialScheme={scheme}
+      />
     </>
   );
 }

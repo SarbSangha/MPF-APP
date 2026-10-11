@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
+import type { ComponentType } from 'react';
 
 import { env } from './env';
 
@@ -50,5 +51,11 @@ export const crashReporting = {
   },
 };
 
-/** Wraps the root component so native and JS crashes are reported with context. */
-export const wrapRoot = Sentry.wrap;
+/**
+ * Wraps the root component so native and JS crashes are reported with context.
+ * Call after initCrashReporting(); when reporting is off the component is returned as-is
+ * (wrapping without init makes Sentry warn on every launch).
+ */
+export function wrapRoot<P extends Record<string, unknown>>(component: ComponentType<P>) {
+  return enabled ? Sentry.wrap(component) : component;
+}

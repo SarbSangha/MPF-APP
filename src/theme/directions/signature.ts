@@ -17,8 +17,9 @@ export const signature: Direction = {
       text: '#0F1A14',
       textMuted: '#4E5D54',
       border: '#DDE6E0',
-      primary: '#0D5834',
-      onPrimary: '#FFFFFF',
+      // Gold, so Enquire stands out on the green action bar
+      primary: '#C9A24D',
+      onPrimary: '#14110A',
       secondary: '#F0F5F1',
       onSecondary: '#0D5834',
       accent: '#C9A24D',

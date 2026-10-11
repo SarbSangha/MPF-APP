@@ -1,13 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
+import { Image, type ImageLoadEventData } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatPrice, formatPriceForA11y } from '@/api/domain/price';
 import { statusFromId, statusFromName, type ProjectStatusKey } from '@/api/domain/status';
 import { IMAGE_CACHE_POLICY, imageUrl } from '@/api/images';
 import type { ProjectDetail, ProjectSummary } from '@/api/schemas/project';
+import { logger } from '@/lib/logger';
 import type { ColorScheme, Direction, Palette } from '@/theme/directions';
 import { configurationChips } from '@/utils/configurations';
+
+/** On-device cache check: cacheType "none" = downloaded, "disk"/"memory" = served from cache. */
+const logCacheHit = (event: ImageLoadEventData) =>
+  logger.debug('[image-cache]', event.cacheType, event.source.url.split('/').pop());
 
 /**
  * Throwaway building blocks for comparing the three Sprint 0 directions. The real design-system
@@ -75,7 +80,10 @@ function Chip({
         },
       ]}
     >
-      <Text style={[direction.type.caption, { color: palette.chip.fg, fontWeight: '600' }]}>
+      <Text
+        numberOfLines={1}
+        style={[direction.type.caption, { color: palette.chip.fg, fontWeight: '600' }]}
+      >
         {label}
       </Text>
     </View>
@@ -115,6 +123,7 @@ export function ProjectCardPreview({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           cachePolicy={IMAGE_CACHE_POLICY}
+          onLoad={logCacheHit}
           transition={150}
           accessibilityIgnoresInvertColors
         />
@@ -221,6 +230,7 @@ export function DetailHeaderPreview({
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             cachePolicy={IMAGE_CACHE_POLICY}
+            onLoad={logCacheHit}
             accessibilityIgnoresInvertColors
           />
         ) : null}

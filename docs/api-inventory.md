@@ -199,8 +199,14 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
     strategy, whose cache is keyed by URL and ignores HTTP `Cache-Control`; on iOS it maps to
     SDWebImage `SDImageCacheType.all`, also keyed by URL and independent of HTTP headers.
   - So each image is downloaded once per device and then served from memory/disk.
-  - **On-device confirmation pending** (needs the Android emulator): load a project card twice and check
-    expo-image's `onLoad` event reports `cacheType: 'memory'` or `'disk'` on the second load.
+  - **Confirmed on device (11 Oct 2026)**: Pixel 8 emulator, Android 16 (API 36), EAS development build,
+    `/dev/components` with 4 production images. expo-image's `onLoad` reported:
+    - first view: `cacheType: none` × 4 (downloaded);
+    - switching design directions in the same session: `memory` × 14, `disk` × 6, no downloads;
+    - after force-stopping the app (memory cleared) and relaunching: `disk` × 4, no downloads.
+
+    So the API's `no-store` header does not stop the app caching images. iOS (SDWebImage) is expected to
+    behave the same; confirm when the iPhone development build exists.
 - Website overrides 15 card thumbnails with local files (`lib/projectImageUrl.js` → `CARD_THUMBNAIL_OVERRIDES`).
   The app won't have those files — the API thumbnails will show instead.
 
