@@ -133,5 +133,7 @@ describe('HomeScreen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'City: All cities. Change city' }));
     fireEvent.press(screen.getByRole('radio', { name: 'Gurugram, Haryana' }));
     expect(useCityStore.getState().citySlug).toBe('gurugram');
+    // The new city starts new requests; let them finish inside the test
+    await waitFor(() => expect(client.isFetching()).toBe(0));
   });
 });
