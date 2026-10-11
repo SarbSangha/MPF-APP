@@ -9,12 +9,15 @@ import { logger } from './logger';
 export type AnalyticsEvent =
   | { name: 'search'; params: { query: string; resultCount?: number } }
   | { name: 'filter_apply'; params: { filter: string; value: string } }
-  | { name: 'view_item_list'; params: { listName: string; city?: string } }
+  | { name: 'view_item_list'; params: { listName: string; city?: string; resultCount?: number } }
+  | { name: 'select_item'; params: { listName: string; projectSlug: string; index: number } }
+  | { name: 'sort_change'; params: { sort: string } }
+  | { name: 'city_change'; params: { city: string; source: string } }
   | { name: 'view_item'; params: { projectSlug: string; city?: string; builder?: string } }
   | { name: 'enquiry_start'; params: { projectSlug?: string; source: string } }
   | { name: 'enquiry_submit'; params: { projectSlug?: string; source: string } }
-  | { name: 'call_click'; params: { projectSlug?: string } }
-  | { name: 'whatsapp_click'; params: { projectSlug?: string } }
+  | { name: 'call_click'; params: { projectSlug?: string; source?: string } }
+  | { name: 'whatsapp_click'; params: { projectSlug?: string; source?: string } }
   | { name: 'share'; params: { contentType: 'project' | 'blog' | 'builder'; id: string } }
   | { name: 'brochure_request'; params: { projectSlug: string } }
   | { name: 'login'; params: { method: 'otp' } }

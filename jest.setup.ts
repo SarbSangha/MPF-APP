@@ -19,3 +19,33 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+
+// FlashList renders through native measurement. Its bundled jestSetup maps it to a RecyclerView
+// export this version doesn't have, so use React Native's FlatList (same core props) in tests.
+jest.mock('@shopify/flash-list', () => ({
+  ...jest.requireActual('@shopify/flash-list'),
+  FlashList: require('react-native').FlatList,
+}));
+
+// @gorhom/bottom-sheet's official mock renders sheet content but not the pinned footer
+// (footerComponent), where "Show N projects" lives — render that too.
+jest.mock('@gorhom/bottom-sheet', () => {
+  const React = require('react');
+  const mock = require('@gorhom/bottom-sheet/mock');
+  class BottomSheetModal extends mock.BottomSheetModal {
+    render() {
+      const footer = this.props.footerComponent;
+      return React.createElement(
+        React.Fragment,
+        null,
+        super.render(),
+        footer ? footer({ animatedFooterPosition: { value: 0 } }) : null,
+      );
+    }
+  }
+  return {
+    ...mock,
+    BottomSheetModal,
+    BottomSheetFooter: ({ children }: { children: React.ReactNode }) => children,
+  };
+});

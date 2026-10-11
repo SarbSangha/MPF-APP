@@ -5,14 +5,10 @@ import { useTheme } from '@/theme';
 
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet';
 import { Icon } from './Icon';
+import { RadioList, type RadioOption } from './RadioList';
 import { Text } from './Text';
 
-export interface SelectOption<V extends string> {
-  value: V;
-  label: string;
-  /** Secondary text, e.g. a project count */
-  detail?: string;
-}
+export type SelectOption<V extends string> = RadioOption<V>;
 
 export interface SelectProps<V extends string> {
   label: string;
@@ -68,48 +64,15 @@ export function Select<V extends string>({
       ) : null}
 
       <BottomSheet ref={sheet} title={label}>
-        <View accessibilityRole="radiogroup">
-          {options.map((option) => {
-            const checked = option.value === value;
-            return (
-              <Pressable
-                key={option.value}
-                accessibilityRole="radio"
-                accessibilityState={{ checked }}
-                accessibilityLabel={
-                  option.detail ? `${option.label}, ${option.detail}` : option.label
-                }
-                onPress={() => {
-                  onChange(option.value);
-                  sheet.current?.dismiss();
-                }}
-                style={({ pressed }) => [
-                  styles.option,
-                  {
-                    minHeight: theme.layout.minTouch,
-                    paddingHorizontal: theme.spacing.sm,
-                    borderRadius: theme.radius.md,
-                    backgroundColor: pressed
-                      ? theme.colors.surfacePressed
-                      : checked
-                        ? theme.colors.primarySoft
-                        : 'transparent',
-                  },
-                ]}
-              >
-                <View style={styles.flex}>
-                  <Text variant={checked ? 'bodyStrong' : 'body'}>{option.label}</Text>
-                  {option.detail ? (
-                    <Text variant="caption" color="textMuted">
-                      {option.detail}
-                    </Text>
-                  ) : null}
-                </View>
-                {checked ? <Icon name="checkmark" size={20} color="primary" /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+        <RadioList
+          accessibilityLabel={label}
+          options={options}
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            sheet.current?.dismiss();
+          }}
+        />
       </BottomSheet>
     </View>
   );
@@ -117,6 +80,5 @@ export function Select<V extends string>({
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center' },
-  option: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
 });
