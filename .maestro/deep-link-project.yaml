@@ -1,5 +1,9 @@
 # A mypropertyfact.in project URL opens the project screen.
 # Run after tabs.yaml (the app must already be connected to Metro in a development build).
+#
+# One-time device setup until assetlinks.json is live on the website — Android otherwise sends
+# the link to the browser (verification state 1024). Same as Settings → Apps → Open by default:
+#   adb shell pm set-app-links-user-selection --user 0 --package in.mypropertyfact.app.dev true all
 appId: ${APP_ID || "in.mypropertyfact.app.dev"}
 name: Website link → project screen
 tags:
@@ -7,8 +11,7 @@ tags:
 ---
 - openLink:
     link: 'https://www.mypropertyfact.in/ace-hanei'
-    # Until assetlinks.json is live the OS can't auto-verify; target the app directly
-    browser: false
+    autoVerify: true # not enough on Android 16 without the setup above
 - extendedWaitUntil:
     visible: 'slug: ace-hanei'
     timeout: 30000

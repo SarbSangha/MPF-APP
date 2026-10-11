@@ -112,6 +112,20 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 [docs/api-inventory.md](docs/api-inventory.md), [docs/design/system.md](docs/design/system.md),
 [docs/deep-links.md](docs/deep-links.md).
 
+## End-to-end tests (Maestro)
+
+```bash
+# once per emulator: let the dev build open mypropertyfact.in links (until assetlinks.json is live)
+adb shell pm set-app-links-user-selection --user 0 --package in.mypropertyfact.app.dev true all
+
+npm start                                  # Metro, then: adb reverse tcp:8081 tcp:8081
+maestro test .maestro                      # all flows (last run: 2/2 passed)
+```
+
+- Give the emulator **4 GB RAM** (Device Manager → Edit → RAM; cold boot). With ~2.5 GB, Maestro's
+  on-device driver plus the debug build drops the adb connection ("device offline").
+- Opt out of Maestro's anonymous analytics: set `MAESTRO_CLI_NO_ANALYTICS=1`.
+
 ## Troubleshooting
 
 - **"There was a problem loading the project" / can't connect to localhost** — run
