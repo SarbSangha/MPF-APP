@@ -12,6 +12,8 @@ export const en = {
     close: 'Close',
     loading: 'Loading…',
     comingSoon: 'Coming in Sprint {{sprint}}',
+    readMore: 'Read more',
+    showLess: 'Show less',
   },
   errors: {
     network: 'No internet connection. Check your connection and try again.',

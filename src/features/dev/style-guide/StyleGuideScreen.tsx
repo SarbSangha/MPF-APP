@@ -31,9 +31,13 @@ import {
   badgeKindForStatus,
   useToast,
   type BottomSheetHandle,
+  RichText,
 } from '@/components/ui';
 import { PROJECT_CARD_IMAGE_HEIGHT } from '@/components/ui/ProjectCard';
 import { lightColors, typography, useTheme, useThemePreference, type ColorTokens } from '@/theme';
+
+const RICH_TEXT_SAMPLE =
+  '<h3>Why Sector 150</h3><p>One of Noida’s <strong>greenest sectors</strong>, close to the <a href="https://mypropertyfact.in/flats-in-noida">Noida–Greater Noida Expressway</a>.</p><ul><li>Metro: Sector 148</li><li>Airport: 45 min</li></ul><table><tr><th>Config</th><th>Size</th><th>Price</th></tr><tr><td>3 BHK</td><td>1,950 sq ft</td><td>₹2.4 Cr</td></tr></table>';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const theme = useTheme();
@@ -361,6 +365,10 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
               })
             }
           />
+        </Section>
+
+        <Section title="Rich text (API HTML)">
+          <RichText html={RICH_TEXT_SAMPLE} collapsedLines={3} />
         </Section>
 
         <Section title="Typography">

@@ -210,6 +210,32 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 - Website overrides 15 card thumbnails with local files (`lib/projectImageUrl.js` → `CARD_THUMBNAIL_OVERRIDES`).
   The app won't have those files — the API thumbnails will show instead.
 
+## HTML content (survey, Sprint 2, 12 Oct 2026)
+
+GET-only sample: 107 project details (`amenityDesc`, `floorPlanDesc`, `locationDesc`,
+`projectWalkthroughDescription`, 431 FAQ questions/answers, `builder.builderDescription`), 12 `city/get`
+descriptions, 30 blog posts. Rich-text editor output (Word/Google-Docs paste), well formed.
+
+| Tags                                                           | Where                | Count |
+| -------------------------------------------------------------- | -------------------- | ----- |
+| `p`, `span`, `strong`, `a`, `br`                               | projects, city, blog | 9,331 |
+| `em`, `div`                                                    | city, blog           | 37    |
+| `h1`, `h2`, `h3`, `h4`                                         | city, blog           | 902   |
+| `ul`, `ol`, `li`                                               | city, blog           | 713   |
+| `table`, `thead`, `tbody`, `tr`, `th`, `td`, `col`, `colgroup` | city, blog           | 2,272 |
+| Entities `&nbsp;` `&amp;` `&quot;`                             | all                  | 772   |
+
+**Project content uses only `p span strong a br`.** Tables appear in 64 city/blog fields.
+
+Attributes: `style` on almost everything (font-family/size, colour, background, line-height, margins —
+pasted formatting; the app ignores all of it), `class`, `dir`, `align`, `valign`, `data-*`, `aria-level`,
+`role`, `id`; `a[href]` (334, mostly `https://mypropertyfact.in/…` listing/city links), `a[target]`,
+`a[rel]`; `ul[type]`; table `border/cellspacing/cellpadding/width`. No `img`, `iframe`, `script`, `video`.
+
+App handling (`src/components/ui/RichText`): tags map to design-system text; inline styles and unknown
+tags are dropped (children kept as text); mypropertyfact.in links go through the deep-link map, others open
+the browser; tables render as a horizontally scrollable grid.
+
 ## Business rules the website applies in its own code (app must replicate)
 
 1. **Hidden builder/projects**: builder `ashiana-housing` (name "Ashiana…") and every project slug starting
@@ -342,8 +368,16 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
 11. **Lead routing**: should app leads carry `enquiryFrom: "app"` / a `source` field so the CRM can tell
     them apart?
 12. **Hidden builders** (Ashiana): permanent? It would be cleaner as a backend flag.
-13. Project-specific phone numbers (`ivrNo`): should Call buttons use the project's `ivrNo` or the main
-    number +91 8920024793?
+13. **Call button on project pages.** The website's builder-project page (`(projects)/[slug]`,
+    `propertypageV3.js`) has **no Call button**: its mobile bar is "Expert Advice" (lead form + OTP, then
+    WhatsApp to 918920024793 with "Hi, I'm interested in {name} … Project link: {url}") and "Enquire Now".
+    `ivrNo` is only used on the user-posted property page (`detail/[project-slug]`: `contactPhone`, else
+    `ivrNo`). In the API every sampled project (24/24) has `ivrNo = 8920024793`, the sales number. The app
+    calls `ivrNo`, falling back to +91 8920024793 — same number today. Should projects ever get their own
+    IVR numbers, and should the app keep a Call button the website doesn't have? The website captures a
+    **verified (OTP) lead before opening WhatsApp**; should the app do the same, or allow direct
+    Call/WhatsApp? The app supports both (`PROJECT_ACTIONS.mode` in `src/config/contact.ts`: `"direct"` =
+    Call · WhatsApp · Enquire, the default for now; `"website"` = Expert Advice · Enquire).
 14. Listing SEO content (`listing-page-contents`) is empty for `flats-in-noida` — is it filled for any pages?
 15. **`ONYX_GTAG_KEY`** is in the website `.env` but not referenced in the website code. What is it, and
     does the app need an equivalent?

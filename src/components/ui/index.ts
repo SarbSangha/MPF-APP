@@ -14,6 +14,7 @@ export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
 export { PriceTag, type PriceTagProps } from './PriceTag';
 export { ProjectCard, PROJECT_CARD_IMAGE_HEIGHT, type ProjectCardProps } from './ProjectCard';
 export { RadioList, type RadioListProps, type RadioOption } from './RadioList';
+export { RichText, htmlToPlainText, type RichTextProps } from './RichText';
 export { ProjectHero, PROJECT_HERO_HEIGHT, type ProjectHeroProps } from './ProjectHero';
 export { Screen, type ScreenProps } from './Screen';
 export { SearchField, type SearchFieldProps } from './SearchField';
