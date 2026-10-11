@@ -35,6 +35,7 @@ describe('toListingQuery', () => {
       sort: 'price-low',
       q: 'ace',
       suggest: undefined,
+      slug: undefined,
     });
   });
 

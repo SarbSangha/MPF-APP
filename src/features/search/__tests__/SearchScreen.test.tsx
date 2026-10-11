@@ -1,11 +1,17 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import projectListingPage from '@/api/__fixtures__/project-listing-page.json';
 import { getBuilders } from '@/api/endpoints/catalog';
 import { getProjectListing } from '@/api/endpoints/projects';
 import { projectListingPageSchema } from '@/api/schemas/project';
 import { useRecentSearchStore } from '@/stores/recent-search-store';
-import { act, fireEvent, renderWithProviders, screen } from '@/test-utils/render';
+import {
+  act,
+  fireEvent,
+  renderWithProviders,
+  screen,
+  createTestQueryClient,
+} from '@/test-utils/render';
 
 import { SearchScreen } from '../SearchScreen';
 
@@ -27,7 +33,7 @@ const page = projectListingPageSchema.parse(projectListingPage);
 const [first] = page.projects;
 
 function renderSearch() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = createTestQueryClient();
   return renderWithProviders(
     <QueryClientProvider client={client}>
       <SearchScreen />

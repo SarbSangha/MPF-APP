@@ -1,4 +1,5 @@
 import { render, type RenderOptions } from '@testing-library/react-native';
+import { QueryClient } from '@tanstack/react-query';
 import { I18nextProvider } from 'react-i18next';
 
 import { initI18n } from '@/lib/i18n';
@@ -22,6 +23,14 @@ export function renderWithProviders(
     );
   }
   return render(ui, { wrapper: Providers, ...options });
+}
+
+/**
+ * Query client for tests: no retries (errors show immediately) and no garbage-collection timers
+ * (gcTime: Infinity), so Jest workers exit cleanly.
+ */
+export function createTestQueryClient() {
+  return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 }
 
 export * from '@testing-library/react-native';

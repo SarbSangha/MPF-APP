@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 
 import projectListingPage from '@/api/__fixtures__/project-listing-page.json';
 import { filtersFromParams } from '@/api/domain/listing';
@@ -6,7 +6,13 @@ import { getProjectListing } from '@/api/endpoints/projects';
 import { ApiError } from '@/api/errors';
 import { projectListingPageSchema } from '@/api/schemas/project';
 import { ToastProvider } from '@/components/ui';
-import { fireEvent, renderWithProviders, screen, waitFor } from '@/test-utils/render';
+import {
+  fireEvent,
+  renderWithProviders,
+  screen,
+  waitFor,
+  createTestQueryClient,
+} from '@/test-utils/render';
 
 import { ListingHeader } from '../ListingHeader';
 import { ListingStoreProvider, useListing } from '../listing-store';
@@ -38,10 +44,12 @@ const withTotal = (total: number, projects = page.projects) => ({
   projects,
 });
 
+let client: QueryClient | undefined;
+
 function renderListing(params: Record<string, string> = {}) {
   Object.keys(mockParams).forEach((key) => delete mockParams[key]);
   Object.assign(mockParams, params);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = createTestQueryClient();
   return renderWithProviders(
     <QueryClientProvider client={client}>
       <ToastProvider>
@@ -53,7 +61,15 @@ function renderListing(params: Record<string, string> = {}) {
 
 const lastQuery = () => getListing.mock.calls.at(-1)?.[0];
 
-beforeEach(() => getListing.mockReset());
+beforeEach(() => {
+  getListing.mockReset();
+  client = undefined;
+});
+
+/** Wait for refetches started by the test, so none finish after it ends. */
+async function settle() {
+  if (client) await waitFor(() => expect(client!.isFetching()).toBe(0));
+}
 
 describe('ProjectListingScreen states', () => {
   it('shows skeletons while loading', () => {
@@ -68,6 +84,7 @@ describe('ProjectListingScreen states', () => {
     expect(await screen.findByText('159 projects')).toBeOnTheScreen();
     expect(screen.getByText(page.projects[0]!.projectName)).toBeOnTheScreen();
     expect(lastQuery()).toMatchObject({ city: 'noida', page: 1 });
+    await settle();
   });
 
   it('empty: explains and clears filters', async () => {
@@ -78,6 +95,7 @@ describe('ProjectListingScreen states', () => {
     await waitFor(() =>
       expect(lastQuery()).toMatchObject({ city: undefined, configType: undefined }),
     );
+    await settle();
   });
 
   it('error without cached results: message and retry', async () => {
@@ -87,6 +105,7 @@ describe('ProjectListingScreen states', () => {
     getListing.mockResolvedValue(withTotal(1614));
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('1614 projects')).toBeOnTheScreen();
+    await settle();
   });
 });
 
@@ -106,6 +125,7 @@ describe('filters sheet', () => {
     fireEvent.press(apply);
     expect(await screen.findByText('119 projects')).toBeOnTheScreen();
     expect(lastQuery()).toMatchObject({ city: 'noida', bhkType: '3 BHK', tab: 'residential' });
+    await settle();
   });
 
   it('"Clear all" resets the draft to the screen’s starting filters', async () => {
@@ -117,6 +137,7 @@ describe('filters sheet', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Filters, 1 active' }));
     fireEvent.press(screen.getAllByRole('button', { name: 'Clear all' }).at(-1)!);
     expect(await screen.findByRole('button', { name: 'Show 1614 projects' })).toBeOnTheScreen();
+    await settle();
   });
 });
 

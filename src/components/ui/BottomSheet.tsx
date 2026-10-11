@@ -122,6 +122,8 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(funct
       accessible={false}
     >
       <BottomSheetScrollView
+        // One tap selects an option even while the keyboard is open
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
           // Room for the pinned footer button when there is one

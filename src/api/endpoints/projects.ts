@@ -35,6 +35,8 @@ export interface ProjectListingParams {
   q?: string;
   /** Lighter typeahead results */
   suggest?: boolean;
+  /** Pin one project (by slug) to the top; with limit 1, fetches that project's listing row */
+  slug?: string;
 }
 
 export const DEFAULT_PAGE_SIZE = 20;
@@ -56,6 +58,7 @@ export function toListingQuery(params: ProjectListingParams) {
     sort: params.sort && params.sort !== 'relevance' ? params.sort : undefined,
     q: params.q?.trim() || undefined,
     suggest: params.suggest ? 'true' : undefined,
+    slug: params.slug,
   };
 }
 

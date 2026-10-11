@@ -20,12 +20,51 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 );
 
-// FlashList renders through native measurement. Its bundled jestSetup maps it to a RecyclerView
-// export this version doesn't have, so use React Native's FlatList (same core props) in tests.
-jest.mock('@shopify/flash-list', () => ({
-  ...jest.requireActual('@shopify/flash-list'),
-  FlashList: require('react-native').FlatList,
-}));
+// FlashList renders through native measurement, and FlatList (VirtualizedList) schedules its own
+// batched re-renders that can land after a test ends. In tests, render every item in a plain
+// ScrollView with the same props: header, empty, footer, separators, refresh control, ref.
+jest.mock('@shopify/flash-list', () => {
+  const React = require('react');
+  const { ScrollView, View } = require('react-native');
+  const render = (Component: unknown) =>
+    Component == null
+      ? null
+      : React.isValidElement(Component)
+        ? Component
+        : React.createElement(Component as React.ComponentType);
+  const FlashList = React.forwardRef(function FlashList(
+    props: {
+      data?: readonly unknown[];
+      renderItem: (info: { item: unknown; index: number }) => React.ReactNode;
+      keyExtractor?: (item: unknown, index: number) => string;
+      ListHeaderComponent?: unknown;
+      ListEmptyComponent?: unknown;
+      ListFooterComponent?: unknown;
+      ItemSeparatorComponent?: unknown;
+      refreshControl?: React.ReactElement;
+    },
+    ref: React.Ref<unknown>,
+  ) {
+    React.useImperativeHandle(ref, () => ({ scrollToOffset: () => {}, scrollToIndex: () => {} }));
+    const data = props.data ?? [];
+    return React.createElement(
+      ScrollView,
+      { refreshControl: props.refreshControl },
+      render(props.ListHeaderComponent),
+      data.length === 0 ? render(props.ListEmptyComponent) : null,
+      ...data.map((item, index) =>
+        React.createElement(
+          View,
+          { key: props.keyExtractor ? props.keyExtractor(item, index) : String(index) },
+          index > 0 ? render(props.ItemSeparatorComponent) : null,
+          props.renderItem({ item, index }),
+        ),
+      ),
+      render(props.ListFooterComponent),
+    );
+  });
+  return { ...jest.requireActual('@shopify/flash-list'), FlashList };
+});
 
 // @gorhom/bottom-sheet's official mock renders sheet content but not the pinned footer
 // (footerComponent), where "Show N projects" lives — render that too.
@@ -48,4 +87,16 @@ jest.mock('@gorhom/bottom-sheet', () => {
     BottomSheetModal,
     BottomSheetFooter: ({ children }: { children: React.ReactNode }) => children,
   };
+});
+
+// Ionicons loads its font asynchronously and re-renders when it arrives, which happens after
+// tests finish ("not wrapped in act"). Render a plain element with the icon name instead.
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const React = require('react');
+  const { Text } = require('react-native');
+  function Ionicons({ name, ...props }: { name: string }) {
+    return React.createElement(Text, props, name);
+  }
+  Ionicons.glyphMap = new Proxy({}, { get: () => 0 });
+  return { __esModule: true, default: Ionicons };
 });
