@@ -1,6 +1,8 @@
+import cityDetail from '../__fixtures__/city-detail.json';
 import projectDetail from '../__fixtures__/project-detail.json';
 import projectListingPage from '../__fixtures__/project-listing-page.json';
 import { api } from '../client';
+import { getCityDetail } from '../endpoints/catalog';
 import { getProjectDetail, getProjectListing, toListingQuery } from '../endpoints/projects';
 import { ApiError } from '../errors';
 import { imageUrl } from '../images';
@@ -87,6 +89,35 @@ describe('getProjectDetail', () => {
   it('passes other errors through', async () => {
     get.mockRejectedValue(new ApiError({ kind: 'network', path: 'p', message: 'offline' }));
     await expect(getProjectDetail('ace-hanei')).rejects.toMatchObject({ kind: 'network' });
+  });
+});
+
+describe('getCityDetail', () => {
+  const [first, second] = cityDetail.projectList;
+  const cityWith = (projectList: unknown[]) => ({ ...cityDetail, projectList });
+
+  it('fetches the canonical slug only, for cities without legacy aliases', async () => {
+    get.mockResolvedValue(cityWith([first]));
+    const city = await getCityDetail('noida');
+    expect(get.mock.calls.map((call) => call[0])).toEqual(['city/get/noida']);
+    expect(city.projectList).toHaveLength(1);
+  });
+
+  it('merges legacy alias projects (Delhi + Dwarka), without duplicates', async () => {
+    get.mockImplementation(async (path: string) =>
+      path === 'city/get/delhi' ? cityWith([first]) : cityWith([first, second]),
+    );
+    const city = await getCityDetail('dwarka');
+    expect(get.mock.calls.map((call) => call[0])).toEqual(['city/get/delhi', 'city/get/dwarka']);
+    expect(city.projectList.map((p) => p.id)).toEqual([first!.id, second!.id]);
+  });
+
+  it('a failing legacy fetch only loses its extra rows', async () => {
+    get.mockImplementation(async (path: string) => {
+      if (path === 'city/get/dwarka') throw new Error('down');
+      return cityWith([first]);
+    });
+    expect((await getCityDetail('delhi')).projectList).toHaveLength(1);
   });
 });
 

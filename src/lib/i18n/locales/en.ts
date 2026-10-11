@@ -73,6 +73,18 @@ export const en = {
     offline: 'You’re offline — showing saved results',
     removeFilter: 'Remove filter {{label}}',
   },
+  city: {
+    title: '{{city}}',
+    heading: 'Property in {{city}}',
+    landmark: '{{city}} — city landmark',
+    guideTitle: 'Property in {{city}}: Your Complete Guide',
+    guideFallback:
+      'Discover premium real estate opportunities across {{city}}. Explore residential and commercial projects curated for modern living.',
+    expertPrompt: 'Need help choosing a project in {{city}}?',
+    expert: 'Talk to an expert',
+    emptyMessage: 'Try fewer filters or another locality.',
+    notFound: 'We don’t have a page for this city.',
+  },
   home: {
     chooseCity: 'Choose city',
     allCities: 'All cities',

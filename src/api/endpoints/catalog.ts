@@ -1,5 +1,5 @@
 import { api } from '../client';
-import { canonicalCitySlug } from '../domain/cities';
+import { canonicalCitySlug, legacySlugsFor } from '../domain/cities';
 import { isHiddenBuilder, withoutHiddenProjects } from '../domain/hidden';
 import {
   amenitiesSchema,
@@ -40,9 +40,28 @@ export async function getBuilderDetail(slug: string, signal?: AbortSignal): Prom
  * For city pickers use domain/static-cities; for project lists use getProjectListing({ city }).
  */
 export async function getCityDetail(slug: string, signal?: AbortSignal): Promise<CityDetail> {
-  const path = `city/get/${encodeURIComponent(canonicalCitySlug(slug))}`;
-  const city = await orNotFound(path, () => api.get(path, { schema: cityDetailSchema, signal }));
-  return { ...city, projectList: withoutHiddenProjects(city.projectList) };
+  const canonical = canonicalCitySlug(slug);
+  const path = `city/get/${encodeURIComponent(canonical)}`;
+  const [city, ...legacy] = await Promise.all([
+    orNotFound(path, () => api.get(path, { schema: cityDetailSchema, signal })),
+    // Legacy slugs (dwarka → delhi) keep their own projects; the website's city page merges
+    // them in (fetchCityDataWithAliases). A failed legacy fetch only loses those extra rows.
+    ...legacySlugsFor(canonical).map((legacySlug) =>
+      api
+        .get(`city/get/${encodeURIComponent(legacySlug)}`, { schema: cityDetailSchema, signal })
+        .catch(() => null),
+    ),
+  ]);
+  const seen = new Set(city.projectList.map((project) => project.id));
+  const merged = [...city.projectList];
+  for (const extra of legacy) {
+    for (const project of extra?.projectList ?? []) {
+      if (seen.has(project.id)) continue;
+      seen.add(project.id);
+      merged.push(project);
+    }
+  }
+  return { ...city, projectList: withoutHiddenProjects(merged) };
 }
 
 export const getProjectTypes = (signal?: AbortSignal) =>
