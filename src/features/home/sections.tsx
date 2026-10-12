@@ -3,6 +3,7 @@ import { router, type Href } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
+import { blogTitle, formatBlogDate } from '@/api/domain/blog';
 import { findCity } from '@/api/domain/cities';
 import { imageUrl } from '@/api/images';
 import type { ProjectSummary } from '@/api/schemas/project';
@@ -27,7 +28,7 @@ import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useTheme } from '@/theme';
 
 import { HomeSection } from './HomeSection';
-import { useFeaturedLaunches, useTestimonials, useTopPicks } from './hooks';
+import { useFeaturedLaunches, useLatestArticles, useTestimonials, useTopPicks } from './hooks';
 
 const CARD_WIDTH = 296;
 
@@ -376,6 +377,61 @@ export function Testimonials() {
             </View>
           </Card>
         ))}
+      </Carousel>
+    </HomeSection>
+  );
+}
+
+// ---------- Latest articles ----------
+
+const ARTICLE_WIDTH = 264;
+
+/** The website Home's blog strip: its 3 newest posts. */
+export function LatestArticles() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const query = useLatestArticles();
+  const title = t('blog.homeTitle');
+  return (
+    <HomeSection
+      testID="home-articles"
+      title={title}
+      onViewAll={() => router.push('/blog' as Href)}
+      isPending={query.isPending}
+      error={query.error}
+      onRetry={() => void query.refetch()}
+      isEmpty={!query.data?.length}
+      skeleton={<CarouselSkeleton />}
+    >
+      <Carousel label={title}>
+        {query.data?.map((blog, index) => {
+          const name = blogTitle(blog.blogTitle);
+          const date = formatBlogDate(blog.createdAt, 'medium');
+          return (
+            <Card
+              key={blog.slugUrl}
+              onPress={() => router.push(`/blog/${blog.slugUrl}` as Href)}
+              accessibilityLabel={[name, date].filter(Boolean).join('. ')}
+              accessibilityHint={t('blog.readHint')}
+              testID={`home-article-${index}`}
+              style={{ width: ARTICLE_WIDTH, padding: theme.spacing.md, gap: theme.spacing.sm }}
+            >
+              <Image
+                uri={imageUrl({ type: 'blog', file: blog.blogImage })}
+                alt=""
+                style={{ height: 128, borderRadius: theme.radius.md }}
+              />
+              <Text variant="bodyStrong" numberOfLines={3}>
+                {name}
+              </Text>
+              {date ? (
+                <Text variant="label" color="textMuted">
+                  {date}
+                </Text>
+              ) : null}
+            </Card>
+          );
+        })}
       </Carousel>
     </HomeSection>
   );

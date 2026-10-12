@@ -1,15 +1,5 @@
-import { useTranslation } from 'react-i18next';
-
-import { PlaceholderScreen } from '@/features/shell/PlaceholderScreen';
+import { BlogListScreen } from '@/features/blog/BlogListScreen';
 
 export default function BlogRoute() {
-  const { t } = useTranslation();
-  return (
-    <PlaceholderScreen
-      title={t('screens.blog.title')}
-      sprint={4}
-      summary={t('screens.blog.summary')}
-      icon="newspaper-outline"
-    />
-  );
+  return <BlogListScreen />;
 }

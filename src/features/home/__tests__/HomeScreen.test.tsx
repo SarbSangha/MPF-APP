@@ -1,10 +1,13 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 
+import blogPage from '@/api/__fixtures__/blog-page.json';
 import projectListingPage from '@/api/__fixtures__/project-listing-page.json';
 import testimonials from '@/api/__fixtures__/testimonials.json';
 import { getBuilderDetail, getTestimonials } from '@/api/endpoints/catalog';
+import { getBlogPage } from '@/api/endpoints/content';
 import { getProjectListing } from '@/api/endpoints/projects';
 import { ApiError } from '@/api/errors';
+import { blogPageSchema } from '@/api/schemas/content';
 import { projectListingPageSchema } from '@/api/schemas/project';
 import { useCityStore } from '@/stores/city-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
@@ -29,11 +32,16 @@ jest.mock('@/api/endpoints/catalog', () => ({
   getTestimonials: jest.fn(),
   getBuilderDetail: jest.fn(),
 }));
+jest.mock('@/api/endpoints/content', () => ({
+  ...jest.requireActual('@/api/endpoints/content'),
+  getBlogPage: jest.fn(),
+}));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (href: string) => mockPush(href) } }));
 
 const page = projectListingPageSchema.parse(projectListingPage);
 const listing = getProjectListing as jest.Mock;
+const blogs = blogPageSchema.parse(blogPage);
 const network = new ApiError({ kind: 'network', path: 'p', message: 'offline' });
 
 let client: QueryClient;
@@ -57,6 +65,7 @@ beforeEach(() => {
   listing.mockReset();
   (getTestimonials as jest.Mock).mockResolvedValue(testimonials);
   (getBuilderDetail as jest.Mock).mockResolvedValue({ projectList: [] });
+  (getBlogPage as jest.Mock).mockReset().mockResolvedValue(blogs);
 });
 
 // Sections start follow-up requests (top picks fall back to a builder); let them finish in the test
@@ -154,6 +163,25 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith('/project/ace-hanei');
     fireEvent.press(within(section).getByRole('button', { name: 'Clear recently viewed' }));
     expect(screen.queryByTestId('home-recently-viewed')).toBeNull();
+  });
+
+  it('latest articles: the newest posts, opening a post and the blog', async () => {
+    listing.mockResolvedValue(page);
+    await renderHome();
+    expect(getBlogPage).toHaveBeenCalledWith({ page: 0, size: 3 }, expect.anything());
+    const section = within(screen.getByTestId('home-articles'));
+    expect(section.getByText('Latest articles')).toBeOnTheScreen();
+    fireEvent.press(section.getByTestId('home-article-0'));
+    expect(mockPush).toHaveBeenCalledWith(`/blog/${blogs.content[0]!.slugUrl}`);
+    fireEvent.press(section.getByRole('link', { name: 'View all Latest articles' }));
+    expect(mockPush).toHaveBeenCalledWith('/blog');
+  });
+
+  it('latest articles hide when there are none', async () => {
+    listing.mockResolvedValue(page);
+    (getBlogPage as jest.Mock).mockResolvedValue({ ...blogs, content: [] });
+    await renderHome();
+    expect(screen.queryByTestId('home-articles')).toBeNull();
   });
 
   it('the city picker changes the city', async () => {

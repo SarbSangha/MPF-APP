@@ -29,7 +29,10 @@ export const queryKeys = {
   },
   blog: {
     all: ['blog'] as const,
-    list: (search: string) => ['blog', 'list', search] as const,
+    list: () => ['blog', 'list'] as const,
+    latest: (count: number) => ['blog', 'latest', count] as const,
+    summaries: () => ['blog', 'summaries'] as const,
+    latestProperty: (period: number) => ['blog', 'latest-property', period] as const,
     detail: (slug: string) => ['blog', 'detail', slug] as const,
   },
   listingPages: {

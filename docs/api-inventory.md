@@ -148,9 +148,21 @@ The mapping rules live in the website's `lib/listingProjectsViewConfig.js` and `
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `GET blog/get?page={0-based}&size={n}&from=blog&search={q}` | Spring `Page<BlogSummary>`: `{ content[], totalElements (246), totalPages, number, size, first, last, empty }`. |
 | `GET blog/get/{slug}`                                       | Full post; `blogDescription` is HTML (~10 KB).                                                                  |
-| `GET blog-category/get-all`                                 | Categories.                                                                                                     |
+| `GET blog-category/get-all`                                 | 7 categories, every one with `noOfBlogs: 0` (12 Oct 2026); the website's blog has no category filter.           |
+| `GET blog/get-all`                                          | **Never call: 12 MB** (every post with its body). The website calls it on its server for search.                |
 
 `BlogSummary`: `{ id, blogTitle, slugUrl, blogImage, authorName, blogCategory, categoryId, cityId, cityName, blogMetaDescription, createdAt, scheduledPublishAt, status }`.
+
+Verified 12 Oct 2026 (Sprint 4):
+
+- **`search` does not filter**: `blog/get?search=noida` returns all 246 summaries whatever the term
+  (and ignores `size`). The website searches on its own server over `blog/get-all`, matching title
+  or meta description from 2 characters. The app does the same match on the device over
+  `blog/get?page=0&size=500` (all 246 summaries, 154 KB, no bodies). Backend ask: #26.
+- List rows carry `status: 0` and an empty `blogDescription`; the detail has `status: 1`. No FAQ
+  list is returned for posts, so the app shows none (the website's FAQ block is empty too).
+- The post body is CMS HTML (`h1`–`h3`, `p`, `ul`, `a`, `strong`, tables in some posts); the website
+  turns body `h1` into `h2` and builds the table of contents from the `h2`s.
 
 ## 6. Write endpoints (documented from code — **not called**)
 
@@ -324,6 +336,19 @@ Titles are written "Flats in Noida" / "3 BHK New Projects in Noida"; the website
 Noida" / "3 Bhk New Projects In Noida" (`titleFromSlug`). `listing-page-contents` is empty for every
 SEO slug checked; `listing-page-faqs` has FAQs only for `apartments-in-noida` (10).
 
+### Blog (Sprint 4, 12 Oct 2026)
+
+`npm run parity` (`src/api/parity/blog.parity.ts`): the app's list (pages of 10) and the website's
+(pages of 3) are the **same 246 posts in the same order** (first 30 compared), and the app's search
+source has all 246 summaries.
+
+**Known difference: "Latest Property" on a post.** The website picks it from its full `projects`
+list (1,470 Residential rows; index = 10-day period mod count). The app must not download that list
+(1.16 MB), so it asks the paged listing for the row at the same index (`tab=residential`, 1,465
+rows, different order). On 12 Oct 2026: website `habitech-panchtatva`, app `hero-homes`. Both are
+valid residential projects that rotate every 10 days; they match only if the backend exposes the
+website's pick (#27).
+
 ### Project-detail lists and builder pages (Sprint 3, 12 Oct 2026)
 
 `npm run parity` (`src/api/parity/detail.parity.ts`) compares the website's rules on its full project
@@ -376,6 +401,8 @@ would pair them with the 42 projects that have no city).
 | 23  | **Clean city descriptions** (no repeated "About {city}" / guide-title headings)                                                                              | The website and app both strip them in code (`domain/city-content.ts`).                                                                                                                                                            |
 | 24  | **API response times**: `get-projects-in-parts` 1.3–3.7 s and `projects/get` 0.6–1.3 s from India (12 Oct 2026)                                              | Dominates listing and project-detail load time (docs/performance.md). Server-side caching and gzip would help most.                                                                                                                |
 | 25  | **`builderLogo` on `builder/get-all`** and a **`builder` filter on `get-projects-in-parts`**                                                                 | The directory uses a build-time logo map (`scripts/generate-builder-logos.mjs`, 78 of 607 builders have a logo); builder pages filter `builder/get`'s project list on the device.                                                  |
+| 26  | **Blog search**: make `search` filter on `blog/get` (title, description)                                                                                     | Today it returns everything; the app searches a 154 KB summary list on the device                                                                                                                                                  |
+| 27  | **Latest property endpoint** (the blog sidebar's rotating project)                                                                                           | The website computes it from the full project list; the app's pick differs                                                                                                                                                         |
 
 **Priority for the backend team** (blocks app sprints): #3 OTP-verified enquiry (Sprint 3) and the
 security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · #1 light cities ·

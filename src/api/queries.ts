@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 
+import { latestPropertyPeriod } from './domain/blog';
 import {
   getAmenities,
   getBuilderDetail,
@@ -11,12 +12,14 @@ import {
   getTestimonials,
 } from './endpoints/catalog';
 import {
+  getAllBlogSummaries,
   getBlogDetail,
   getBlogPage,
   getListingPageContent,
   getListingPageFaqs,
 } from './endpoints/content';
 import {
+  getLatestProperty,
   getProjectDetail,
   getProjectListing,
   type ProjectListingParams,
@@ -112,13 +115,33 @@ export const catalogQueries = {
 };
 
 export const blogQueries = {
-  list: (search = '') =>
+  list: () =>
     infiniteQueryOptions({
-      queryKey: queryKeys.blog.list(search),
-      queryFn: ({ pageParam, signal }) => getBlogPage({ page: pageParam, search }, signal),
+      queryKey: queryKeys.blog.list(),
+      queryFn: ({ pageParam, signal }) => getBlogPage({ page: pageParam }, signal),
       initialPageParam: 0,
       getNextPageParam: (last) => (last.last ? undefined : last.number + 1),
       staleTime: STALE.content,
+    }),
+  /** The newest posts: Home's articles and a post's "Related Blogs" (the website shows 3) */
+  latest: (count: number) =>
+    queryOptions({
+      queryKey: queryKeys.blog.latest(count),
+      queryFn: async ({ signal }) => (await getBlogPage({ page: 0, size: count }, signal)).content,
+      staleTime: STALE.content,
+    }),
+  /** All summaries, for search on the device */
+  summaries: () =>
+    queryOptions({
+      queryKey: queryKeys.blog.summaries(),
+      queryFn: ({ signal }) => getAllBlogSummaries(signal),
+      staleTime: STALE.content,
+    }),
+  latestProperty: (now: number) =>
+    queryOptions({
+      queryKey: queryKeys.blog.latestProperty(latestPropertyPeriod(now)),
+      queryFn: ({ signal }) => getLatestProperty(now, signal),
+      staleTime: STALE.reference,
     }),
   detail: (slug: string) =>
     queryOptions({

@@ -48,6 +48,8 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   mock until `src/config/leads.ts` is switched to the backend's app endpoints (backend #3).
 - **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
   `STATIC_CITIES`.
+  Never call `blog/get-all` either (12 MB): blog search runs on the device over
+  `getAllBlogSummaries` (`src/api/domain/blog.ts`).
 - **Website source `../my-property-fact/my-property-fact` is read-only.** Trace API calls there;
   never modify, move, or run install/build commands in that folder.
 - **No secrets in code.** `EXPO_PUBLIC_*` values ship in the bundle. SMS keys, client secrets and the

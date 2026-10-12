@@ -1,0 +1,54 @@
+# Blog list → search → a post → table of contents → Share.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Blog list → post → Share
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/blog'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'blog-card-0'
+    timeout: 30000
+- assertVisible: 'Investor Education Blog'
+
+# Search on the device, then clear it
+- tapOn:
+    id: 'blog-search'
+- inputText: 'vastu'
+- extendedWaitUntil:
+    visible: '\d+ articles?'
+    timeout: 20000
+- assertVisible: '.*[Vv]astu.*'
+- eraseText: 5
+- extendedWaitUntil:
+    visible: 'Investor Education Blog'
+    timeout: 10000
+
+# Open the newest post
+- tapOn:
+    id: 'blog-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'blog-post-title'
+    timeout: 30000
+- assertVisible: 'By .*'
+
+# Share opens the system share sheet with the website link
+- tapOn: 'Share article'
+- extendedWaitUntil:
+    visible: '.*mypropertyfact\.in/blog/.*'
+    timeout: 10000
+- pressKey: Back
+- assertVisible:
+    id: 'blog-post-title'
+
+# Related posts and the latest property are at the end of the article
+- scrollUntilVisible:
+    element: 'Related Blogs'
+    direction: DOWN
+    timeout: 60000
+    speed: 90

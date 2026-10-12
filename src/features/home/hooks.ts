@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { getProjectListing } from '@/api/endpoints/projects';
-import { builderQueries, catalogQueries, STALE } from '@/api/queries';
+import { blogQueries, builderQueries, catalogQueries, STALE } from '@/api/queries';
 import { queryKeys } from '@/api/query-keys';
 import { TOP_PICKS } from '@/config/home';
 
@@ -79,4 +79,9 @@ export function useTopPicks() {
 
 export function useTestimonials() {
   return useQuery(catalogQueries.testimonials());
+}
+
+/** The 3 newest blog posts, as on the website's Home. */
+export function useLatestArticles() {
+  return useQuery(blogQueries.latest(3));
 }

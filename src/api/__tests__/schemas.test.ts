@@ -1,3 +1,4 @@
+import blogDetail from '../__fixtures__/blog-detail.json';
 import blogPage from '../__fixtures__/blog-page.json';
 import builderDetail from '../__fixtures__/builder-detail.json';
 import builderList from '../__fixtures__/builder-list.json';
@@ -15,7 +16,7 @@ import {
   projectTypesSchema,
   testimonialsSchema,
 } from '../schemas/catalog';
-import { blogPageSchema } from '../schemas/content';
+import { blogDetailSchema, blogPageSchema } from '../schemas/content';
 import { projectDetailSchema, projectListingPageSchema } from '../schemas/project';
 
 // Fixtures are trimmed copies of real production responses captured on 2026-10-10.
@@ -27,6 +28,7 @@ describe('schemas accept real API responses', () => {
     ['builder list', builderListSchema, builderList],
     ['city detail', cityDetailSchema, cityDetail],
     ['blog page', blogPageSchema, blogPage],
+    ['blog detail', blogDetailSchema, blogDetail],
     ['project statuses', projectStatusesSchema, projectStatus],
     ['project types', projectTypesSchema, projectTypes],
     ['testimonials', testimonialsSchema, testimonials],

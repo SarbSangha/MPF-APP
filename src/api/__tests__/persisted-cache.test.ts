@@ -87,7 +87,7 @@ describe('validatePersistedClient (restored cache is re-checked against the sche
       queryKeys.catalog.amenities(),
       queryKeys.catalog.nearbyBenefits(),
       queryKeys.catalog.testimonials(),
-      queryKeys.blog.list(''),
+      queryKeys.blog.list(),
       queryKeys.blog.detail('x'),
       queryKeys.listingPages.content('x'),
       queryKeys.listingPages.faqs('x'),

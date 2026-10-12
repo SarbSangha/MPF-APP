@@ -1,4 +1,5 @@
 import { api } from '../client';
+import { latestPropertyIndex } from '../domain/blog';
 import { budgetApiValue, type BudgetKey } from '../domain/budget';
 import { canonicalCitySlug, findCity } from '../domain/cities';
 import { isHiddenProject, isHiddenProjectSlug } from '../domain/hidden';
@@ -8,6 +9,7 @@ import {
   projectListingPageSchema,
   type ProjectDetail,
   type ProjectListingPage,
+  type ProjectSummary,
 } from '../schemas/project';
 import { notFound, orNotFound } from './shared';
 
@@ -84,6 +86,23 @@ export async function getProjectListing(
   });
   // Already filtered server-side; kept as a guard so a backend change can't leak them.
   return { ...page, projects: page.projects.filter((project) => !isHiddenProject(project)) };
+}
+
+/**
+ * The blog's "Latest Property": one residential project that changes every 10 days, as the
+ * website's getWeeklyProject picks it from its full list. Here: the residential count, then the
+ * one row at that position (two 1-row requests instead of the 1.16 MB `projects` list).
+ */
+export async function getLatestProperty(
+  now: number,
+  signal?: AbortSignal,
+): Promise<ProjectSummary | null> {
+  const first = await getProjectListing({ tab: 'residential', limit: 1, page: 1 }, signal);
+  const index = latestPropertyIndex(first.total, now);
+  if (index === null) return null;
+  if (index === 0) return first.projects[0] ?? null;
+  const page = await getProjectListing({ tab: 'residential', limit: 1, page: index + 1 }, signal);
+  return page.projects[0] ?? null;
 }
 
 export async function getProjectDetail(slug: string, signal?: AbortSignal): Promise<ProjectDetail> {
