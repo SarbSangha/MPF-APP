@@ -28,6 +28,7 @@ import type { ProjectSummary } from '@/api/schemas/project';
 import { EmptyState, ErrorState, Header, Icon, ProjectCard, Text } from '@/components/ui';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
+import { perf } from '@/lib/perf';
 import { useTheme } from '@/theme';
 
 import { FiltersSheet, type FiltersSheetHandle } from './FiltersSheet';
@@ -123,6 +124,10 @@ function ListingView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming]);
   const listing = useProjectListing(filters);
+  const loaded = listing.projects.length;
+  useEffect(() => {
+    if (loaded) perf.mark('listing_items', String(loaded));
+  }, [loaded]);
   const openProject = useOpenProject();
   const list = useRef<FlashListRef<ProjectSummary>>(null);
   const filtersSheet = useRef<FiltersSheetHandle>(null);

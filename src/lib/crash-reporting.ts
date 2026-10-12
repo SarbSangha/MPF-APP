@@ -37,7 +37,12 @@ export const crashReporting = {
     return enabled;
   },
   captureException(error: unknown, context?: Record<string, unknown>) {
-    if (!enabled) return;
+    if (!enabled) {
+      // Until Sentry has a DSN, keep the error visible in logcat / Xcode so it can be diagnosed
+
+      console.error('[crash]', error, context ?? {});
+      return;
+    }
     Sentry.captureException(error, context ? { extra: context } : undefined);
   },
   /** Opaque user ID only — never phone, name or email. */

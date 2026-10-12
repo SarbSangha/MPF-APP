@@ -29,6 +29,7 @@ import {
   type IconName,
 } from '@/components/ui';
 import { analytics } from '@/lib/analytics';
+import { perf } from '@/lib/perf';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useTheme } from '@/theme';
 
@@ -58,6 +59,7 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
   const viewedSlug = useRef<string | null>(null);
   useEffect(() => {
     if (!project || !snapshot || viewedSlug.current === project.slugURL) return;
+    perf.mark('project_content', project.slugURL);
     viewedSlug.current = project.slugURL;
     addRecent(snapshot);
     analytics.track({

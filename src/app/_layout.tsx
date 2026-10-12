@@ -7,6 +7,9 @@ import { useAppFonts } from '@/features/shell/fonts';
 import { RootErrorBoundary } from '@/features/shell/RootErrorBoundary';
 import { initCrashReporting, wrapRoot } from '@/lib/crash-reporting';
 import { initI18n } from '@/lib/i18n';
+import { perf } from '@/lib/perf';
+
+perf.mark('js_start');
 
 // Before the first render: crash reporting catches start-up errors; strings are ready.
 initCrashReporting();
@@ -22,7 +25,9 @@ function RootLayout() {
   const fontsReady = useAppFonts();
 
   useEffect(() => {
-    if (fontsReady) void SplashScreen.hideAsync();
+    if (!fontsReady) return;
+    perf.mark('fonts_ready');
+    void SplashScreen.hideAsync();
   }, [fontsReady]);
 
   if (!fontsReady) return null;

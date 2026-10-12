@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { router, type Href } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ import {
 import { SALES_PHONE, TOP_DEVELOPERS } from '@/config/home';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
+import { perf } from '@/lib/perf';
 import { useTheme } from '@/theme';
 
 import { HomeSection } from './HomeSection';
@@ -159,6 +161,10 @@ export function FeaturedLaunches({ city }: { city: string | null }) {
   const openProject = useOpenProjectFrom();
   const { t } = useTranslation();
   const query = useFeaturedLaunches(city);
+  const hasContent = Boolean(query.data?.length);
+  useEffect(() => {
+    if (hasContent) perf.mark('home_content');
+  }, [hasContent]);
   const cityName = city ? findCity(city)?.name : undefined;
   const title = cityName
     ? t('home.sections.featuredIn', { city: cityName })
