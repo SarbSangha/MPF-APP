@@ -1,0 +1,99 @@
+import { LEADS, type LeadServiceKind } from '@/config/leads';
+import { env } from '@/lib/env';
+
+/**
+ * Sprint rule: the app never sends a write (POST/PUT/PATCH/DELETE) to the live API. It would
+ * create real leads in the client's CRM, and enquiry/post accepts unverified leads (client
+ * question 1). Two layers enforce it:
+ *
+ *  1. assertWriteAllowed(): the gate for code that means to write (ApiLeadService). A write is
+ *     allowed only when the lead service is "api", its base URL is configured, the URL is under
+ *     that base, and the build is not a development build.
+ *  2. installWriteGuard(): wraps global fetch at start-up (app and Jest), so ANY non-GET request
+ *     to the API host or mypropertyfact.in is refused unless the same rule allows it, including
+ *     requests from code that never asked.
+ */
+
+export class WriteBlockedError extends Error {
+  constructor(method: string, url: string, reason: string) {
+    super(`Blocked ${method} ${url}: ${reason}`);
+    this.name = 'WriteBlockedError';
+  }
+}
+
+export interface WriteContext {
+  service: LeadServiceKind;
+  apiBaseUrl: string;
+  appEnv: 'development' | 'staging' | 'production';
+}
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export function defaultWriteContext(): WriteContext {
+  return { service: LEADS.service, apiBaseUrl: LEADS.apiBaseUrl, appEnv: env.appEnv };
+}
+
+/** Throws WriteBlockedError unless this request may be sent. Reads always pass. */
+export function assertWriteAllowed(
+  method: string,
+  url: string,
+  context: WriteContext = defaultWriteContext(),
+): void {
+  const verb = method.toUpperCase();
+  if (READ_METHODS.has(verb)) return;
+  if (context.service !== 'api') {
+    throw new WriteBlockedError(verb, url, 'lead service is the mock (src/config/leads.ts)');
+  }
+  if (!context.apiBaseUrl) {
+    throw new WriteBlockedError(verb, url, 'no backend lead endpoint is configured');
+  }
+  if (context.appEnv === 'development') {
+    throw new WriteBlockedError(verb, url, 'development builds never write to the API');
+  }
+  if (!url.startsWith(context.apiBaseUrl)) {
+    throw new WriteBlockedError(verb, url, 'only the configured lead endpoints may be written to');
+  }
+}
+
+const hostOf = (url: string) => /^[a-z]+:\/\/([^/?#:]+)/i.exec(url)?.[1]?.toLowerCase() ?? '';
+
+/** Hosts the guard protects: the API host and anything under mypropertyfact.in. */
+export function isProtectedUrl(url: string, apiUrl: string = env.apiUrl): boolean {
+  const host = hostOf(url);
+  if (!host) return false;
+  return (
+    host === hostOf(apiUrl) || host === 'mypropertyfact.in' || host.endsWith('.mypropertyfact.in')
+  );
+}
+
+type Fetch = typeof fetch;
+let installedGlobally = false;
+
+function requestUrl(input: Parameters<Fetch>[0]): string {
+  if (typeof input === 'string') return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
+/** Wraps `target.fetch` (global fetch by default) so protected writes must pass the rule. */
+export function installWriteGuard(target?: { fetch: Fetch }) {
+  const isGlobal = !target;
+  const host = target ?? (globalThis as unknown as { fetch: Fetch });
+  if (isGlobal && installedGlobally) return;
+  const original = host.fetch;
+  if (typeof original !== 'function') return;
+  host.fetch = (input, init) => {
+    const url = requestUrl(input);
+    const method =
+      init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET');
+    if (isProtectedUrl(url)) {
+      try {
+        assertWriteAllowed(method, url);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+    }
+    return original(input, init);
+  };
+  if (isGlobal) installedGlobally = true;
+}

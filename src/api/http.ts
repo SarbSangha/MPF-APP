@@ -47,7 +47,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     retries = 2,
     retryBaseDelayMs = 400,
     getAuthToken,
-    fetchImpl = fetch,
+    // Looked up per request so the write guard (installed at start-up) always applies
+    fetchImpl = (input, init) => fetch(input, init),
     log,
     sleep = defaultSleep,
   } = options;

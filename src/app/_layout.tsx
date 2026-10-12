@@ -6,10 +6,13 @@ import { AppProviders } from '@/features/shell/AppProviders';
 import { useAppFonts } from '@/features/shell/fonts';
 import { RootErrorBoundary } from '@/features/shell/RootErrorBoundary';
 import { initCrashReporting, wrapRoot } from '@/lib/crash-reporting';
+import { installWriteGuard } from '@/api/write-guard';
 import { initI18n } from '@/lib/i18n';
 import { perf } from '@/lib/perf';
 
 perf.mark('js_start');
+// Before anything can send a request: no writes to the live API (src/api/write-guard.ts)
+installWriteGuard();
 
 // Before the first render: crash reporting catches start-up errors; strings are ready.
 initCrashReporting();

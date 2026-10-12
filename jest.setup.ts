@@ -180,3 +180,9 @@ jest.mock('react-native/Libraries/Lists/FlatList', () => {
   });
   return { __esModule: true, default: FlatList };
 });
+
+// No test may write to the live API (src/api/write-guard.ts): non-GET requests to it are refused.
+{
+  const { installWriteGuard } = require('./src/api/write-guard');
+  installWriteGuard();
+}
