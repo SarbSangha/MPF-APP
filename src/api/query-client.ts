@@ -4,7 +4,10 @@ import Constants from 'expo-constants';
 
 import { queryCacheStorage } from '@/lib/storage';
 
+import { logger } from '@/lib/logger';
+
 import { isApiError } from './errors';
+import { CACHE_SCHEMA_VERSION, withValidation } from './persisted-cache';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -26,7 +29,7 @@ export function createQueryClient() {
   });
 }
 
-export const queryPersister = createSyncStoragePersister({
+const storagePersister = createSyncStoragePersister({
   key: 'mpf.query-cache',
   storage: {
     getItem: (key) => queryCacheStorage.getString(key) ?? null,
@@ -38,8 +41,21 @@ export const queryPersister = createSyncStoragePersister({
   throttleTime: 2_000,
 });
 
-/** Persisted cache is dropped when the app version changes (shapes may have changed). */
-export const PERSIST_BUSTER = Constants.expoConfig?.version ?? 'unknown';
+/**
+ * Restored data is re-validated against today's schemas; anything that no longer matches is
+ * dropped and fetched again (see persisted-cache.ts).
+ */
+export const queryPersister = withValidation(storagePersister, (count) =>
+  logger.debug(
+    `[cache] dropped ${count} persisted quer${count === 1 ? 'y' : 'ies'} with an old shape`,
+  ),
+);
+
+/**
+ * Persisted cache is discarded when the app version or the cache schema version changes
+ * (shapes may have changed).
+ */
+export const PERSIST_BUSTER = `${Constants.expoConfig?.version ?? 'unknown'}:${CACHE_SCHEMA_VERSION}`;
 
 /**
  * City detail is ~200 KB of description HTML; not worth keeping on disk.

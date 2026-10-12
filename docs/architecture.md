@@ -59,8 +59,11 @@ Features: `home`, `search`, `projects`, `project-detail`, `builders`, `cities`, 
 - TanStack Query holds server data. Freshness per kind (`STALE` in `queries.ts`): listings 5 min,
   details 15 min, content 30 min, reference data 24 h.
 - The query cache is persisted to MMKV (`mpf.query-cache`) for 24 h, so recently viewed projects and
-  lists open offline. City detail (~200 KB of HTML) is not persisted. The cache is dropped when the app
-  version changes.
+  lists open offline. City detail (~200 KB of HTML) is not persisted. Three guards keep saved data
+  from breaking a screen (`src/api/persisted-cache.ts`): the cache is discarded when the app version
+  or `CACHE_SCHEMA_VERSION` changes (a test fails if `src/api/schemas` changes without a bump);
+  everything restored is re-validated against the Zod schemas and mismatches are dropped; and the
+  root error screen's "Try again" clears the saved cache first.
 - Queries refetch when the app returns to the foreground.
 - Images: expo-image `memory-disk` cache (works despite the API's `no-store` headers — see
   docs/api-inventory.md → Images).

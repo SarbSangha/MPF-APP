@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider } from 'react-i18next';
 
+import { queryPersister } from '@/api/query-client';
 import { ErrorState, Text } from '@/components/ui';
 import { crashReporting } from '@/lib/crash-reporting';
 import { i18n } from '@/lib/i18n';
@@ -16,7 +17,13 @@ function Fallback({ error, retry }: ErrorBoundaryProps) {
       <Text variant="title2" align="center">
         {i18n.t('errors.unexpected')}
       </Text>
-      <ErrorState error={error} onRetry={retry} />
+      <ErrorState
+        error={error}
+        onRetry={() => {
+          // If saved data caused the crash, retrying with it would crash again: start clean
+          void Promise.resolve(queryPersister.removeClient()).finally(() => void retry());
+        }}
+      />
     </View>
   );
 }
