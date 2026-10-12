@@ -9,6 +9,7 @@ import { projectListingPageSchema } from '@/api/schemas/project';
 import { useCityStore } from '@/stores/city-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import {
+  act,
   fireEvent,
   renderWithProviders,
   screen,
@@ -139,12 +140,14 @@ describe('HomeScreen', () => {
     await renderHome();
     expect(screen.queryByTestId('home-recently-viewed')).toBeNull();
 
-    useRecentViewedStore.getState().add({
-      slug: 'ace-hanei',
-      name: 'ACE Hanei',
-      image: null,
-      locality: 'Sector 12',
-      price: '1.88',
+    act(() => {
+      useRecentViewedStore.getState().add({
+        slug: 'ace-hanei',
+        name: 'ACE Hanei',
+        image: null,
+        locality: 'Sector 12',
+        price: '1.88',
+      });
     });
     const section = await screen.findByTestId('home-recently-viewed');
     fireEvent.press(within(section).getByRole('link', { name: 'ACE Hanei, Sector 12' }));
