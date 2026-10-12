@@ -17,6 +17,7 @@ import {
   ExpertBlock,
   FeaturedLaunches,
   QuickLinks,
+  RecentlyViewed,
   Testimonials,
   TopDevelopers,
   TopPicks,
@@ -134,6 +135,7 @@ export function HomeScreen() {
         }
       >
         <QuickLinks city={citySlug} />
+        <RecentlyViewed />
         <FeaturedLaunches city={citySlug} />
         <TopPicks />
         <TopDevelopers />

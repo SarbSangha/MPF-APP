@@ -15,7 +15,7 @@ tags:
 
 - tapOn:
     id: 'tab-saved'
-- assertVisible: '.*Projects and searches you save.*'
+- assertVisible: 'No saved projects yet|\d+ saved projects?'
 
 - tapOn:
     id: 'tab-post-property'

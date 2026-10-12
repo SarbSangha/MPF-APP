@@ -25,6 +25,7 @@ import {
   PriceTag,
   ProjectCard,
   ProjectHero,
+  ProjectMiniCard,
   ReraBadge,
   Screen,
   Select,
@@ -383,6 +384,17 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
                 action: { label: 'Undo', onPress: () => {} },
               })
             }
+          />
+        </Section>
+
+        <Section title="Mini project card (saved, recently viewed)">
+          <ProjectMiniCard
+            name="ACE Hanei"
+            image={null}
+            locality="Sector 12, Noida Extension"
+            price="1.88"
+            onPress={() => {}}
+            action={{ icon: 'heart', accessibilityLabel: 'Remove from saved', onPress: () => {} }}
           />
         </Section>
 

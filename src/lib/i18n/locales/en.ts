@@ -207,6 +207,16 @@ export const en = {
     mockError: 'Server error',
     mockOffline: 'Offline',
   },
+  saved: {
+    count_one: '{{count}} saved project',
+    count_other: '{{count}} saved projects',
+    syncNote: 'Saved on this phone. They’ll sync with your account when login arrives.',
+    remove: 'Remove {{name}} from saved',
+    undo: 'Undo',
+    emptyTitle: 'No saved projects yet',
+    emptyMessage: 'Save projects to compare later. Tap the heart on any project.',
+    browse: 'Browse projects',
+  },
   builders: {
     title: 'Builders',
     titleOne: 'Builder',
@@ -245,6 +255,8 @@ export const en = {
     notifications: 'Notifications',
     searchBar: 'Search project, builder, locality or city',
     viewAll: 'View all',
+    clearRecent: 'Clear',
+    clearRecentLabel: 'Clear recently viewed',
     viewAllLabel: 'View all {{section}}',
     quickLinks: {
       buy: 'Buy',
@@ -259,6 +271,7 @@ export const en = {
       topPicks: 'Top picks',
       developers: 'Top developers',
       testimonials: 'What our clients say',
+      recentlyViewed: 'Recently viewed',
     },
     expert: {
       title: 'Talk to a property expert',

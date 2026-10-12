@@ -7,6 +7,7 @@ import { getProjectListing } from '@/api/endpoints/projects';
 import { ApiError } from '@/api/errors';
 import { projectListingPageSchema } from '@/api/schemas/project';
 import { useCityStore } from '@/stores/city-store';
+import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import {
   fireEvent,
   renderWithProviders,
@@ -51,6 +52,7 @@ async function renderHome() {
 beforeEach(() => {
   mockPush.mockReset();
   useCityStore.setState({ citySlug: null });
+  useRecentViewedStore.setState({ projects: [] });
   listing.mockReset();
   (getTestimonials as jest.Mock).mockResolvedValue(testimonials);
   (getBuilderDetail as jest.Mock).mockResolvedValue({ projectList: [] });
@@ -130,6 +132,25 @@ describe('HomeScreen', () => {
       screen.getByRole('search', { name: 'Search project, builder, locality or city' }),
     );
     expect(mockPush).toHaveBeenCalledWith('/search');
+  });
+
+  it('recently viewed: hidden when empty, lists the last projects, opens one, clears', async () => {
+    listing.mockResolvedValue(page);
+    await renderHome();
+    expect(screen.queryByTestId('home-recently-viewed')).toBeNull();
+
+    useRecentViewedStore.getState().add({
+      slug: 'ace-hanei',
+      name: 'ACE Hanei',
+      image: null,
+      locality: 'Sector 12',
+      price: '1.88',
+    });
+    const section = await screen.findByTestId('home-recently-viewed');
+    fireEvent.press(within(section).getByRole('link', { name: 'ACE Hanei, Sector 12' }));
+    expect(mockPush).toHaveBeenCalledWith('/project/ace-hanei');
+    fireEvent.press(within(section).getByRole('button', { name: 'Clear recently viewed' }));
+    expect(screen.queryByTestId('home-recently-viewed')).toBeNull();
   });
 
   it('the city picker changes the city', async () => {

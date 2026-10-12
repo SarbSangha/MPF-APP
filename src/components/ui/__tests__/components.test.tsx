@@ -215,3 +215,31 @@ describe('OtpInput', () => {
     expect(screen.getByText('4', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 });
+
+describe('ProjectMiniCard', () => {
+  it('opens the project, reads name and locality, and has a separate action button', () => {
+    const { ProjectMiniCard } =
+      jest.requireActual<typeof import('../ProjectMiniCard')>('../ProjectMiniCard');
+    const onPress = jest.fn();
+    const onRemove = jest.fn();
+    renderWithProviders(
+      <ProjectMiniCard
+        name="ACE Hanei"
+        image={null}
+        locality="Sector 12"
+        price={null}
+        onPress={onPress}
+        action={{
+          icon: 'heart',
+          accessibilityLabel: 'Remove ACE Hanei from saved',
+          onPress: onRemove,
+        }}
+      />,
+    );
+    fireEvent.press(screen.getByRole('link', { name: 'ACE Hanei, Sector 12' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Remove ACE Hanei from saved' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Price on Request')).toBeOnTheScreen();
+  });
+});

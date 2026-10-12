@@ -12,6 +12,7 @@ import {
   Icon,
   Image,
   ProjectCard,
+  ProjectMiniCard,
   PROJECT_CARD_IMAGE_HEIGHT,
   Skeleton,
   SkeletonGroup,
@@ -22,6 +23,7 @@ import { SALES_PHONE, TOP_DEVELOPERS } from '@/config/home';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { perf } from '@/lib/perf';
+import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useTheme } from '@/theme';
 
 import { HomeSection } from './HomeSection';
@@ -86,6 +88,63 @@ function useOpenProjectFrom() {
 
 const withCity = (path: string, city: string | null) =>
   (city ? `${path}?city=${city}` : path) as Href;
+
+// ---------- Recently viewed (on this device) ----------
+
+/** Projects the user opened recently (last 20, MMKV). Hidden until there is one. */
+export function RecentlyViewed() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const projects = useRecentViewedStore((state) => state.projects);
+  const clear = useRecentViewedStore((state) => state.clear);
+  const open = useOpenProject();
+  if (!projects.length) return null;
+  return (
+    <View style={{ gap: theme.spacing.md }} testID="home-recently-viewed">
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: theme.layout.screenPadding,
+        }}
+      >
+        <Text variant="title2" accessibilityRole="header" style={{ flex: 1 }}>
+          {t('home.sections.recentlyViewed')}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.clearRecentLabel')}
+          onPress={clear}
+          hitSlop={12}
+        >
+          <Text variant="button" color="primary">
+            {t('home.clearRecent')}
+          </Text>
+        </Pressable>
+      </View>
+      <Carousel label={t('home.sections.recentlyViewed')}>
+        {projects.map((project, index) => (
+          <ProjectMiniCard
+            key={project.slug}
+            layout="tile"
+            name={project.name}
+            image={project.image}
+            locality={project.locality}
+            price={project.price}
+            testID={`recent-card-${index}`}
+            onPress={() => {
+              analytics.track({
+                name: 'select_item',
+                params: { listName: 'home_recently_viewed', projectSlug: project.slug, index },
+              });
+              open(project.slug);
+            }}
+          />
+        ))}
+      </Carousel>
+    </View>
+  );
+}
 
 // ---------- Category quick links ----------
 

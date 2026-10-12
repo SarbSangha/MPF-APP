@@ -16,6 +16,7 @@ export { Input, type InputProps } from './Input';
 export { OtpInput, type OtpInputHandle, type OtpInputProps } from './OtpInput';
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
 export { PriceTag, type PriceTagProps } from './PriceTag';
+export { MINI_TILE_WIDTH, ProjectMiniCard, type ProjectMiniCardProps } from './ProjectMiniCard';
 export { ProjectCard, PROJECT_CARD_IMAGE_HEIGHT, type ProjectCardProps } from './ProjectCard';
 export { RadioList, type RadioListProps, type RadioOption } from './RadioList';
 export { RichText, htmlToPlainText, type RichTextProps } from './RichText';
