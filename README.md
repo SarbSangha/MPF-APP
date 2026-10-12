@@ -113,6 +113,20 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 [docs/api-inventory.md](docs/api-inventory.md), [docs/design/system.md](docs/design/system.md),
 [docs/deep-links.md](docs/deep-links.md).
 
+## Crash reporting (Sentry)
+
+The DSN is read from `EXPO_PUBLIC_SENTRY_DSN` and is **never committed**. Set it once per EAS
+environment (staging builds use the `preview` environment), then rebuild:
+
+```bash
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SENTRY_DSN --value "<dsn>" --environment preview --visibility sensitive
+npx eas-cli@latest env:set --name EXPO_PUBLIC_SENTRY_DSN --value "<dsn>" --environment production --visibility sensitive
+```
+
+To confirm a staging build reports: open `mypropertyfact-staging://dev/crash-test`, tap "Send test
+error", and look for "MPF test error …" in Sentry. Without a DSN the error is printed to the device
+log instead (`adb logcat | grep "\[crash\]"`). Development builds never report.
+
 ## Generated config
 
 ```bash
