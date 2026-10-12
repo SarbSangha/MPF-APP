@@ -14,7 +14,6 @@ import { analytics } from '@/lib/analytics';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useSavedStore } from '@/stores/saved-store';
 import {
-  act,
   createTestQueryClient,
   fireEvent,
   renderWithProviders,

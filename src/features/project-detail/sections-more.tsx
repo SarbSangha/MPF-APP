@@ -8,7 +8,6 @@ import {
   locationFacts,
   mapsSearchUrl,
   nearbyIconFile,
-  SIMILAR_SHOWN,
 } from '@/api/domain/project-sections';
 import { imageUrl } from '@/api/images';
 import type { ProjectDetail, ProjectSummary } from '@/api/schemas/project';

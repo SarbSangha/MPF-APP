@@ -256,6 +256,7 @@ export function useLeadFlow(options: LeadFlowOptions) {
         });
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- eventParams is rebuilt each render; eventKey tracks it
     [service, fields.phone, submit, eventKey],
   );
 
