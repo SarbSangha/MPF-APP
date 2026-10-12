@@ -158,7 +158,9 @@ describe('project detail content', () => {
     expect(screen.queryByTestId('floor-plan-image')).toBeNull();
 
     fireEvent.press(screen.getByRole('button', { name: 'Get price' }));
-    expect(mockPush).toHaveBeenCalledWith('/enquiry?project=ace-hanei&plan=4BHK');
+    expect(mockPush).toHaveBeenCalledWith(
+      '/enquiry?project=ace-hanei&plan=4BHK&purpose=quotation&source=floor_plan',
+    );
     expect(track).toHaveBeenCalledWith({
       name: 'floorplan_price_request',
       params: { projectSlug: 'ace-hanei', planType: '4BHK', mode: 'direct' },
@@ -248,7 +250,7 @@ describe('sticky action bar', () => {
     );
 
     fireEvent.press(screen.getByTestId('action-enquire'));
-    expect(mockPush).toHaveBeenCalledWith('/enquiry?project=ace-hanei');
+    expect(mockPush).toHaveBeenCalledWith('/enquiry?project=ace-hanei&source=project_sticky');
     expect(track).toHaveBeenCalledWith({
       name: 'enquiry_open',
       params: { projectSlug: 'ace-hanei', source: 'project_detail', mode: 'direct' },
@@ -270,7 +272,9 @@ describe('sticky action bar', () => {
     expect(screen.queryByTestId('action-call')).toBeNull();
     expect(screen.queryByTestId('action-whatsapp')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Expert Advice' }));
-    expect(mockPush).toHaveBeenCalledWith('/enquiry?project=ace-hanei');
+    expect(mockPush).toHaveBeenCalledWith(
+      '/enquiry?project=ace-hanei&kind=expert-advice&source=project_expert_advice',
+    );
     expect(track).toHaveBeenCalledWith({
       name: 'enquiry_open',
       params: {

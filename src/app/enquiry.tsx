@@ -1,20 +1,29 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useTranslation } from 'react-i18next';
 
-import { PlaceholderScreen } from '@/features/shell/PlaceholderScreen';
+import { LEAD_PURPOSES, type LeadPurpose } from '@/api/leads';
+import { LeadFormScreen } from '@/features/leads/LeadFormScreen';
 
-/** Placeholder until the enquiry form (Sprint 3). `plan` pre-selects a floor plan ("Get price"). */
+/**
+ * /enquiry?project=slug&plan=3BHK&purpose=brochure&kind=expert-advice&source=floor_plan
+ * The lead form for every entry point (opened as a modal; see _layout.tsx).
+ */
 export default function EnquiryRoute() {
-  const { t } = useTranslation();
-  const { project, plan } = useLocalSearchParams<{ project?: string; plan?: string }>();
+  const params = useLocalSearchParams<{
+    project?: string;
+    plan?: string;
+    purpose?: string;
+    kind?: string;
+    source?: string;
+  }>();
+  const purpose = LEAD_PURPOSES.find((p) => p.key === params.purpose)?.key as
+    LeadPurpose | undefined;
   return (
-    <PlaceholderScreen
-      title={t('screens.enquiry.title')}
-      subtitle={[project, plan].filter(Boolean).join(' · ')}
-      sprint={3}
-      summary={t('screens.enquiry.summary')}
-      icon="chatbubble-ellipses-outline"
-      params={{ project, plan }}
+    <LeadFormScreen
+      kind={params.kind === 'expert-advice' ? 'expert-advice' : 'enquiry'}
+      projectSlug={params.project || undefined}
+      plan={params.plan || undefined}
+      purpose={purpose}
+      source={params.source || 'unknown'}
     />
   );
 }

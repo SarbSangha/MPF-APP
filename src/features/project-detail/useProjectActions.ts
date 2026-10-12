@@ -56,31 +56,50 @@ export function useProjectActions(
     if (!(await openExternal(link))) toast({ message: t('project.whatsappFailed'), kind: 'error' });
   }, [project, slug, mode, url, toast, t]);
 
-  /** Enquire, or Expert Advice in website mode. Both open the enquiry screen until Sprint 3. */
+  /** Opens the lead form (src/features/leads) for this project. */
+  const openLeadForm = useCallback(
+    (params: Record<string, string | undefined>) => {
+      const query = Object.entries({ project: slug, ...params })
+        .filter((entry): entry is [string, string] => Boolean(entry[1]))
+        .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+        .join('&');
+      router.push(`/enquiry?${query}` as Href);
+    },
+    [slug],
+  );
+
+  /** Enquire, or Expert Advice in website mode (phone + OTP, then WhatsApp). */
   const enquire = useCallback(
     (kind?: 'expert_advice') => {
       analytics.track({
         name: 'enquiry_open',
         params: { projectSlug: slug, source: SOURCE, mode, ...(kind ? { kind } : {}) },
       });
-      router.push(`/enquiry?project=${encodeURIComponent(slug)}` as Href);
+      openLeadForm(
+        kind
+          ? { kind: 'expert-advice', source: 'project_expert_advice' }
+          : { source: 'project_sticky' },
+      );
     },
-    [slug, mode],
+    [slug, mode, openLeadForm],
   );
 
-  /** "Get price" on a floor plan: the enquiry screen with that plan pre-selected. */
+  /** "Get price" on a floor plan: the lead form with that plan pre-selected. */
   const getPrice = useCallback(
     (planType: string) => {
       analytics.track({
         name: 'floorplan_price_request',
         params: { projectSlug: slug, planType, mode },
       });
-      router.push(
-        `/enquiry?project=${encodeURIComponent(slug)}&plan=${encodeURIComponent(planType)}` as Href,
-      );
+      openLeadForm({ plan: planType, purpose: 'quotation', source: 'floor_plan' });
     },
-    [slug, mode],
+    [slug, mode, openLeadForm],
   );
+
+  /** Lead-gated brochure, as on the website (no brochure files: client question 8). */
+  const brochure = useCallback(() => {
+    openLeadForm({ purpose: 'brochure', source: 'brochure' });
+  }, [openLeadForm]);
 
   const share = useCallback(async () => {
     if (!project) return;
@@ -105,5 +124,5 @@ export function useProjectActions(
     toast({ message: nowSaved ? t('project.saved') : t('project.removed'), kind: 'success' });
   }, [snapshot, toggleSaved, slug, toast, t]);
 
-  return { mode, call, whatsApp, enquire, getPrice, share, saved, toggleSave };
+  return { mode, call, whatsApp, enquire, getPrice, brochure, share, saved, toggleSave };
 }

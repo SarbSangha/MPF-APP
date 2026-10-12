@@ -9,6 +9,8 @@ import { ApiError } from '@/api/errors';
 import { projectQueries } from '@/api/queries';
 import {
   Accordion,
+  Checkbox,
+  OtpInput,
   AccordionItem,
   Badge,
   BottomSheet,
@@ -40,6 +42,29 @@ import { lightColors, typography, useTheme, useThemePreference, type ColorTokens
 
 const RICH_TEXT_SAMPLE =
   '<h3>Why Sector 150</h3><p>One of Noida’s <strong>greenest sectors</strong>, close to the <a href="https://mypropertyfact.in/flats-in-noida">Noida–Greater Noida Expressway</a>.</p><ul><li>Metro: Sector 148</li><li>Airport: 45 min</li></ul><table><tr><th>Config</th><th>Size</th><th>Price</th></tr><tr><td>3 BHK</td><td>1,950 sq ft</td><td>₹2.4 Cr</td></tr></table>';
+
+function StyleGuideLeadParts() {
+  const theme = useTheme();
+  const [checked, setChecked] = useState(false);
+  const [code, setCode] = useState('24');
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <Checkbox
+        checked={checked}
+        onChange={setChecked}
+        label="I agree to be contacted about this enquiry"
+        accessibilityLabel="I agree to be contacted about this enquiry"
+        error={checked ? undefined : 'Please agree to be contacted so we can reply'}
+      />
+      <OtpInput
+        value={code}
+        onChange={setCode}
+        length={4}
+        accessibilityLabel="Verification code, 4 digits"
+      />
+    </View>
+  );
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const theme = useTheme();
@@ -359,6 +384,10 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
               })
             }
           />
+        </Section>
+
+        <Section title="Lead form parts">
+          <StyleGuideLeadParts />
         </Section>
 
         <Section title="Rich text (API HTML)">

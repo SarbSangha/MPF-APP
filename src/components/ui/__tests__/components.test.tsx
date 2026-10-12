@@ -160,3 +160,58 @@ describe('ProjectCard', () => {
     expect(screen.getByText(project.projectName)).toBeOnTheScreen();
   });
 });
+
+describe('Checkbox', () => {
+  it('toggles, announces its state and shows an error', () => {
+    const { Checkbox } = jest.requireActual<typeof import('../Checkbox')>('../Checkbox');
+    const onChange = jest.fn();
+    const { rerender } = renderWithProviders(
+      <Checkbox
+        checked={false}
+        onChange={onChange}
+        label="I agree"
+        accessibilityLabel="I agree"
+        error="Required"
+      />,
+    );
+    const box = screen.getByRole('checkbox', { name: 'I agree' });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText('Required')).toBeOnTheScreen();
+    fireEvent.press(box);
+    expect(onChange).toHaveBeenCalledWith(true);
+    rerender(<Checkbox checked onChange={onChange} label="I agree" accessibilityLabel="I agree" />);
+    expect(screen.getByRole('checkbox', { name: 'I agree' })).toBeChecked();
+  });
+});
+
+describe('OtpInput', () => {
+  it('one accessible field; keeps digits only, up to the length; boxes show the code', () => {
+    const { OtpInput } = jest.requireActual<typeof import('../OtpInput')>('../OtpInput');
+    const onChange = jest.fn();
+    const { rerender } = renderWithProviders(
+      <OtpInput
+        value=""
+        onChange={onChange}
+        length={4}
+        accessibilityLabel="Verification code, 4 digits"
+        testID="otp"
+      />,
+    );
+    const field = screen.getByLabelText('Verification code, 4 digits');
+    expect(field.props.autoComplete).toBe('sms-otp');
+    expect(field.props.textContentType).toBe('oneTimeCode');
+    fireEvent.changeText(field, '24-6 89');
+    expect(onChange).toHaveBeenCalledWith('2468');
+    rerender(
+      <OtpInput
+        value="24"
+        onChange={onChange}
+        length={4}
+        accessibilityLabel="Verification code, 4 digits"
+      />,
+    );
+    // Boxes are hidden from screen readers; the field above speaks for them
+    expect(screen.getByText('2', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('4', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+});

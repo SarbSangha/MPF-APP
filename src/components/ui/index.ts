@@ -3,6 +3,7 @@ export { Badge, badgeKindForStatus, ReraBadge, type BadgeKind, type BadgeProps }
 export { BottomSheet, type BottomSheetHandle, type BottomSheetProps } from './BottomSheet';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
+export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
@@ -12,6 +13,7 @@ export { HighlightedText, type HighlightedTextProps } from './HighlightedText';
 export { Icon, type IconName, type IconProps } from './Icon';
 export { Image, type ImageProps } from './Image';
 export { Input, type InputProps } from './Input';
+export { OtpInput, type OtpInputHandle, type OtpInputProps } from './OtpInput';
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
 export { PriceTag, type PriceTagProps } from './PriceTag';
 export { ProjectCard, PROJECT_CARD_IMAGE_HEIGHT, type ProjectCardProps } from './ProjectCard';

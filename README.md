@@ -113,6 +113,16 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 [docs/api-inventory.md](docs/api-inventory.md), [docs/design/system.md](docs/design/system.md),
 [docs/deep-links.md](docs/deep-links.md).
 
+## Lead forms (mock until the backend has app lead endpoints)
+
+Every form (Enquire, Get price, Brochure, Request callback, Expert Advice) runs against
+`MockLeadService` (`src/config/leads.ts` → `service: 'mock'`). Nothing is sent anywhere, and
+`src/api/write-guard.ts` refuses any non-GET request to the live API in the app and in Jest.
+
+- OTP code in development and staging builds: **2468** (shown on the OTP step). Production builds
+  have no mock code.
+- Development builds show "Mock result" chips on the form to try the server-error and offline states.
+
 ## End-to-end tests (Maestro)
 
 ```bash

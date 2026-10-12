@@ -5,7 +5,7 @@
  * endpoints for OTP and OTP-verified enquiries; "api" switches to them without UI changes.
  * Writes to the API are also blocked by src/api/write-guard.ts unless every condition there holds.
  *
- * TODO(backend #3/#4): set service "api" and apiBaseUrl once the app lead endpoints exist.
+ * TODO(backend #3): set service "api" and apiBaseUrl once the app lead endpoints exist.
  */
 export type LeadServiceKind = 'mock' | 'api';
 

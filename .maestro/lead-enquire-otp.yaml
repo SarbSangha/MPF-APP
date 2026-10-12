@@ -1,0 +1,65 @@
+# Project → Enquire → fill the form → OTP (mock, test builds only) → success.
+# Nothing is sent: the lead service is the mock (src/config/leads.ts) and the write guard blocks
+# any write to the live API.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Project → Enquire → form → OTP → success
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/ace-hanei'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- tapOn:
+    id: 'action-enquire'
+- extendedWaitUntil:
+    visible:
+      id: 'lead-form'
+    timeout: 15000
+
+- tapOn:
+    id: 'lead-purpose-site-visit'
+- tapOn:
+    id: 'lead-name'
+- eraseText: 40
+- inputText: 'Ravi Kumar'
+- tapOn:
+    id: 'lead-phone'
+- eraseText: 20
+- inputText: '9811022233'
+- tapOn:
+    id: 'lead-email'
+- eraseText: 60
+- inputText: 'ravi.kumar@gmail.com'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: 'lead-consent'
+- tapOn:
+    id: 'lead-consent'
+- tapOn:
+    id: 'lead-submit'
+
+# OTP step: the mock code is 2468 in development and staging builds
+- extendedWaitUntil:
+    visible:
+      id: 'lead-otp'
+    timeout: 15000
+- assertVisible: '.*••••• •2233.*'
+- tapOn:
+    id: 'lead-otp-input'
+- inputText: '2468'
+- extendedWaitUntil:
+    visible:
+      id: 'lead-success'
+    timeout: 15000
+- assertVisible: 'Thank you, Ravi!'
+- tapOn:
+    id: 'lead-done'
+- assertVisible:
+    id: 'key-facts'

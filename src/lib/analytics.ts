@@ -9,6 +9,16 @@ import { logger } from './logger';
 /** Which project-screen action set produced a click (src/config/contact.ts). */
 type ActionsMode = 'direct' | 'website';
 
+/** Lead events: where and why, never who (no name, phone or email). */
+export interface LeadEventParams {
+  kind: 'enquiry' | 'expert_advice';
+  source: string;
+  purpose?: string;
+  projectSlug?: string;
+  plan?: string;
+  mode?: ActionsMode;
+}
+
 export type AnalyticsEvent =
   | { name: 'search'; params: { query: string; resultCount?: number } }
   | { name: 'filter_apply'; params: { filter: string; value: string } }
@@ -29,6 +39,14 @@ export type AnalyticsEvent =
       params: { projectSlug?: string; source: string; mode?: ActionsMode; kind?: 'expert_advice' };
     }
   | { name: 'save_item'; params: { projectSlug: string; saved: boolean } }
+  | { name: 'lead_form_open'; params: LeadEventParams }
+  | { name: 'lead_otp_sent'; params: LeadEventParams }
+  | { name: 'lead_otp_verified'; params: LeadEventParams }
+  | { name: 'generate_lead'; params: LeadEventParams }
+  | {
+      name: 'lead_error';
+      params: LeadEventParams & { stage: 'otp_send' | 'otp_verify' | 'submit'; error: string };
+    }
   | {
       name: 'floorplan_price_request';
       params: { projectSlug: string; planType: string; mode?: ActionsMode };

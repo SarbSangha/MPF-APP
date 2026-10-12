@@ -80,8 +80,9 @@ export function installWriteGuard(target?: { fetch: Fetch }) {
   const isGlobal = !target;
   const host = target ?? (globalThis as unknown as { fetch: Fetch });
   if (isGlobal && installedGlobally) return;
-  const original = host.fetch;
-  if (typeof original !== 'function') return;
+  if (typeof host.fetch !== 'function') return;
+  // Bound: some fetch implementations (Expo's) fail when called without their receiver
+  const original = host.fetch.bind(host);
   host.fetch = (input, init) => {
     const url = requestUrl(input);
     const method =
