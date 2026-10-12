@@ -1,0 +1,39 @@
+# Home → Top developers → View all → search a builder → builder page → a project.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Home → Top developers → builder → project
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- scrollUntilVisible:
+    element: 'View all Top developers'
+    direction: DOWN
+    timeout: 40000
+- tapOn: 'View all Top developers'
+- extendedWaitUntil:
+    visible:
+      id: 'builders-search'
+    timeout: 30000
+- assertVisible: '\d+ builders'
+- tapOn:
+    id: 'builders-search'
+- inputText: 'ACE'
+- hideKeyboard
+- tapOn:
+    id: 'builder-row-ace'
+- extendedWaitUntil:
+    visible:
+      id: 'builder-intro'
+    timeout: 30000
+- assertVisible: 'Projects by ACE'
+- scrollUntilVisible:
+    element:
+      id: 'project-card-0'
+    direction: DOWN
+- tapOn:
+    id: 'project-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000

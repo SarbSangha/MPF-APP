@@ -324,6 +324,15 @@ Titles are written "Flats in Noida" / "3 BHK New Projects in Noida"; the website
 Noida" / "3 Bhk New Projects In Noida" (`titleFromSlug`). `listing-page-contents` is empty for every
 SEO slug checked; `listing-page-faqs` has FAQs only for `apartments-in-noida` (10).
 
+### Project-detail lists and builder pages (Sprint 3, 12 Oct 2026)
+
+`npm run parity` (`src/api/parity/detail.parity.ts`) compares the website's rules on its full project
+list with the app's rules on the city's own list (`city/get`), for 6 projects in Noida, Greater Noida
+and Gurugram: **similar projects 6/6 identical and price-range projects 6/6 identical, same order**.
+Builder pages use the same `builder/get` list as the website: **4/4 builders identical** (14, 26, 27
+and 48 projects). Projects without a city show neither list in the app (the website's exact match
+would pair them with the 42 projects that have no city).
+
 ## Fallbacks until the backend catches up (later sprints — not built yet)
 
 | Feature              | Sprint | Fallback                                                                                                                                                | Real version needs       |

@@ -1,0 +1,29 @@
+# Project → Floor plans → "Get price" on a plan → the lead form shows that plan.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Project → Get price on a plan → form shows the plan
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/ace-hanei'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'floor-plan-get-price'
+    direction: DOWN
+    timeout: 40000
+- tapOn:
+    id: 'floor-plan-get-price'
+- extendedWaitUntil:
+    visible:
+      id: 'lead-form'
+    timeout: 15000
+- assertVisible: 'Get price'
+- assertVisible: 'Floor plan: .*BHK.*'
+- assertVisible: 'ACE Hanei'

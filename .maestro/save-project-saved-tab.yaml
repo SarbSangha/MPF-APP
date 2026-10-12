@@ -1,0 +1,36 @@
+# Save a project with the heart → it appears in the Saved tab → remove it.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Save a project → Saved tab
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/ace-hanei'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+# Start from "not saved" whatever a previous run left behind
+- runFlow:
+    when:
+      visible: 'Remove from saved'
+    commands:
+      - tapOn:
+          id: 'hero-save'
+- tapOn:
+    id: 'hero-save'
+- assertVisible: 'Saved to your projects'
+- tapOn:
+    id: 'hero-back'
+- tapOn:
+    id: 'tab-saved'
+- extendedWaitUntil:
+    visible: 'ACE Hanei.*'
+    timeout: 15000
+- assertVisible: '\d+ saved projects?'
+- tapOn: 'Remove ACE Hanei from saved'
+- assertNotVisible:
+    id: 'saved-project-0'
