@@ -4,6 +4,28 @@ Two sets of numbers: **Sprint 3 on a release build** (EAS `staging` profile, 12 
 Sprint 2 numbers on a development build. Re-measure after each sprint with the same method, and
 before store submission on a low-end physical phone.
 
+## Sprint 4 — listing scroll re-check (release build, fresh emulator)
+
+Measured 12 Oct 2026 with `bash scripts/perf-fling.sh staging 3` (37 flings through `/projects/all`)
+on a **freshly booted** Pixel 8 emulator, staging release build `25247d6b`.
+
+| What                                           | Janky frames           | 50th / 90th / 99th |
+| ---------------------------------------------- | ---------------------- | ------------------ |
+| App listing, 452 cards (3 runs)                | 0.85 %, 0.94 %, 0.76 % | 24 / 30 / 36–42 ms |
+| Baseline: Android Settings → All apps (3 runs) | 5.8 %, 5.5 %, 5.4 %    | 17 / 23 / 32–36 ms |
+
+- **The app scrolls smoother than the system baseline.** The 27–35 % reported in Sprint 3 (below) was
+  emulator degradation: it had been running for hours with the PC short of memory and disk, and the
+  Sprint 2 code measured the same 26–32 % on it. After a reboot the same build measures under 1 %.
+- Cards render once each while scrolling (about 350 renders for 341 cards); release-build memory goes
+  from 205 MB on Home to 264 MB after 452 cards.
+- Change made: `components/ui/Image` sets expo-image's `recyclingKey`, so a recycled list cell never
+  shows the previous project's photo. No other list change was needed.
+- Perf marks on a release build: `eas build --profile staging-perf --platform android` (same as
+  staging plus `EXPO_PUBLIC_PERF_MARKS=1`; the normal staging and production builds keep marks off).
+- Always measure on a freshly booted device. The check on a real mid-range phone moves to the
+  release QA phase.
+
 ## Sprint 3 — release build (EAS staging)
 
 | Item    | Value                                                                                                        |
@@ -42,7 +64,7 @@ the saved cache in every run (the request refreshes it afterwards).
 | 90th percentile | 69 ms  | 77 ms  | 69 ms  | 42 ms                                                                      |
 | 99th percentile | 200 ms | 150 ms | 121 ms | 77 ms                                                                      |
 
-**This is worse than the Sprint 2 figure (12.7 % janky) and worse than the system baseline, and it
+**Superseded by the Sprint 4 re-check above (emulator degradation).** At the time: this is worse than the Sprint 2 figure (12.7 % janky) and worse than the system baseline, and it
 needs a follow-up.** What is known:
 
 - The runs are not like-for-like with Sprint 2: the release build loads pages faster, so the same 37

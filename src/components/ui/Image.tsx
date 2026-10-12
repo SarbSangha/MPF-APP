@@ -16,6 +16,8 @@ export interface ImageProps extends Omit<ExpoImageProps, 'source' | 'cachePolicy
 /**
  * All remote images: memory + disk cache (works despite the API's no-store headers), tinted
  * placeholder while loading, and a neutral fallback when there's no image.
+ * `recyclingKey` clears the previous photo when a list recycles the view, so a recycled card never
+ * shows (or cross-fades from) another project's image.
  */
 export function Image({ uri, alt, style, contentFit = 'cover', ...rest }: ImageProps) {
   const theme = useTheme();
@@ -35,6 +37,7 @@ export function Image({ uri, alt, style, contentFit = 'cover', ...rest }: ImageP
           style={StyleSheet.absoluteFill}
           contentFit={contentFit}
           cachePolicy={IMAGE_CACHE_POLICY}
+          recyclingKey={typeof uri === 'string' ? uri : null}
           transition={theme.motion.duration.base}
           accessibilityIgnoresInvertColors
           {...rest}
