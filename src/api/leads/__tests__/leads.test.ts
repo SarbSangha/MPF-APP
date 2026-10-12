@@ -168,6 +168,23 @@ describe('MockLeadService', () => {
     await expect(service.submit(payload, token)).resolves.toEqual({ reference: 'MOCK-1' });
   });
 
+  it('the test code can never verify or submit in a production build', async () => {
+    const production = make('production');
+    // Even if a code record existed (it can't: sendOtp refuses), verify and submit refuse
+    (production as unknown as { otps: Map<string, unknown> }).otps.set('9811022233', {
+      expiresAt: Number.MAX_SAFE_INTEGER,
+      attempts: 0,
+      lastSentAt: 0,
+    });
+    await expect(production.verifyOtp('9811022233', LEADS.mockOtpCode)).rejects.toMatchObject({
+      kind: 'not-configured',
+    });
+    await expect(
+      production.submit(buildLeadPayload(enquiry, context), 'mock-9811022233-1'),
+    ).rejects.toMatchObject({ kind: 'not-configured' });
+    expect(production.submitted).toHaveLength(0);
+  });
+
   it('never works in a production build: no fixed code there', async () => {
     await expect(make('production').sendOtp('9811022233')).rejects.toMatchObject({
       kind: 'not-configured',

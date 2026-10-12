@@ -87,6 +87,13 @@ export class MockLeadService implements LeadService {
 
   async verifyOtp(phone: string, code: string): Promise<{ token: string }> {
     await this.sleep(this.latencyMs / 2);
+    // The fixed test code must never verify in a production build, whatever state got here
+    if (this.appEnv === 'production') {
+      throw new LeadError(
+        'not-configured',
+        'Enquiries are not available yet. Please call us instead.',
+      );
+    }
     const key = normalizeIndianPhone(phone);
     const record = this.otps.get(key);
     if (!record) {
@@ -115,6 +122,12 @@ export class MockLeadService implements LeadService {
 
   async submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {
     await this.sleep(this.latencyMs);
+    if (this.appEnv === 'production') {
+      throw new LeadError(
+        'not-configured',
+        'Enquiries are not available yet. Please call us instead.',
+      );
+    }
     if (!this.tokens.has(token)) {
       throw new LeadError('validation', 'Please verify your mobile number first.');
     }
