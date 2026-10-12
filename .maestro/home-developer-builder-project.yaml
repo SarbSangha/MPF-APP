@@ -19,7 +19,6 @@ tags:
 - tapOn:
     id: 'builders-search'
 - inputText: 'ACE'
-- hideKeyboard
 - tapOn:
     id: 'builder-row-ace'
 - extendedWaitUntil:

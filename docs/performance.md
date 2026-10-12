@@ -1,9 +1,75 @@
 # Performance
 
-Measured 12 Oct 2026 (Sprint 2). Re-measure after each sprint with the same method, and before
-store submission on a release build and a low-end physical phone.
+Two sets of numbers: **Sprint 3 on a release build** (EAS `staging` profile, 12 Oct 2026) and the
+Sprint 2 numbers on a development build. Re-measure after each sprint with the same method, and
+before store submission on a low-end physical phone.
 
-## Setup
+## Sprint 3 — release build (EAS staging)
+
+| Item    | Value                                                                                                        |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| Build   | **Release build**: `eas build --profile staging --platform android`, build `25247d6b`, commit `e88be9a`      |
+| What    | Release native code, Hermes bytecode inside the APK, no dev client, no Metro. Universal APK, 120 MB (4 ABIs) |
+| Device  | Android emulator, Pixel 8 profile `sdk_gphone64_x86_64`, Android 16, 4 cores, 4 GB RAM (same as Sprint 2)    |
+| Network | Host Wi-Fi to the live API (`apis.mypropertyfact.in`), GET only                                              |
+| Marks   | Off in this build (`EXPO_PUBLIC_PERF_MARKS` is not set), so timings come from logcat and `am start -W`       |
+
+### Start-up
+
+| Measurement                                                             | Runs                                  | Result      |
+| ----------------------------------------------------------------------- | ------------------------------------- | ----------- |
+| Cold start, `am start -W` TotalTime (first frame)                       | 1424, 1444, 1601, 1405, 2726 ms       | **~1.4 s**  |
+| Cold start → JS running (logcat `Running "main"`)                       | 922, 1203, 1583, 1006, 1453, 988 ms   | **~1.1 s**  |
+| Cold start → Home on screen with its first images (first image decoded) | 1658, 2007, 2766, 2325, 2942, 1918 ms | **~2.2 s**  |
+| Warm start (background → front), `am start -W` TotalTime                | 185, 137, 178, 188, 154 ms            | **~170 ms** |
+
+Sprint 2 (development build) needed 7–9 s before JS ran, plus ~0.9 s of app work of which ~0.6 s was
+loading fonts. In the release build JS runs after ~1.1 s and Home is on screen about a second later;
+the fonts are embedded (expo-font config plugin), so that 0.6 s step is gone. Home content came from
+the saved cache in every run (the request refreshes it afterwards).
+
+### Listing scroll (37 flings)
+
+`mypropertyfact-staging://projects/all?sort=price-high`, `dumpsys gfxinfo … reset`, 37 flings
+(`input swipe 540 1700 540 500 60`, 0.7 s apart), `dumpsys gfxinfo`.
+
+| Metric          | Run 1  | Run 2  | Run 3  | Baseline: Android Settings → All apps (same day, `swipe 540 1900 540 300`) |
+| --------------- | ------ | ------ | ------ | -------------------------------------------------------------------------- |
+| Cards reached   | 260    | 417    | 495    | —                                                                          |
+| Frames rendered | 1,323  | 1,382  | 1,606  | 965                                                                        |
+| Janky frames    | 27.0 % | 35.2 % | 28.8 % | 15.3 %                                                                     |
+| 50th percentile | 31 ms  | 34 ms  | 34 ms  | 28 ms                                                                      |
+| 90th percentile | 69 ms  | 77 ms  | 69 ms  | 42 ms                                                                      |
+| 99th percentile | 200 ms | 150 ms | 121 ms | 77 ms                                                                      |
+
+**This is worse than the Sprint 2 figure (12.7 % janky) and worse than the system baseline, and it
+needs a follow-up.** What is known:
+
+- The runs are not like-for-like with Sprint 2: the release build loads pages faster, so the same 37
+  flings travel through 260–495 cards instead of 220 — roughly twice as many new cards (and images)
+  are mounted per second.
+- gfxinfo attributes most slow frames to "slow issue draw commands" (446–461 of ~470) and "slow UI
+  thread" (373–385); bitmap uploads are a small part (53–66). On this emulator drawing goes through
+  the OpenGL ES translator on an Intel UHD GPU, which exaggerates draw cost.
+- The host PC was under pressure during these runs (system drive almost full), so the numbers are
+  noisier than Sprint 2's.
+
+Action (Sprint 4, before more list screens are added): repeat on a mid-range physical phone; if it
+reproduces, profile the project card (image size requested vs displayed, card shadow/elevation,
+chips) and re-measure. No blank cells were seen during the flings.
+
+### Not re-measured on the release build
+
+Project detail open (card press → content): it needs the `[perf]` marks, which are off in staging.
+The Sprint 2 numbers below stand (first open is API-bound, 0.7–1.5 s typical; cached re-open ~80 ms).
+To measure it on a release build, set `EXPO_PUBLIC_PERF_MARKS=1` in the EAS `preview` environment
+for one build.
+
+## Sprint 2 — development build
+
+Measured 12 Oct 2026 (Sprint 2).
+
+### Setup
 
 | Item      | Value                                                                                                        |
 | --------- | ------------------------------------------------------------------------------------------------------------ |
@@ -19,9 +85,9 @@ over `adb reverse` at start-up. A release-like build is `npx eas-cli@latest buil
 only after you approve the command. Emulator rendering is slower than a mid-range phone, so the
 scroll numbers are compared with a system app on the same emulator.
 
-## Results
+### Results
 
-### Listing scroll (fling through 220 projects)
+#### Listing scroll (fling through 220 projects)
 
 `/projects/all?sort=price-high`, `adb shell dumpsys gfxinfo in.mypropertyfact.app.dev reset`, then
 37 flings (`input swipe 540 1900 540 300 60`, 0.7 s apart) until 220 cards had loaded (11 pages,
@@ -39,7 +105,7 @@ On this emulator the listing is in line with (tail: better than) a native Recycl
 blank cells were visible during flings; pages load ahead (`onEndReachedThreshold` 0.6). Verdict:
 fine; re-check on a low-end phone.
 
-### Home start
+#### Home start
 
 | Measurement                                                           | Runs                       | Result        |
 | --------------------------------------------------------------------- | -------------------------- | ------------- |
@@ -52,7 +118,7 @@ The cold-start figure up to `js_start` is the development client (launcher, bund
 parse); a release build loads Hermes bytecode from the APK instead. The app's own share of cold start
 is about **0.9 s**, and two-thirds of it is loading the Inter fonts at runtime.
 
-### Project detail open (card press → content on screen)
+#### Project detail open (card press → content on screen)
 
 `[perf] project_open` (card press, detail prefetch starts) → `[perf] project_content` (detail data
 rendered).
@@ -68,12 +134,12 @@ First opens are dominated by the API: the 3.8 s and 9.4 s runs coincided with sl
 
 ## Findings and actions
 
-| Finding                                                | Action                                                                                                                                                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fonts load at runtime: ~0.6 s on every cold start      | Embed Inter at build time with the `expo-font` config plugin (no JS loading). Native change → batch with the next development build (Sprint 3 maps), as agreed for `expo-network`. |
-| API latency: detail 0.6–1.3 s, listing pages 1.3–3.7 s | Backend #24: faster `get-projects-in-parts` and `projects/get` (server-side caching, gzip). Images: backend #9. App already prefetches on press and shows cached data instantly.   |
-| Listing scroll                                         | No change needed on emulator; verify on a low-end phone.                                                                                                                           |
-| Detail render from cache ~80 ms                        | No change needed.                                                                                                                                                                  |
+| Finding                                                | Action                                                                                                                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonts load at runtime: ~0.6 s on every cold start      | **Done in Sprint 3**: Inter is embedded with the `expo-font` config plugin; the release build shows Home ~1.1 s after JS starts.                                                 |
+| API latency: detail 0.6–1.3 s, listing pages 1.3–3.7 s | Backend #24: faster `get-projects-in-parts` and `projects/get` (server-side caching, gzip). Images: backend #9. App already prefetches on press and shows cached data instantly. |
+| Listing scroll                                         | No change needed on emulator; verify on a low-end phone.                                                                                                                         |
+| Detail render from cache ~80 ms                        | No change needed.                                                                                                                                                                |
 
 ## How to re-run
 
