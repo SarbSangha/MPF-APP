@@ -113,6 +113,16 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 [docs/api-inventory.md](docs/api-inventory.md), [docs/design/system.md](docs/design/system.md),
 [docs/deep-links.md](docs/deep-links.md).
 
+## Generated config
+
+```bash
+node scripts/generate-top-developers.mjs   # Home developer row (website order)
+node scripts/generate-builder-logos.mjs    # builder slug → logo map for the builders directory
+```
+
+Both read the heavy builders endpoint once (GET) so the app never has to. Re-run when builders or
+logos change on the website.
+
 ## Lead forms (mock until the backend has app lead endpoints)
 
 Every form (Enquire, Get price, Brochure, Request callback, Expert Advice) runs against

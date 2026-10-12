@@ -13,8 +13,8 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 | 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                 | Done   |
 | 1      | Home, global search, projects listing with all filters and sort                                                              | Done   |
 | 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Done   |
-| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    | Next   |
-| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      |        |
+| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    | Done   |
+| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      | Next   |
 | 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
 | —      | QA hardening, performance pass, store assets, store submission                                                               |        |
 
@@ -43,8 +43,9 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 ## Hard rules
 
 - **Production API: GET only.** Never call POST/PUT/DELETE or submit a form against
-  `apis.mypropertyfact.in` — it creates real leads. Writes go through interfaces with mock
-  implementations until the backend provides app endpoints.
+  `apis.mypropertyfact.in` — it creates real leads. `src/api/write-guard.ts` refuses every non-GET
+  request to the API in the app and in Jest; leads go through `LeadService` (`src/api/leads`), the
+  mock until `src/config/leads.ts` is switched to the backend's app endpoints (backend #3).
 - **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
   `STATIC_CITIES`.
 - **Website source `../my-property-fact/my-property-fact` is read-only.** Trace API calls there;
@@ -95,6 +96,11 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 - Lists use FlashList; images use `components/ui/Image`.
 - API HTML goes through `components/ui/RichText` (never a WebView). SEO URL patterns live only in
   `src/api/domain/seo-listing.ts`; run `npm run parity` after changing it.
+- Every lead entry point opens `/enquiry` (one form, `src/features/leads`); never build another
+  form. Lead analytics carry no personal data.
+- Changing a file in `src/api/schemas` requires bumping `CACHE_SCHEMA_VERSION`
+  (`src/api/persisted-cache.ts`); a test enforces it.
+- Connectivity comes from `src/lib/network.ts` (expo-network), never from guessing by errors.
 - Project screen actions follow `PROJECT_ACTIONS.mode` (`src/config/contact.ts`); tests that
   touch React Query use `settleQueries` from `src/test-utils/render.tsx`.
 - Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
