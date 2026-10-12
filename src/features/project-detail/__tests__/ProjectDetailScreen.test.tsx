@@ -122,6 +122,22 @@ describe('project detail content', () => {
     ).toHaveLength(3);
   });
 
+  it('a pressed tab becomes the selected tab and stays selected while the page scrolls', async () => {
+    renderDetail();
+    await screen.findByRole('header', { name: 'ACE Hanei' });
+    fireEvent.press(screen.getByTestId('tab-floorPlans'));
+    expect(screen.getByTestId('tab-floorPlans')).toBeSelected();
+    fireEvent.scroll(screen.getByTestId('project-scroll'), {
+      nativeEvent: {
+        contentOffset: { y: 10 },
+        layoutMeasurement: { height: 800, width: 400 },
+        contentSize: { height: 3000, width: 400 },
+      },
+    });
+    expect(screen.getByTestId('tab-floorPlans')).toBeSelected();
+    expect(screen.getByTestId('tab-overview')).not.toBeSelected();
+  });
+
   it('hides empty tabs', async () => {
     getDetail.mockResolvedValue({ ...detail, galleryImages: [], floorPlans: [] });
     renderDetail();

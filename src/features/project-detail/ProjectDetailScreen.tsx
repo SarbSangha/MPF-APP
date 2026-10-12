@@ -205,7 +205,7 @@ function DetailBody({
   );
 
   // A tab press keeps its tab active while the page scrolls there (and when a short page can't
-  // scroll the section to the top)
+  // scroll the section to the top); dragging hands control back to the scroll position
   const pressed = useRef<SectionKey | null>(null);
 
   const onScroll = useCallback(
@@ -215,10 +215,12 @@ function DetailBody({
       // Before the hero text reaches the status bar (it sits on the photo's lower part)
       setPastHero(y > heroHeight * 0.45);
       setPastTabs(tabsY > 0 && y > tabsY - compactHeight);
+      // After a tab press the pressed tab stays active until the user drags the page
+      if (pressed.current) return;
       const atBottom = y + layoutMeasurement.height >= contentSize.height - theme.spacing.sm;
       let current = offsets[0]?.key;
       for (const entry of offsets) if (y >= entry.y - theme.spacing.sm) current = entry.key;
-      if (atBottom) current = pressed.current ?? offsets[offsets.length - 1]?.key ?? current;
+      if (atBottom) current = offsets[offsets.length - 1]?.key ?? current;
       setActive(current);
     },
     [heroHeight, compactHeight, tabsY, offsets, theme.spacing.sm],

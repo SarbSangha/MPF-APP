@@ -14,8 +14,11 @@ tags:
     link: 'https://www.mypropertyfact.in/ace-hanei'
     autoVerify: true # not enough on Android 16 without the setup above
 - extendedWaitUntil:
-    visible: 'slug: ace-hanei'
+    visible:
+      id: 'key-facts'
     timeout: 30000
-- assertVisible: 'Project'
-- tapOn: 'Back'
+- assertVisible: 'ACE Hanei'
+- assertVisible: 'RERA: .*'
+- tapOn:
+    id: 'hero-back'
 - assertVisible: 'Buy'

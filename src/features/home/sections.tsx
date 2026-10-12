@@ -185,6 +185,7 @@ export function FeaturedLaunches({ city }: { city: string | null }) {
           <View key={project.slugURL} style={{ width: CARD_WIDTH }}>
             <ProjectCard
               project={project}
+              testID={`featured-card-${index}`}
               onPress={() => openProject(project, 'home_featured', index)}
             />
           </View>

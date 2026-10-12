@@ -1,0 +1,35 @@
+# City page → locality chip filters the list on the device → open a project.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: City page → locality chip → project
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/city/noida'
+    autoVerify: true
+- extendedWaitUntil:
+    visible: 'Property in Noida'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'locality-sector-150'
+    timeout: 30000
+- tapOn:
+    id: 'locality-sector-150'
+- extendedWaitUntil:
+    visible: 'Remove filter Sector 150'
+    timeout: 10000
+- assertVisible: '\d+ projects?'
+- scrollUntilVisible:
+    element:
+      id: 'project-card-0'
+    direction: DOWN
+- tapOn:
+    id: 'project-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- assertVisible: '.*Sector 150.*'

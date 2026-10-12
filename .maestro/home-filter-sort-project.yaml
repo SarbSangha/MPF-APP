@@ -42,5 +42,8 @@ tags:
 - tapOn:
     id: 'project-card-0'
 - extendedWaitUntil:
-    visible: 'slug: .*'
-    timeout: 15000
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- assertVisible:
+    id: 'sticky-action-bar'

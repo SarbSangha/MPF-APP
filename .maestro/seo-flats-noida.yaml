@@ -1,0 +1,27 @@
+# Website SEO URL /flats-in-noida → the app's listing (locked to Noida) → a project.
+# Needs the app-link setup described in deep-link-project.yaml.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: /flats-in-noida → listing → project
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/flats-in-noida'
+    autoVerify: true
+- extendedWaitUntil:
+    visible: 'Flats in Noida'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: '\d+ projects'
+    timeout: 30000
+# The city is part of the page: no removable Noida chip
+- assertNotVisible: 'Remove filter Noida'
+- assertVisible: 'Remove filter Residential'
+- tapOn:
+    id: 'project-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000

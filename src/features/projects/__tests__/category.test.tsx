@@ -11,7 +11,6 @@ import {
   fireEvent,
   renderWithProviders,
   screen,
-  waitFor,
   settleQueries,
 } from '@/test-utils/render';
 

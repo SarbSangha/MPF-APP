@@ -120,7 +120,7 @@ Read next: [CLAUDE.md](CLAUDE.md) (rules), [docs/architecture.md](docs/architect
 adb shell pm set-app-links-user-selection --user 0 --package in.mypropertyfact.app.dev true all
 
 npm start                                  # Metro, then: adb reverse tcp:8081 tcp:8081
-maestro test .maestro                      # all flows (12 Oct 2026: 4/4 passed)
+maestro test .maestro                      # all flows (12 Oct 2026, Sprint 2: 7/7 passed in 4 min)
 ```
 
 - Give the emulator **4 GB RAM** (Device Manager → Edit → RAM; cold boot). With ~2.5 GB, Maestro's

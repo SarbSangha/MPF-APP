@@ -18,5 +18,7 @@ tags:
 # Project suggestions are labelled "<name>, <locality, city · builder>"
 - tapOn: 'ACE 153, .*'
 - extendedWaitUntil:
-    visible: 'slug: ace-153'
-    timeout: 15000
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- assertVisible: 'ACE 153'

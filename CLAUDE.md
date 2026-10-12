@@ -12,8 +12,8 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 | ------ | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
 | 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                 | Done   |
 | 1      | Home, global search, projects listing with all filters and sort                                                              | Done   |
-| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Next   |
-| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    |        |
+| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Done   |
+| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    | Next   |
 | 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      |        |
 | 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
 | —      | QA hardening, performance pass, store assets, store submission                                                               |        |
@@ -93,6 +93,10 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 - The projects listing is one reusable feature (`src/features/projects/`); new listing pages
   (city, category, SEO) reuse `ProjectListingScreen` with a preset.
 - Lists use FlashList; images use `components/ui/Image`.
+- API HTML goes through `components/ui/RichText` (never a WebView). SEO URL patterns live only in
+  `src/api/domain/seo-listing.ts`; run `npm run parity` after changing it.
+- Project screen actions follow `PROJECT_ACTIONS.mode` (`src/config/contact.ts`); tests that
+  touch React Query use `settleQueries` from `src/test-utils/render.tsx`.
 - Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
 
 ## Commands

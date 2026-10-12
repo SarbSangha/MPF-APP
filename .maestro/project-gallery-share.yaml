@@ -1,0 +1,45 @@
+# Home → a featured project → open the gallery → double-tap zoom → close → Share.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Home → project → gallery → zoom → close → Share
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: 'featured-card-0'
+    timeout: 30000
+- tapOn:
+    id: 'featured-card-0'
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+
+# Gallery from the hero photo
+- tapOn:
+    id: 'hero-photo-0'
+- extendedWaitUntil:
+    visible:
+      id: 'gallery-counter'
+    timeout: 10000
+- assertVisible: '1 / \d+'
+- doubleTapOn:
+    point: '50%,50%'
+- swipe:
+    direction: LEFT
+- tapOn:
+    id: 'gallery-close'
+- assertNotVisible:
+    id: 'gallery-counter'
+
+# Share opens the system share sheet with the website link
+- tapOn:
+    id: 'hero-share'
+- extendedWaitUntil:
+    visible: '.*mypropertyfact\.in.*'
+    timeout: 10000
+- pressKey: Back
+- assertVisible:
+    id: 'key-facts'
