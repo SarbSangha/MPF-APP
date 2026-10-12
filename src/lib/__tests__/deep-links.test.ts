@@ -23,6 +23,7 @@ describe('mapIncomingLink — website URLs', () => {
     ['/1-rk-studio-in-noida', '/listing/1-rk-studio-in-noida'],
     // Sections
     ['/builder/ace', '/builder/ace'],
+    ['/builder', '/builders'],
     ['/city/noida', '/city/noida'],
     ['/city/gurgaon', '/city/gurugram'],
     ['/blog', '/blog'],

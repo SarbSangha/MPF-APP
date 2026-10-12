@@ -1,19 +1,29 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
-import { PlaceholderScreen } from '@/features/shell/PlaceholderScreen';
+import { BuilderIntro } from '@/features/builders/BuilderIntro';
+import { useBuilderPage } from '@/features/builders/useBuilderPage';
+import { ProjectListingScreen } from '@/features/projects/ProjectListingScreen';
+import { NotFoundScreen } from '@/features/shell/NotFoundScreen';
 
+/** /builder/{slug}: builder header and description, and the builder's projects with filters. */
 export default function BuilderRoute() {
+  const { slug = '' } = useLocalSearchParams<{ slug?: string }>();
+  return <BuilderRouteContent key={slug} slug={slug} />;
+}
+
+function BuilderRouteContent({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const { slug } = useLocalSearchParams<{ slug?: string }>();
+  const page = useBuilderPage(slug);
+  if (page.notFound) return <NotFoundScreen message={t('builders.notFound')} />;
   return (
-    <PlaceholderScreen
-      title={t('screens.builder.title')}
-      subtitle={[slug].filter(Boolean).join(' · ')}
-      sprint={3}
-      summary={t('screens.builder.summary')}
-      icon="construct-outline"
-      params={{ slug }}
+    <ProjectListingScreen
+      listName={`builder_${slug}`}
+      title={page.builder?.builderName.trim() ?? t('builders.titleOne')}
+      pool={page.pool}
+      intro={<BuilderIntro slug={slug} page={page} />}
+      emptyTitle={t('builders.emptyProjects')}
+      emptyMessage={t('builders.emptyProjectsMessage')}
     />
   );
 }

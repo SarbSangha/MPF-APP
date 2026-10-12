@@ -96,6 +96,14 @@ function PopularCities({ onSelect }: { onSelect: (slug: string) => void }) {
           />
         ))}
       </View>
+      <View style={[styles.wrap, { paddingTop: theme.spacing.md }]}>
+        <Chip
+          label={t('builders.browseAll')}
+          icon="business-outline"
+          onPress={() => router.push('/builders' as Href)}
+          testID="search-browse-builders"
+        />
+      </View>
     </View>
   );
 }

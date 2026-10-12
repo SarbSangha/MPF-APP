@@ -2,6 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { useMemo } from 'react';
 
 import { matchesFilters, sortProjects, statusCounts } from '@/api/domain/city-projects';
+import { canonicalCitySlug, findCity } from '@/api/domain/cities';
 import { toListingParams, type ListingFilters } from '@/api/domain/listing';
 import { getProjectListing } from '@/api/endpoints/projects';
 import { isApiError } from '@/api/errors';
@@ -33,12 +34,24 @@ export interface ListingResult {
 const isOffline = (error: unknown) =>
   isApiError(error) && (error.kind === 'network' || error.kind === 'timeout');
 
-/** Projects in the pool matching the filters (locality mode). */
+/** Whether the listing comes from the page's pool instead of the API. */
+export const usesPool = (pool: LocalPool | undefined, filters: ListingFilters): pool is LocalPool =>
+  Boolean(pool && (pool.mode === 'all' || filters.locality));
+
+/** City slug of a pool row, for the city filter in "all" mode (aliases resolved). */
+const inCity = (project: ProjectSummary, city: string) =>
+  canonicalCitySlug(project.citySlug ?? '') === city ||
+  (project.cityName ?? '').trim().toLowerCase() === (findCity(city)?.name ?? city).toLowerCase();
+
+/** Projects in the pool matching the filters, sorted on the device. */
 export function filterPool(pool: LocalPool, filters: ListingFilters): ProjectSummary[] {
   return sortProjects(
     pool.projects.filter(
       (project) =>
-        pool.localityOf(project) === filters.locality && matchesFilters(project, filters),
+        (pool.mode === 'all' || pool.localityOf(project) === filters.locality) &&
+        (!filters.locality || pool.localityOf(project) === filters.locality) &&
+        (pool.mode !== 'all' || !filters.city || inCity(project, filters.city)) &&
+        matchesFilters(project, filters),
     ),
     filters.sort,
   );
@@ -50,7 +63,7 @@ export function filterPool(pool: LocalPool, filters: ListingFilters): ProjectSum
  */
 export function useProjectListing(filters: ListingFilters): ListingResult {
   const pool = useLocalPool();
-  const local = Boolean(pool && filters.locality);
+  const local = usesPool(pool, filters);
   const params = useMemo(() => toListingParams(filters), [filters]);
   const query = useInfiniteQuery({ ...projectQueries.listing(params), enabled: !local });
 
@@ -112,7 +125,7 @@ export function useProjectListing(filters: ListingFilters): ListingResult {
  */
 export function useListingCount(filters: ListingFilters, enabled: boolean) {
   const pool = useLocalPool();
-  const local = Boolean(pool && filters.locality);
+  const local = usesPool(pool, filters);
   const params = useDebouncedValue(
     useMemo(() => toListingParams(filters), [filters]),
     300,

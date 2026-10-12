@@ -38,7 +38,7 @@ const STATIC_PAGES: Record<string, string> = {
   account: '/profile',
   blog: '/blog',
   projects: '/projects/all',
-  builder: '/',
+  builder: '/builders',
   city: '/',
 };
 

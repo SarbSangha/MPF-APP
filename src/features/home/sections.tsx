@@ -241,7 +241,10 @@ export function TopDevelopers() {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <HomeSection title={t('home.sections.developers')}>
+    <HomeSection
+      title={t('home.sections.developers')}
+      onViewAll={() => router.push('/builders' as Href)}
+    >
       <View
         style={[
           styles.grid,

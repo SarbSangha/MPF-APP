@@ -75,6 +75,11 @@ export function ListingStoreProvider({
  * see domain/city-projects.ts). Loaded by the page; may still be pending.
  */
 export interface LocalPool {
+  /**
+   * locality (city pages): the API lists projects; the pool is used only while a locality is
+   * selected. all (builder pages): the API has no builder filter, so the pool is the listing.
+   */
+  mode?: 'locality' | 'all';
   projects: readonly ProjectSummary[];
   localities: readonly LocalityOption[];
   localityOf: (project: ProjectSummary) => string;
