@@ -2,7 +2,10 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { Linking, Share } from 'react-native';
 
 import projectDetail from '@/api/__fixtures__/project-detail.json';
+import cityDetail from '@/api/__fixtures__/city-detail.json';
+import { getCityDetail } from '@/api/endpoints/catalog';
 import { getProjectDetail } from '@/api/endpoints/projects';
+import { cityDetailSchema } from '@/api/schemas/catalog';
 import { ApiError } from '@/api/errors';
 import { projectDetailSchema } from '@/api/schemas/project';
 import { ToastProvider } from '@/components/ui';
@@ -23,6 +26,13 @@ import {
 
 import { ProjectDetailScreen } from '../ProjectDetailScreen';
 
+jest.mock('@/api/endpoints/catalog', () => ({
+  ...jest.requireActual('@/api/endpoints/catalog'),
+  getNearbyBenefits: jest.fn(async () => [
+    { id: 1, benefitName: 'School', benefitIcon: 'school.png', altTag: null },
+  ]),
+  getCityDetail: jest.fn(),
+}));
 jest.mock('@/api/endpoints/projects', () => ({
   ...jest.requireActual('@/api/endpoints/projects'),
   getProjectDetail: jest.fn(),
@@ -119,7 +129,7 @@ describe('project detail content', () => {
     expect(mockPush).toHaveBeenCalledWith('/builder/ace');
     expect(
       screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel ?? ''),
-    ).toHaveLength(3);
+    ).toHaveLength(7);
   });
 
   it('a pressed tab becomes the selected tab and stays selected while the page scrolls', async () => {
@@ -139,10 +149,24 @@ describe('project detail content', () => {
   });
 
   it('hides empty tabs', async () => {
-    getDetail.mockResolvedValue({ ...detail, galleryImages: [], floorPlans: [] });
+    getDetail.mockResolvedValue({
+      ...detail,
+      galleryImages: [],
+      floorPlans: [],
+      amenities: [],
+      locationBenefits: [],
+      locationMap: null,
+      locationDesc: null,
+      faqs: [],
+      builder: null,
+    });
     renderDetail();
     await screen.findByRole('header', { name: 'ACE Hanei' });
     expect(screen.queryAllByRole('tab')).toHaveLength(0); // one section: no tab bar
+    expect(screen.queryByTestId('section-amenities')).toBeNull();
+    expect(screen.queryByTestId('section-location')).toBeNull();
+    expect(screen.queryByTestId('section-builder')).toBeNull();
+    expect(screen.queryByTestId('section-faqs')).toBeNull();
     expect(screen.queryByTestId('section-gallery')).toBeNull();
     expect(screen.queryByTestId('section-floor-plans')).toBeNull();
   });
@@ -318,5 +342,104 @@ describe('share and save', () => {
     });
     fireEvent.press(screen.getByRole('togglebutton', { name: 'Remove from saved' }));
     expect(useSavedStore.getState().projects).toEqual([]);
+  });
+});
+
+describe('project detail part 2', () => {
+  const openURL = jest.spyOn(Linking, 'openURL');
+  beforeEach(() => openURL.mockReset().mockResolvedValue(true));
+
+  it('amenities: first 8 inline, View all opens every amenity', async () => {
+    renderDetail();
+    const section = await screen.findByTestId('section-amenities');
+    expect(within(section).getByText('23 amenities')).toBeOnTheScreen();
+    const sheet = screen.getByTestId('amenities-sheet');
+    const all = within(section).getAllByTestId('amenity-tile');
+    const inSheet = within(sheet).getAllByTestId('amenity-tile');
+    expect(inSheet).toHaveLength(23);
+    expect(all.length - inSheet.length).toBe(8); // inline preview
+    fireEvent.press(screen.getByRole('button', { name: 'View all 23 amenities' }));
+  });
+
+  it('location: nearby places with distances, map image, facts and Open in Maps', async () => {
+    renderDetail();
+    const section = await screen.findByTestId('section-location');
+    expect(
+      within(section).getByLabelText('GD Goenka International School, 2 Km'),
+    ).toBeOnTheScreen();
+    expect(within(section).getByTestId('location-map')).toBeOnTheScreen();
+    expect(within(section).getAllByText('On Request').length).toBeGreaterThan(0); // city/state null
+    fireEvent.press(within(section).getByRole('button', { name: 'Open in Maps' }));
+    await waitFor(() =>
+      expect(openURL).toHaveBeenCalledWith(
+        expect.stringMatching(
+          /^https:\/\/(www\.google\.com\/maps\/search\/\?api=1&query|maps\.apple\.com\/\?q)=ACE%20Hanei/,
+        ),
+      ),
+    );
+  });
+
+  it('builder, FAQs, why-consider points and the lead-gated brochure', async () => {
+    renderDetail();
+    const builder = await screen.findByTestId('section-builder');
+    expect(
+      within(builder).getByRole('header', { name: 'About The Builder ACE' }),
+    ).toBeOnTheScreen();
+    fireEvent.press(within(builder).getByRole('button', { name: 'More projects by ACE' }));
+    expect(mockPush).toHaveBeenCalledWith('/builder/ace');
+
+    const faqs = screen.getByTestId('section-faqs');
+    fireEvent.press(
+      within(faqs).getByRole('button', { name: 'What is the location of ACE Hanei?' }),
+    );
+    expect(within(faqs).getByText(/Plot No. GH-5/)).toBeOnTheScreen();
+
+    expect(screen.getByTestId('section-why')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Download brochure' }));
+    expect(mockPush).toHaveBeenCalledWith(
+      '/enquiry?project=ace-hanei&purpose=brochure&source=brochure',
+    );
+  });
+
+  it('similar and price-range projects from the city list; none without a city', async () => {
+    const city = cityDetailSchema.parse(cityDetail);
+    const [a, b] = city.projectList;
+    (getCityDetail as jest.Mock).mockResolvedValue({
+      ...city,
+      projectList: [
+        {
+          ...a!,
+          id: 901,
+          slugURL: 'near-price',
+          cityName: 'Noida',
+          propertyTypeName: 'Residential',
+          projectPrice: '1.9',
+        },
+        {
+          ...b!,
+          id: 902,
+          slugURL: 'far-price',
+          cityName: 'Noida',
+          propertyTypeName: 'Residential',
+          projectPrice: '5',
+        },
+      ],
+    });
+    getDetail.mockResolvedValue({ ...detail, city: 'Noida', propertyTypeName: 'Residential' });
+    renderDetail();
+    const similar = await screen.findByTestId('similar-projects');
+    expect(within(similar).getAllByTestId(/similar-projects-card-/)).toHaveLength(2);
+    const priceRange = screen.getByTestId('price-range-projects');
+    expect(within(priceRange).getAllByTestId(/price-range-projects-card-/)).toHaveLength(1);
+    expect(getCityDetail).toHaveBeenCalledWith('noida', expect.anything());
+  });
+
+  it('a project without a city never loads the city list', async () => {
+    (getCityDetail as jest.Mock).mockClear();
+    renderDetail();
+    await screen.findByTestId('section-faqs');
+    expect(screen.queryByTestId('similar-projects')).toBeNull();
+    expect(getCityDetail).not.toHaveBeenCalled();
   });
 });

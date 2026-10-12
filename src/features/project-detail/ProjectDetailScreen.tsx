@@ -1,5 +1,6 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { router, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -28,29 +29,53 @@ import {
   Text,
   type IconName,
 } from '@/components/ui';
+import { whyBullets } from '@/api/domain/project-sections';
+import { catalogQueries } from '@/api/queries';
+import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { perf } from '@/lib/perf';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useTheme } from '@/theme';
 
 import { FloorPlansSection, GallerySection, KeyFacts, OverviewSection } from './sections';
+import {
+  AmenitiesSection,
+  BrochureCard,
+  BuilderSection,
+  FaqSection,
+  LocationSection,
+  ProjectCarousel,
+  WhySection,
+} from './sections-more';
+import { useRelatedProjects } from './useRelatedProjects';
 import { useProjectActions } from './useProjectActions';
 import { useProjectDetail } from './useProjectDetail';
 
-type SectionKey = 'overview' | 'floorPlans' | 'gallery';
+type SectionKey =
+  'overview' | 'amenities' | 'floorPlans' | 'gallery' | 'location' | 'builder' | 'faqs';
+
+/** One tab and its content. Built only when the section has something to show. */
+interface DetailSection {
+  key: SectionKey;
+  label: string;
+  render: () => ReactNode;
+}
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 /**
- * Project detail, part 1 (Sprint 2): photo hero, key facts, sticky tabs (Overview, Floor plans,
- * Gallery — empty ones hidden), full-screen gallery, and the sticky action bar. Part 2 (Sprint 3)
- * adds amenities, location, builder, FAQs, similar projects and the real enquiry form.
+ * Project detail: photo hero, key facts, sticky tabs in the website's order (Overview, Amenities,
+ * Floor plans, Gallery, Location, About the builder, FAQs; empty ones hidden), brochure, projects
+ * in the same price range, similar projects, full-screen gallery and the sticky action bar.
  */
 export function ProjectDetailScreen({ slug }: { slug: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { query, project, derived, notFound, offline } = useProjectDetail(slug);
   const actions = useProjectActions(project, derived?.snapshot);
+  const related = useRelatedProjects(project);
+  const nearbyCatalog = useQuery(catalogQueries.nearbyBenefits()).data ?? [];
+  const openProject = useOpenProject();
   const addRecent = useRecentViewedStore((state) => state.add);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
 
@@ -93,19 +118,108 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
   }
 
   const photoUrls = derived.photos.map((photo) => photo.url);
-  const sections: { key: SectionKey; label: string }[] = [
-    ...(project.projectWalkthroughDescription?.trim()
-      ? [{ key: 'overview' as const, label: t('project.tabs.overview') }]
-      : []),
-    ...(derived.floorPlanGroups.length
-      ? [{ key: 'floorPlans' as const, label: t('project.tabs.floorPlans') }]
-      : []),
-    ...(derived.gallery.length
-      ? [{ key: 'gallery' as const, label: t('project.tabs.gallery') }]
-      : []),
-  ];
-
   const openViewer = (index: number) => setViewerIndex(index);
+  const why = whyBullets(project.projectWalkthroughDescription);
+  const builder = project.builder;
+  const sections: DetailSection[] = [];
+  if (project.projectWalkthroughDescription?.trim()) {
+    sections.push({
+      key: 'overview',
+      label: t('project.tabs.overview'),
+      render: () => (
+        <View style={{ gap: theme.spacing.lg }}>
+          <OverviewSection html={project.projectWalkthroughDescription ?? ''} />
+          {why.length ? <WhySection bullets={why} /> : null}
+        </View>
+      ),
+    });
+  }
+  if (project.amenities.length) {
+    sections.push({
+      key: 'amenities',
+      label: t('project.tabs.amenities'),
+      render: () => (
+        <AmenitiesSection amenities={project.amenities} description={project.amenityDesc} />
+      ),
+    });
+  }
+  if (derived.floorPlanGroups.length) {
+    sections.push({
+      key: 'floorPlans',
+      label: t('project.tabs.floorPlans'),
+      render: () => (
+        <FloorPlansSection
+          projectSlug={project.slugURL}
+          onGetPrice={(plan) => actions.getPrice(plan.planType)}
+          description={project.floorPlanDesc}
+          groups={derived.floorPlanGroups}
+        />
+      ),
+    });
+  }
+  if (derived.gallery.length) {
+    sections.push({
+      key: 'gallery',
+      label: t('project.tabs.gallery'),
+      render: () => (
+        <GallerySection
+          items={derived.gallery}
+          onOpen={openViewer}
+          name={project.projectName}
+          total={derived.photos.length}
+        />
+      ),
+    });
+  }
+  if (project.locationBenefits.length || project.locationMap || project.locationDesc?.trim()) {
+    sections.push({
+      key: 'location',
+      label: t('project.tabs.location'),
+      render: () => <LocationSection project={project} nearbyCatalog={nearbyCatalog} />,
+    });
+  }
+  if (builder?.builderName) {
+    sections.push({
+      key: 'builder',
+      label: t('project.tabs.builder'),
+      render: () => <BuilderSection builder={builder} />,
+    });
+  }
+  if (project.faqs.length) {
+    sections.push({
+      key: 'faqs',
+      label: t('project.tabs.faqs'),
+      render: () => <FaqSection faqs={project.faqs} />,
+    });
+  }
+
+  const cityHref = related.citySlug ? (`/city/${related.citySlug}` as Href) : null;
+  const after = (
+    <>
+      <BrochureCard projectName={project.projectName} onPress={actions.brochure} />
+      {related.priceRange.length ? (
+        <ProjectCarousel
+          title={t('project.priceRangeTitle')}
+          projects={related.priceRange}
+          onOpen={(item) => openProject(item.slugURL)}
+          testID="price-range-projects"
+        />
+      ) : null}
+      {related.similar.length ? (
+        <ProjectCarousel
+          title={t('project.similarTitle')}
+          projects={related.similar}
+          onOpen={(item) => openProject(item.slugURL)}
+          testID="similar-projects"
+          action={
+            cityHref
+              ? { label: t('home.viewAll'), onPress: () => router.push(cityHref) }
+              : undefined
+          }
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
@@ -120,7 +234,7 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
         saved={actions.saved}
         onToggleSave={actions.toggleSave}
         onShare={() => void actions.share()}
-        onGetPrice={actions.getPrice}
+        after={after}
       />
       {actions.mode === 'website' ? (
         <StickyActionBar
@@ -164,11 +278,11 @@ function DetailBody({
   saved,
   onToggleSave,
   onShare,
-  onGetPrice,
+  after,
 }: {
   project: Project;
   derived: Derived;
-  sections: { key: SectionKey; label: string }[];
+  sections: DetailSection[];
   offline: boolean;
   refreshing: boolean;
   onRefresh: () => void;
@@ -176,7 +290,8 @@ function DetailBody({
   saved: boolean;
   onToggleSave: () => void;
   onShare: () => void;
-  onGetPrice: (planType: string) => void;
+  /** Blocks after the tabbed sections (brochure, related projects) */
+  after: ReactNode;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -320,31 +435,12 @@ function DetailBody({
               gap: theme.spacing.xxl,
             }}
           >
-            {sections.some((s) => s.key === 'overview') ? (
-              <View onLayout={measureSection('overview')}>
-                <OverviewSection html={project.projectWalkthroughDescription ?? ''} />
+            {sections.map((section) => (
+              <View key={section.key} onLayout={measureSection(section.key)}>
+                {section.render()}
               </View>
-            ) : null}
-            {derived.floorPlanGroups.length ? (
-              <View onLayout={measureSection('floorPlans')}>
-                <FloorPlansSection
-                  projectSlug={project.slugURL}
-                  onGetPrice={(plan) => onGetPrice(plan.planType)}
-                  description={project.floorPlanDesc}
-                  groups={derived.floorPlanGroups}
-                />
-              </View>
-            ) : null}
-            {derived.gallery.length ? (
-              <View onLayout={measureSection('gallery')}>
-                <GallerySection
-                  items={derived.gallery}
-                  onOpen={onOpenViewer}
-                  name={project.projectName}
-                  total={derived.photos.length}
-                />
-              </View>
-            ) : null}
+            ))}
+            {after}
           </View>
         </View>
       </ScrollView>
@@ -394,19 +490,29 @@ function DetailTabs({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const bar = useRef<ScrollView>(null);
+  const positions = useRef<Partial<Record<SectionKey, number>>>({});
+
+  // Seven tabs don't fit a phone: the bar scrolls and keeps the active tab in view
+  useEffect(() => {
+    const x = active ? positions.current[active] : undefined;
+    if (x !== undefined)
+      bar.current?.scrollTo({ x: Math.max(0, x - theme.spacing.xxl), animated: true });
+  }, [active, theme.spacing.xxl]);
+
   return (
-    <View
+    <ScrollView
+      ref={bar}
+      horizontal
+      showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
       accessibilityLabel={t('project.tabs.label')}
-      style={[
-        styles.tabs,
-        {
-          backgroundColor: theme.colors.background,
-          borderBottomColor: theme.colors.border,
-          borderBottomWidth: theme.layout.hairline,
-          paddingHorizontal: theme.layout.screenPadding,
-        },
-      ]}
+      style={{
+        backgroundColor: theme.colors.background,
+        borderBottomColor: theme.colors.border,
+        borderBottomWidth: theme.layout.hairline,
+      }}
+      contentContainerStyle={{ paddingHorizontal: theme.layout.screenPadding }}
     >
       {sections.map((section) => {
         const selected = section.key === active;
@@ -416,6 +522,9 @@ function DetailTabs({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onSelect(section.key)}
+            onLayout={(event) => {
+              positions.current[section.key] = event.nativeEvent.layout.x;
+            }}
             testID={`tab-${section.key}`}
             style={[
               styles.tab,
@@ -433,7 +542,7 @@ function DetailTabs({
           </Pressable>
         );
       })}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -505,7 +614,6 @@ const styles = StyleSheet.create({
   capped: { width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0 },
-  tabs: { flexDirection: 'row' },
   tab: { alignItems: 'center', justifyContent: 'center' },
   heroButton: { alignItems: 'center', justifyContent: 'center' },
   goBack: { position: 'absolute' },
