@@ -13,11 +13,8 @@ export interface OfflineBannerProps {
 }
 
 /**
- * Shown above cached content when the latest refresh failed for lack of network.
- *
- * TODO(sprint-3): detect connectivity with expo-network (~57.0.2), batched with the maps native
- * change so it shares one EAS build. Until then "offline" means "the last request couldn't reach
- * the server" (ApiError kind network/timeout).
+ * Shown above saved content while the device is offline (real connectivity from expo-network,
+ * src/lib/network.ts). The content may be out of date; Retry refetches.
  */
 export function OfflineBanner({ message, onRetry, retryLabel = 'Retry' }: OfflineBannerProps) {
   const theme = useTheme();

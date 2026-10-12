@@ -20,6 +20,7 @@ import {
   renderWithProviders,
   screen,
   waitFor,
+  setDeviceOffline,
   settleQueries,
   within,
 } from '@/test-utils/render';
@@ -105,13 +106,15 @@ describe('project detail states', () => {
     expect(await screen.findByRole('header', { name: 'ACE Hanei' })).toBeOnTheScreen();
   });
 
-  it('offline with cached data: shows the project and a banner', async () => {
+  it('offline with saved data: the project stays on screen with a banner (real connectivity)', async () => {
     renderDetail();
     await screen.findByRole('header', { name: 'ACE Hanei' });
-    getDetail.mockRejectedValue(new ApiError({ kind: 'network', path: 'p', message: 'off' }));
-    await act(() => client.refetchQueries());
+    expect(screen.queryByText('You’re offline — showing saved details')).toBeNull();
+    setDeviceOffline(true);
     expect(await screen.findByText('You’re offline — showing saved details')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'ACE Hanei' })).toBeOnTheScreen();
+    setDeviceOffline(false);
+    expect(screen.queryByText('You’re offline — showing saved details')).toBeNull();
   });
 });
 

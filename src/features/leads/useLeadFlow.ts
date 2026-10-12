@@ -12,6 +12,7 @@ import {
 import {
   buildLeadPayload,
   isLeadError,
+  LeadError,
   leadService,
   type LeadErrorKind,
   type LeadInput,
@@ -24,6 +25,7 @@ import { LEADS } from '@/config/leads';
 import { analytics, type LeadEventParams } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
+import { isOffline } from '@/lib/network';
 import { pendingKey, useLeadStore } from '@/stores/lead-store';
 
 import { initialOtpState, otpReducer, shouldAutoVerify } from './otp-machine';
@@ -183,6 +185,13 @@ export function useLeadFlow(options: LeadFlowOptions) {
         platform: Platform.OS,
         appVersion: Constants.expoConfig?.version ?? 'unknown',
       });
+      // Don't spend the verification on a request that can't leave the phone
+      if (await isOffline()) {
+        throw new LeadError(
+          'network',
+          'No internet connection. Your details are saved; try again.',
+        );
+      }
       await service.submit(payload, token.current);
       analytics.track({ name: 'generate_lead', params: eventParams });
       clearPending(key);

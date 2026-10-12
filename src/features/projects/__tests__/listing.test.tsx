@@ -12,6 +12,7 @@ import {
   screen,
   waitFor,
   createTestQueryClient,
+  setDeviceOffline,
   settleQueries,
 } from '@/test-utils/render';
 
@@ -106,6 +107,20 @@ describe('ProjectListingScreen states', () => {
     getListing.mockResolvedValue(withTotal(1614));
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('1614 projects')).toBeOnTheScreen();
+    await settle();
+  });
+});
+
+describe('offline (real connectivity)', () => {
+  it('shows saved results with the offline banner while the device is offline', async () => {
+    getListing.mockResolvedValue(withTotal(159));
+    renderListing({ city: 'noida' });
+    await screen.findByText('159 projects');
+    expect(screen.queryByText('You’re offline — showing saved results')).toBeNull();
+    setDeviceOffline(true);
+    expect(await screen.findByText('You’re offline — showing saved results')).toBeOnTheScreen();
+    expect(screen.getByText('159 projects')).toBeOnTheScreen();
+    setDeviceOffline(false);
     await settle();
   });
 });

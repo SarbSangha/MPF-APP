@@ -5,11 +5,11 @@ import { matchesFilters, sortProjects, statusCounts } from '@/api/domain/city-pr
 import { canonicalCitySlug, findCity } from '@/api/domain/cities';
 import { toListingParams, type ListingFilters } from '@/api/domain/listing';
 import { getProjectListing } from '@/api/endpoints/projects';
-import { isApiError } from '@/api/errors';
 import { projectQueries, STALE } from '@/api/queries';
 import { queryKeys } from '@/api/query-keys';
 import type { ProjectSummary } from '@/api/schemas/project';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useIsOffline } from '@/lib/network';
 
 import { useLocalPool, type LocalPool } from './listing-store';
 
@@ -27,12 +27,9 @@ export interface ListingResult {
   hasNextPage: boolean;
   fetchNextPage: () => unknown;
   refetch: () => unknown;
-  /** Cached results are on screen but the latest refresh failed for lack of network */
+  /** Results are on screen and the device is offline (they may be out of date) */
   isOfflineWithCache: boolean;
 }
-
-const isOffline = (error: unknown) =>
-  isApiError(error) && (error.kind === 'network' || error.kind === 'timeout');
 
 /** Whether the listing comes from the page's pool instead of the API. */
 export const usesPool = (pool: LocalPool | undefined, filters: ListingFilters): pool is LocalPool =>
@@ -63,6 +60,8 @@ export function filterPool(pool: LocalPool, filters: ListingFilters): ProjectSum
  */
 export function useProjectListing(filters: ListingFilters): ListingResult {
   const pool = useLocalPool();
+  // Real connectivity (expo-network); the banner shows saved results while offline
+  const deviceOffline = useIsOffline();
   const local = usesPool(pool, filters);
   const params = useMemo(() => toListingParams(filters), [filters]);
   const query = useInfiniteQuery({ ...projectQueries.listing(params), enabled: !local });
@@ -96,7 +95,7 @@ export function useProjectListing(filters: ListingFilters): ListingResult {
       hasNextPage: false,
       fetchNextPage: () => undefined,
       refetch: pool.refetch,
-      isOfflineWithCache: pool.projects.length > 0 && isOffline(pool.error),
+      isOfflineWithCache: pool.projects.length > 0 && deviceOffline,
     };
   }
 
@@ -114,7 +113,7 @@ export function useProjectListing(filters: ListingFilters): ListingResult {
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
     refetch: query.refetch,
-    isOfflineWithCache: remote.length > 0 && isOffline(query.error),
+    isOfflineWithCache: remote.length > 0 && deviceOffline,
   };
 }
 

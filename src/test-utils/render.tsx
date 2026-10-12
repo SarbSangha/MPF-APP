@@ -49,3 +49,13 @@ export async function settleQueries(client: QueryClient) {
     if (client.isFetching() === 0) return;
   }
 }
+
+/** Simulates the device going offline / online (expo-network mock in jest.setup.ts). */
+export function setDeviceOffline(offline: boolean) {
+  const network = jest.requireMock<{
+    __setNetworkState: (state: { isConnected: boolean; isInternetReachable: boolean }) => void;
+  }>('expo-network');
+  act(() => {
+    network.__setNetworkState({ isConnected: !offline, isInternetReachable: !offline });
+  });
+}

@@ -1,7 +1,9 @@
-import { focusManager, defaultShouldDehydrateQuery } from '@tanstack/react-query';
+import { focusManager, defaultShouldDehydrateQuery, onlineManager } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
+
+import { subscribeToConnectivity } from '@/lib/network';
 
 import {
   createQueryClient,
@@ -21,6 +23,9 @@ function useAppStateFocus() {
     return () => subscription.remove();
   }, []);
 }
+
+/** TanStack Query pauses requests while offline and refetches on reconnect (expo-network). */
+onlineManager.setEventListener((setOnline) => subscribeToConnectivity(setOnline));
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);

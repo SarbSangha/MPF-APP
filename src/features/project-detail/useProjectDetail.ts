@@ -6,11 +6,13 @@ import { statusFromId } from '@/api/domain/status';
 import { isApiError } from '@/api/errors';
 import { imageUrl } from '@/api/images';
 import { projectQueries } from '@/api/queries';
+import { useIsOffline } from '@/lib/network';
 import type { ProjectSnapshot } from '@/stores/project-snapshot';
 
 /** Project detail data plus what the screen derives from it (photos, status, floor plans). */
 export function useProjectDetail(slug: string) {
   const query = useQuery(projectQueries.detail(slug));
+  const deviceOffline = useIsOffline();
   const project = query.data;
 
   const derived = useMemo(() => {
@@ -41,10 +43,7 @@ export function useProjectDetail(slug: string) {
   }, [project]);
 
   const notFound = isApiError(query.error) && query.error.kind === 'not-found';
-  const offline =
-    Boolean(project) &&
-    isApiError(query.error) &&
-    (query.error.kind === 'network' || query.error.kind === 'timeout');
+  const offline = Boolean(project) && deviceOffline;
 
   return { query, project, derived, notFound, offline };
 }

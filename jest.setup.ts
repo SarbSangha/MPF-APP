@@ -186,3 +186,33 @@ jest.mock('react-native/Libraries/Lists/FlatList', () => {
   const { installWriteGuard } = require('./src/api/write-guard');
   installWriteGuard();
 }
+
+// expo-network is a native module. Tests are online unless they call __setNetworkState.
+jest.mock('expo-network', () => {
+  const React = require('react');
+  let state = { isConnected: true, isInternetReachable: true, type: 'WIFI' };
+
+  const listeners = new Set<Function>();
+  return {
+    useNetworkState: () => {
+      const [current, setCurrent] = React.useState(state);
+      React.useEffect(() => {
+        listeners.add(setCurrent);
+        return () => {
+          listeners.delete(setCurrent);
+        };
+      }, []);
+      return current;
+    },
+    getNetworkStateAsync: async () => state,
+
+    addNetworkStateListener: (listener: Function) => {
+      listeners.add(listener);
+      return { remove: () => listeners.delete(listener) };
+    },
+    __setNetworkState: (patch: object) => {
+      state = { ...state, ...patch };
+      listeners.forEach((listener) => listener(state));
+    },
+  };
+});
