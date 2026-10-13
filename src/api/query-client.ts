@@ -62,5 +62,7 @@ export const PERSIST_BUSTER = `${Constants.expoConfig?.version ?? 'unknown'}:${C
  * Everything else that succeeded is persisted for offline use.
  */
 export function shouldPersistQuery(queryKey: readonly unknown[]): boolean {
+  // Account data (the user's own listings) is never written to the disk cache
+  if (queryKey[0] === 'my-listings') return false;
   return !(queryKey[0] === 'cities' && queryKey[1] === 'detail');
 }

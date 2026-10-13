@@ -11,6 +11,7 @@ import {
 import { AUTH } from '@/config/auth';
 import { secureSessionStorage } from '@/lib/auth-token';
 
+import { mergeSavedAtLogin, startSavedSync } from './saved-sync';
 import { clearUserData } from './user-data';
 
 interface AuthState {
@@ -27,15 +28,18 @@ export const useAuthStore = create<AuthState>()(() => ({ status: 'loading', user
 let manager: AuthSessionManager | null = null;
 
 function createManager(service: AuthService, storage: SessionStorage) {
-  const created = new AuthSessionManager({
+  const created: AuthSessionManager = new AuthSessionManager({
     service,
     storage,
+    // Guest saves join the account's; the account's list becomes the phone's
+    onSignedIn: () => mergeSavedAtLogin(created),
     onSignedOut: (reason) => {
       // Deleting the account always clears the phone; logout follows the setting
       if (reason === 'deleted' || AUTH.clearUserDataOnLogout) clearUserData();
     },
   });
   created.subscribe((state) => useAuthStore.setState({ status: state.status, user: state.user }));
+  startSavedSync(created);
   return created;
 }
 

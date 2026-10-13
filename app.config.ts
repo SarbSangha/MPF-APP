@@ -107,6 +107,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-secure-store',
+    // Post Property photos. The gallery uses the system photo picker (no permission); the camera
+    // asks when "Take photo" is tapped. No video or audio is recorded.
+    [
+      'expo-image-picker',
+      {
+        photosPermission:
+          'My Property Fact uses the photos you choose to show your property in your listing.',
+        cameraPermission:
+          'My Property Fact uses the camera to take photos of the property you are listing.',
+        microphonePermission: false,
+      },
+    ],
     'expo-localization',
     ...sentryPlugin,
   ],

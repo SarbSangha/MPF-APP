@@ -19,11 +19,12 @@ tags:
 
 - tapOn:
     id: 'tab-post-property'
-- assertVisible: '.*List your property for free.*'
+- assertVisible: 'List your property for free|My listings'
 
 - tapOn:
     id: 'tab-profile'
-- assertVisible: '.*Login with OTP.*'
+- assertVisible:
+    id: 'profile-settings'
 
 - tapOn:
     id: 'tab-index'

@@ -1,10 +1,17 @@
+import { useAuthStore } from '@/stores/auth-store';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { getProjectDetail } from '@/api/endpoints/projects';
 import { ToastProvider } from '@/components/ui';
 import { analytics } from '@/lib/analytics';
 import { useSavedStore } from '@/stores/saved-store';
-import { createTestQueryClient, fireEvent, renderWithProviders, screen } from '@/test-utils/render';
+import {
+  act,
+  createTestQueryClient,
+  fireEvent,
+  renderWithProviders,
+  screen,
+} from '@/test-utils/render';
 
 import { SavedScreen } from '../SavedScreen';
 
@@ -56,7 +63,16 @@ describe('Saved tab', () => {
     });
     renderSaved();
     expect(screen.getByText('2 saved projects')).toBeOnTheScreen();
-    expect(screen.getByText(/sync with your account/)).toBeOnTheScreen();
+    // Signed out: on this phone only. Signed in: synced.
+    expect(screen.getByText(/Sign in to keep them on your account/)).toBeOnTheScreen();
+    act(() =>
+      useAuthStore.setState({
+        status: 'signedIn',
+        user: { id: 'u', phone: '9811022233', name: '', email: '' },
+      }),
+    );
+    expect(screen.getByText('Synced to your account')).toBeOnTheScreen();
+    act(() => useAuthStore.setState({ status: 'signedOut', user: null }));
     expect(screen.getAllByLabelText(/1\.88 crore rupees/).length).toBe(2);
     fireEvent.press(screen.getByRole('link', { name: 'ACE Hanei, Sector 150, Noida' }));
     expect(mockPush).toHaveBeenCalledWith('/project/ace-hanei');

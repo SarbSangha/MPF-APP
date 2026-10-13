@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState, Header, ProjectMiniCard, Text, useToast } from '@/components/ui';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
+import { useIsSignedIn } from '@/stores/auth-store';
 import { useSavedStore, type SavedProject } from '@/stores/saved-store';
 import { useTheme } from '@/theme';
 
@@ -18,6 +19,7 @@ export function SavedScreen() {
   const { t } = useTranslation();
   const toast = useToast();
   const projects = useSavedStore((state) => state.projects);
+  const signedIn = useIsSignedIn();
   const remove = useSavedStore((state) => state.remove);
   const toggle = useSavedStore((state) => state.toggle);
   const openProject = useOpenProject();
@@ -47,7 +49,7 @@ export function SavedScreen() {
                 {t('saved.count', { count: projects.length })}
               </Text>
               <Text variant="caption" color="textMuted">
-                {t('saved.syncNote')}
+                {signedIn ? t('saved.synced') : t('saved.syncNote')}
               </Text>
             </View>
           ) : null

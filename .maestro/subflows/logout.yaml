@@ -9,9 +9,9 @@ appId: ${APP_ID || "in.mypropertyfact.app.dev"}
 - tapOn:
     id: 'profile-logout'
 - assertVisible: 'Log out\?'
-# The confirm button of the system dialog
+# The app's own confirmation sheet
 - tapOn:
-    id: 'android:id/button1'
+    id: 'logout-confirm'
 - extendedWaitUntil:
     visible:
       id: 'profile-guest'

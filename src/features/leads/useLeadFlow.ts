@@ -27,6 +27,7 @@ import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
 import { isOffline } from '@/lib/network';
 import { useAuthStore } from '@/stores/auth-store';
+import { useEnquiryStore } from '@/stores/enquiry-store';
 import { pendingKey, useLeadStore } from '@/stores/lead-store';
 
 import { initialOtpState, otpReducer, shouldAutoVerify } from '@/lib/otp-machine';
@@ -205,6 +206,15 @@ export function useLeadFlow(options: LeadFlowOptions) {
       await service.submit(payload, token.current);
       analytics.track({ name: 'generate_lead', params: eventParams });
       clearPending(key);
+      // "My enquiries": what was asked and when, never the contact details
+      useEnquiryStore.getState().add({
+        kind,
+        projectSlug: project?.slug ?? null,
+        projectName: project?.name ?? null,
+        purpose: leadInput.purpose ?? null,
+        plan: plan ?? null,
+        sentAt: Date.now(),
+      });
       if (kind === 'enquiry') {
         rememberProfile({ name: fields.name, phone: fields.phone, email: fields.email });
       }

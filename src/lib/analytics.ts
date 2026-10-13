@@ -54,7 +54,8 @@ export type AnalyticsEvent =
   | { name: 'share'; params: { contentType: 'project' | 'blog' | 'builder'; id: string } }
   | { name: 'brochure_request'; params: { projectSlug: string } }
   | { name: 'login'; params: { method: 'otp' } }
-  | { name: 'sign_up'; params: { method: 'otp' } };
+  | { name: 'sign_up'; params: { method: 'otp' } }
+  | { name: 'listing_submit'; params: { listingType: string; subType: string; city: string } };
 
 export interface AnalyticsProvider {
   track(event: AnalyticsEvent): void;

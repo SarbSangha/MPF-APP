@@ -1,7 +1,11 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { EMPTY_LISTING } from '@/api/domain/post-property';
+
 import { useCityStore } from '../city-store';
+import { useEnquiryStore } from '../enquiry-store';
+import { useListingDraftStore } from '../listing-draft-store';
 import { useLeadStore } from '../lead-store';
 import { useRecentSearchStore } from '../recent-search-store';
 import { useRecentViewedStore } from '../recent-viewed-store';
@@ -20,6 +24,15 @@ describe('clearUserData', () => {
       pending: { general: { input: {} as never, savedAt: 1 } },
     });
     useCityStore.setState({ citySlug: 'noida' });
+    useEnquiryStore.getState().add({
+      kind: 'enquiry',
+      projectSlug: 'ace-hanei',
+      projectName: 'ACE Hanei',
+      purpose: null,
+      plan: null,
+      sentAt: 1,
+    });
+    useListingDraftStore.getState().save({ ...EMPTY_LISTING, projectName: 'Draft' }, 2);
 
     clearUserData();
 
@@ -28,15 +41,19 @@ describe('clearUserData', () => {
     expect(useRecentSearchStore.getState().terms).toEqual([]);
     expect(useLeadStore.getState().profile).toBeNull();
     expect(useLeadStore.getState().pending).toEqual({});
+    expect(useEnquiryStore.getState().sent).toEqual([]);
+    expect(useListingDraftStore.getState().draft).toBeNull();
     expect(useCityStore.getState().citySlug).toBe('noida');
   });
 
   it('every store is either cleared here or listed as not user data', () => {
     // A new store must be added to clearUserData (or to this list, with a reason in user-data.ts)
     const notUserData = ['city-store.ts', 'auth-store.ts'];
-    const helpers = ['mmkv-storage.ts', 'project-snapshot.ts', 'user-data.ts'];
+    const helpers = ['mmkv-storage.ts', 'project-snapshot.ts', 'saved-sync.ts', 'user-data.ts'];
     const cleared = [
+      'enquiry-store.ts',
       'lead-store.ts',
+      'listing-draft-store.ts',
       'recent-search-store.ts',
       'recent-viewed-store.ts',
       'saved-store.ts',

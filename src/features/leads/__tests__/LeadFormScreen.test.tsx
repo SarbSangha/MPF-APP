@@ -7,6 +7,7 @@ import { MockLeadService, setLeadService } from '@/api/leads';
 import { projectDetailSchema } from '@/api/schemas/project';
 import { LEADS } from '@/config/leads';
 import { analytics } from '@/lib/analytics';
+import { useEnquiryStore } from '@/stores/enquiry-store';
 import { useLeadStore } from '@/stores/lead-store';
 import {
   act,
@@ -70,6 +71,7 @@ async function enterCode(code: string) {
 }
 
 beforeEach(() => {
+  useEnquiryStore.setState({ sent: [] });
   (getProjectDetail as jest.Mock).mockReset().mockResolvedValue(detail);
   service = new MockLeadService({ appEnv: 'development', sleep: async () => {}, latencyMs: 0 });
   setLeadService(service);
@@ -149,6 +151,11 @@ describe('lead form', () => {
     expect(await screen.findByText('Thank you, Ravi!')).toBeOnTheScreen();
     expect(service.submitted).toHaveLength(1);
     expect(service.submitted[0]).toMatchObject({ name: 'Ravi Kumar', phone: '9811022233' });
+    // My enquiries: what and when, never who
+    const sent = useEnquiryStore.getState().sent;
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ kind: 'enquiry', projectSlug: 'ace-hanei' });
+    expect(JSON.stringify(sent)).not.toMatch(/Ravi|9811022233|gmail/);
     expect(useLeadStore.getState().profile).toEqual({
       name: 'Ravi Kumar',
       phone: '9811022233',

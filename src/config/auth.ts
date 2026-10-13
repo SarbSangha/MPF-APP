@@ -14,6 +14,13 @@ export const AUTH = {
   service: 'mock' as AuthServiceKind,
   /** Base URL of the backend's app auth endpoints; empty = not configured */
   apiBaseUrl: '',
+  /**
+   * Saved projects on the account (src/api/saved): "local" keeps them on the phone only, "mock"
+   * syncs with the mock account, "api" with the backend (#5).
+   */
+  savedSync: 'mock' as 'local' | 'mock' | 'api',
+  /** Post Property submissions (src/api/listings): the mock until the backend has an app endpoint */
+  listings: 'mock' as 'mock' | 'api',
   /** Refresh the access token this long before it expires */
   refreshSkewSeconds: 30,
   /** Mock only: lifetimes of the tokens it issues */

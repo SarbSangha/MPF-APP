@@ -9,6 +9,11 @@ tags:
 
 - tapOn:
     id: 'tab-profile'
+# Profile shows Settings in both states; wait for it before checking which state this is
+- extendedWaitUntil:
+    visible:
+      id: 'profile-settings'
+    timeout: 20000
 # A previous run that failed half-way may have left the account signed in
 - runFlow:
     when:

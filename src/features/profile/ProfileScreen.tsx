@@ -1,12 +1,13 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatIndianPhone } from '@/api/domain/lead-validation';
 import {
   Button,
   Card,
+  ConfirmSheet,
   Header,
   Icon,
   Screen,
@@ -14,10 +15,13 @@ import {
   SkeletonGroup,
   Text,
   useToast,
+  type ConfirmSheetHandle,
   type IconName,
 } from '@/components/ui';
 import { env } from '@/lib/env';
 import { authSession, useAuthStore } from '@/stores/auth-store';
+import { useEnquiryStore } from '@/stores/enquiry-store';
+import { useLeadStore } from '@/stores/lead-store';
 import { useSavedStore } from '@/stores/saved-store';
 import { useTheme } from '@/theme';
 
@@ -98,22 +102,33 @@ export function ProfileScreen() {
   const savedCount = useSavedStore((state) => state.projects.length);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const enquiryCount = useEnquiryStore((state) => state.sent.length);
+  const waitingCount = useLeadStore((state) => Object.keys(state.pending).length);
+  const logoutSheet = useRef<ConfirmSheetHandle>(null);
+
   const logout = () => {
-    Alert.alert(t('profile.logoutTitle'), t('profile.logoutMessage'), [
-      { text: t('profile.cancel'), style: 'cancel' },
-      {
-        text: t('profile.logout'),
-        style: 'destructive',
-        onPress: () => {
-          setLoggingOut(true);
-          void authSession()
-            .signOut()
-            .then(() => toast({ message: t('profile.loggedOut'), kind: 'success' }))
-            .finally(() => setLoggingOut(false));
-        },
-      },
-    ]);
+    setLoggingOut(true);
+    void authSession()
+      .signOut()
+      .then(() => toast({ message: t('profile.loggedOut'), kind: 'success' }))
+      .finally(() => setLoggingOut(false));
   };
+
+  const enquiriesRow = (
+    <Row
+      icon="chatbubble-ellipses-outline"
+      label={t('profile.enquiries')}
+      value={
+        waitingCount
+          ? t('profile.enquiriesWaiting', { count: waitingCount })
+          : enquiryCount
+            ? String(enquiryCount)
+            : undefined
+      }
+      onPress={() => router.push('/my-enquiries' as Href)}
+      testID="profile-enquiries"
+    />
+  );
 
   const header = <Header title={t('profile.title')} />;
 
@@ -171,6 +186,8 @@ export function ProfileScreen() {
             />
           </Card>
           <Card padded={false}>
+            {enquiriesRow}
+            <Divider />
             <Row
               icon="settings-outline"
               label={t('profile.settings')}
@@ -233,12 +250,7 @@ export function ProfileScreen() {
             testID="profile-saved"
           />
           <Divider />
-          <Row
-            icon="chatbubble-ellipses-outline"
-            label={t('profile.enquiries')}
-            value={t('profile.enquiriesSoon')}
-            testID="profile-enquiries"
-          />
+          {enquiriesRow}
           <Divider />
           <Row
             icon="home-outline"
@@ -270,7 +282,7 @@ export function ProfileScreen() {
           label={t('profile.logout')}
           icon="log-out-outline"
           loading={loggingOut}
-          onPress={logout}
+          onPress={() => logoutSheet.current?.open()}
           fullWidth
           testID="profile-logout"
         />
@@ -280,6 +292,16 @@ export function ProfileScreen() {
           </Text>
         ) : null}
       </View>
+      <ConfirmSheet
+        ref={logoutSheet}
+        title={t('profile.logoutTitle')}
+        message={t('profile.logoutMessage')}
+        confirmLabel={t('profile.logout')}
+        cancelLabel={t('profile.cancel')}
+        destructive
+        onConfirm={logout}
+        testIDPrefix="logout"
+      />
     </Screen>
   );
 }

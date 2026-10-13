@@ -1,7 +1,10 @@
 import { MockAuthService, type AuthSession, type SessionStorage } from '@/api/auth';
+import { MockListingService, setListingService } from '@/api/listings';
 import { MockBackend, type KeyValueStorage } from '@/api/mock-backend';
+import { MockSavedService } from '@/api/saved';
 import { LEADS } from '@/config/leads';
 import { setAuthSession } from '@/stores/auth-store';
+import { setSavedService } from '@/stores/saved-sync';
 
 export const TEST_PHONE = '9811022233';
 export const TEST_CODE = LEADS.mockOtpCode;
@@ -37,12 +40,25 @@ export function setupTestAuth() {
       return Promise.resolve();
     },
   };
+  // The other mock services share this test's accounts
+  const saved = new MockSavedService({ appEnv: 'development', backend, auth: service });
+  setSavedService(saved);
+  const listings = new MockListingService({
+    appEnv: 'development',
+    backend,
+    auth: service,
+    now: () => clock.now,
+    sleep: () => Promise.resolve(),
+  });
+  setListingService(listings);
   const manager = setAuthSession({ service, storage })!;
 
   return {
     clock,
     backend,
     service,
+    saved,
+    listings,
     stored,
     manager,
     /** Signed out, as after start-up with nothing stored */

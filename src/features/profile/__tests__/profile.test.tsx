@@ -1,7 +1,6 @@
-import { Alert } from 'react-native';
-
 import { ToastProvider } from '@/components/ui';
 import { setAuthSession, useAuthStore } from '@/stores/auth-store';
+import { useEnquiryStore } from '@/stores/enquiry-store';
 import { useLeadStore } from '@/stores/lead-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useSavedStore } from '@/stores/saved-store';
@@ -30,7 +29,11 @@ beforeEach(() => {
   mockPush.mockReset();
   mockBack.mockReset();
   auth = setupTestAuth();
-  act(() => useSavedStore.setState({ projects: [] }));
+  act(() => {
+    useSavedStore.setState({ projects: [] });
+    useEnquiryStore.setState({ sent: [] });
+    useLeadStore.setState({ profile: null, pending: {} });
+  });
 });
 afterEach(() => {
   setAuthSession(null);
@@ -66,7 +69,10 @@ describe('profile', () => {
     expect(screen.getByText('AR')).toBeOnTheScreen();
     expect(screen.getByText('asha.rao@gmail.com')).toBeOnTheScreen();
     expect(screen.getByLabelText('Saved projects, 2 projects')).toBeOnTheScreen();
-    expect(screen.getByLabelText('My enquiries, Coming soon')).toBeOnTheScreen();
+    // No placeholder rows: My enquiries is a real screen
+    expect(screen.queryByText('Coming soon')).toBeNull();
+    fireEvent.press(screen.getByTestId('profile-enquiries'));
+    expect(mockPush).toHaveBeenCalledWith('/my-enquiries');
 
     fireEvent.press(screen.getByTestId('profile-edit'));
     expect(mockPush).toHaveBeenCalledWith('/edit-profile');
@@ -77,6 +83,29 @@ describe('profile', () => {
     // Delete account is one tap from Profile (two taps from anywhere with the tab bar)
     fireEvent.press(screen.getByTestId('profile-delete'));
     expect(mockPush).toHaveBeenCalledWith('/delete-account');
+  });
+
+  it('My enquiries shows how many are sent or waiting, signed in or not', async () => {
+    await act(async () => void (await auth.restore()));
+    act(() => {
+      useEnquiryStore.getState().add({
+        kind: 'enquiry',
+        projectSlug: 'ace-hanei',
+        projectName: 'ACE Hanei',
+        purpose: 'site-visit',
+        plan: null,
+        sentAt: 1,
+      });
+    });
+    render(<ProfileScreen />);
+    expect(screen.getByLabelText('My enquiries, 1')).toBeOnTheScreen();
+    act(() => {
+      useLeadStore.setState({
+        profile: null,
+        pending: { general: { input: { kind: 'enquiry' } as never, savedAt: 2 } },
+      });
+    });
+    expect(screen.getByLabelText('My enquiries, 1 waiting to send')).toBeOnTheScreen();
   });
 
   it('a new account without a name asks for one', async () => {
@@ -95,16 +124,16 @@ describe('profile', () => {
         pending: {},
       });
     });
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     render(<ProfileScreen />);
+    // The app's own confirmation sheet (themed), not the system alert
     fireEvent.press(screen.getByTestId('profile-logout'));
-    expect(alert).toHaveBeenCalledWith('Log out?', expect.any(String), expect.any(Array));
-    // Nothing happens until the user confirms
+    expect(screen.getByText('Log out?')).toBeOnTheScreen();
+    // Nothing happens until the user confirms; Cancel keeps the session
+    fireEvent.press(screen.getByTestId('logout-cancel'));
     expect(useAuthStore.getState().status).toBe('signedIn');
+    expect(useSavedStore.getState().projects).toHaveLength(1);
 
-    const buttons = alert.mock.calls[0]![2]!;
-    expect(buttons.map((button) => button.text)).toEqual(['Cancel', 'Log out']);
-    act(() => buttons[1]!.onPress!());
+    fireEvent.press(screen.getByTestId('logout-confirm'));
     await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'));
     expect(auth.stored.session).toBeNull();
     expect(useSavedStore.getState().projects).toEqual([]);

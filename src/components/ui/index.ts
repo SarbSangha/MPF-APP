@@ -5,6 +5,7 @@ export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Chip, type ChipProps } from './Chip';
+export { ConfirmSheet, type ConfirmSheetHandle, type ConfirmSheetProps } from './ConfirmSheet';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { GalleryViewer, type GalleryViewerProps } from './GalleryViewer';
