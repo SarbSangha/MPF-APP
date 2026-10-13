@@ -1,0 +1,62 @@
+import { create } from 'zustand';
+
+import {
+  AuthSessionManager,
+  createAuthService,
+  type AuthService,
+  type AuthUser,
+  type SessionState,
+  type SessionStorage,
+} from '@/api/auth';
+import { AUTH } from '@/config/auth';
+import { secureSessionStorage } from '@/lib/auth-token';
+
+import { clearUserData } from './user-data';
+
+interface AuthState {
+  status: SessionState['status'];
+  user: AuthUser | null;
+}
+
+/**
+ * Who is signed in, for the UI. Not persisted here: the session lives in secure storage and is
+ * read at start-up (restoreSession). Everything that changes it goes through the session manager.
+ */
+export const useAuthStore = create<AuthState>()(() => ({ status: 'loading', user: null }));
+
+let manager: AuthSessionManager | null = null;
+
+function createManager(service: AuthService, storage: SessionStorage) {
+  const created = new AuthSessionManager({
+    service,
+    storage,
+    onSignedOut: (reason) => {
+      // Deleting the account always clears the phone; logout follows the setting
+      if (reason === 'deleted' || AUTH.clearUserDataOnLogout) clearUserData();
+    },
+  });
+  created.subscribe((state) => useAuthStore.setState({ status: state.status, user: state.user }));
+  return created;
+}
+
+/** The app's session manager (one instance: it owns the tokens and the refresh in flight). */
+export function authSession(): AuthSessionManager {
+  manager ??= createManager(createAuthService(), secureSessionStorage);
+  return manager;
+}
+
+/** Read the stored session at start-up. Safe to call more than once. */
+export function restoreSession() {
+  return authSession().restore();
+}
+
+/** Tests: a manager on a specific service and storage (null restores the default). */
+export function setAuthSession(
+  options: { service: AuthService; storage: SessionStorage } | null,
+): AuthSessionManager | null {
+  manager = options ? createManager(options.service, options.storage) : null;
+  useAuthStore.setState({ status: 'loading', user: null });
+  return manager;
+}
+
+export const useIsSignedIn = () => useAuthStore((state) => state.status === 'signedIn');

@@ -1,5 +1,8 @@
-import type { LeadErrorKind } from '@/api/leads';
+import type { AuthErrorKind } from '@/api/auth/types';
 import { LEADS } from '@/config/leads';
+
+/** Every way sending or checking a code can fail (lead forms, login, delete account). */
+export type OtpErrorKind = AuthErrorKind;
 
 /**
  * OTP step as a pure state machine (website hooks/useLeadOtp.js + lib/leadFormOtpGate.js):
@@ -12,7 +15,7 @@ export interface OtpState {
   status: OtpStatus;
   code: string;
   /** Last failure, cleared when the user types or a new code is sent */
-  error: { kind: LeadErrorKind; message: string } | null;
+  error: { kind: OtpErrorKind; message: string } | null;
   /** Epoch ms after which "Resend code" is allowed */
   resendAt: number | null;
   /** True when the current code can no longer verify (expired, too many attempts) */
@@ -24,7 +27,7 @@ export type OtpAction =
   | { type: 'sent'; now: number }
   | {
       type: 'sendFailed';
-      kind: LeadErrorKind;
+      kind: OtpErrorKind;
       message: string;
       retryAfterSeconds?: number;
       now: number;
@@ -32,7 +35,7 @@ export type OtpAction =
   | { type: 'code'; code: string }
   | { type: 'verify' }
   | { type: 'verified' }
-  | { type: 'verifyFailed'; kind: LeadErrorKind; message: string }
+  | { type: 'verifyFailed'; kind: OtpErrorKind; message: string }
   | { type: 'reset' };
 
 export const initialOtpState: OtpState = {

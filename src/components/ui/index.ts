@@ -14,6 +14,7 @@ export { Icon, type IconName, type IconProps } from './Icon';
 export { Image, type ImageProps } from './Image';
 export { Input, type InputProps } from './Input';
 export { OtpInput, type OtpInputHandle, type OtpInputProps } from './OtpInput';
+export { OtpStep, type OtpStepProps } from './OtpStep';
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
 export { PriceTag, type PriceTagProps } from './PriceTag';
 export { MINI_TILE_WIDTH, ProjectMiniCard, type ProjectMiniCardProps } from './ProjectMiniCard';

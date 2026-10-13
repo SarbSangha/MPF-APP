@@ -1,0 +1,291 @@
+import { router, type Href } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+
+import { formatIndianPhone } from '@/api/domain/lead-validation';
+import {
+  Button,
+  Card,
+  Header,
+  Icon,
+  Screen,
+  Skeleton,
+  SkeletonGroup,
+  Text,
+  useToast,
+  type IconName,
+} from '@/components/ui';
+import { env } from '@/lib/env';
+import { authSession, useAuthStore } from '@/stores/auth-store';
+import { useSavedStore } from '@/stores/saved-store';
+import { useTheme } from '@/theme';
+
+/** Up to two initials for the avatar; a person icon when there is no name yet. */
+export function initials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('');
+}
+
+function Row({
+  icon,
+  label,
+  value,
+  onPress,
+  danger = false,
+  testID,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  danger?: boolean;
+  testID: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      disabled={!onPress}
+      onPress={onPress}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          gap: theme.spacing.md,
+          minHeight: theme.layout.minTouch + theme.spacing.sm,
+          paddingHorizontal: theme.spacing.lg,
+          backgroundColor: pressed ? theme.colors.surfacePressed : 'transparent',
+        },
+      ]}
+    >
+      <Icon name={icon} size={24} color={danger ? 'danger' : 'textMuted'} />
+      <Text variant="body" color={danger ? 'danger' : 'text'} style={styles.flex}>
+        {label}
+      </Text>
+      {value ? (
+        <Text variant="label" color="textMuted">
+          {value}
+        </Text>
+      ) : null}
+      {onPress ? <Icon name="chevron-forward" size={20} color="textSubtle" /> : null}
+    </Pressable>
+  );
+}
+
+function Divider() {
+  const theme = useTheme();
+  return <View style={{ height: theme.layout.hairline, backgroundColor: theme.colors.border }} />;
+}
+
+/**
+ * Profile tab. Signed out: why to sign in, Login, Settings. Signed in: who you are, edit profile,
+ * saved projects, enquiries (later), listings, settings, delete account (2 taps from here, a
+ * store requirement) and log out.
+ */
+export function ProfileScreen() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const toast = useToast();
+  const status = useAuthStore((state) => state.status);
+  const user = useAuthStore((state) => state.user);
+  const savedCount = useSavedStore((state) => state.projects.length);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const logout = () => {
+    Alert.alert(t('profile.logoutTitle'), t('profile.logoutMessage'), [
+      { text: t('profile.cancel'), style: 'cancel' },
+      {
+        text: t('profile.logout'),
+        style: 'destructive',
+        onPress: () => {
+          setLoggingOut(true);
+          void authSession()
+            .signOut()
+            .then(() => toast({ message: t('profile.loggedOut'), kind: 'success' }))
+            .finally(() => setLoggingOut(false));
+        },
+      },
+    ]);
+  };
+
+  const header = <Header title={t('profile.title')} />;
+
+  if (status === 'loading') {
+    return (
+      <Screen header={header}>
+        <SkeletonGroup>
+          <View style={{ gap: theme.spacing.md, paddingTop: theme.spacing.lg }}>
+            <Skeleton height={72} radius="lg" />
+            <Skeleton height={200} radius="lg" />
+          </View>
+        </SkeletonGroup>
+      </Screen>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Screen scroll header={header}>
+        <View
+          style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }}
+          testID="profile-guest"
+        >
+          <Card style={{ gap: theme.spacing.lg }}>
+            <View style={{ gap: theme.spacing.xs }}>
+              <Text variant="title2" accessibilityRole="header">
+                {t('profile.guestTitle')}
+              </Text>
+              <Text variant="body" color="textMuted">
+                {t('profile.guestMessage')}
+              </Text>
+            </View>
+            <View style={{ gap: theme.spacing.md }}>
+              {(
+                [
+                  ['heart-outline', 'saved'],
+                  ['chatbubble-ellipses-outline', 'enquiries'],
+                  ['add-circle-outline', 'listings'],
+                ] as const
+              ).map(([icon, key]) => (
+                <View key={key} style={[styles.row, { gap: theme.spacing.md }]}>
+                  <Icon name={icon} size={24} color="primary" />
+                  <Text variant="body" style={styles.flex}>
+                    {t(`profile.benefits.${key}`)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            <Button
+              label={t('profile.login')}
+              size="lg"
+              fullWidth
+              onPress={() => router.push('/login')}
+              testID="profile-login"
+            />
+          </Card>
+          <Card padded={false}>
+            <Row
+              icon="settings-outline"
+              label={t('profile.settings')}
+              onPress={() => router.push('/settings')}
+              testID="profile-settings"
+            />
+          </Card>
+        </View>
+      </Screen>
+    );
+  }
+
+  const letters = initials(user.name);
+  return (
+    <Screen scroll header={header}>
+      <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="profile-user">
+        <Card style={[styles.row, { gap: theme.spacing.md }]}>
+          <View
+            style={[
+              styles.avatar,
+              { backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.pill },
+            ]}
+          >
+            {letters ? (
+              <Text variant="title3" color="primary">
+                {letters}
+              </Text>
+            ) : (
+              <Icon name="person" size={24} color="onPrimarySoft" />
+            )}
+          </View>
+          <View style={[styles.flex, { gap: theme.spacing.xs }]}>
+            <Text variant="title3" numberOfLines={1} testID="profile-name">
+              {user.name || t('profile.noName')}
+            </Text>
+            <Text variant="label" color="textMuted" testID="profile-phone">
+              {formatIndianPhone(user.phone)}
+            </Text>
+            {user.email ? (
+              <Text variant="label" color="textMuted" numberOfLines={1}>
+                {user.email}
+              </Text>
+            ) : null}
+          </View>
+        </Card>
+
+        <Card padded={false}>
+          <Row
+            icon="create-outline"
+            label={t('profile.edit')}
+            onPress={() => router.push('/edit-profile' as Href)}
+            testID="profile-edit"
+          />
+          <Divider />
+          <Row
+            icon="heart-outline"
+            label={t('profile.saved')}
+            value={t('profile.savedCount', { count: savedCount })}
+            onPress={() => router.push('/saved')}
+            testID="profile-saved"
+          />
+          <Divider />
+          <Row
+            icon="chatbubble-ellipses-outline"
+            label={t('profile.enquiries')}
+            value={t('profile.enquiriesSoon')}
+            testID="profile-enquiries"
+          />
+          <Divider />
+          <Row
+            icon="home-outline"
+            label={t('profile.listings')}
+            onPress={() => router.push('/post-property')}
+            testID="profile-listings"
+          />
+        </Card>
+
+        <Card padded={false}>
+          <Row
+            icon="settings-outline"
+            label={t('profile.settings')}
+            onPress={() => router.push('/settings')}
+            testID="profile-settings"
+          />
+          <Divider />
+          <Row
+            icon="trash-outline"
+            label={t('profile.deleteAccount')}
+            danger
+            onPress={() => router.push('/delete-account')}
+            testID="profile-delete"
+          />
+        </Card>
+
+        <Button
+          variant="secondary"
+          label={t('profile.logout')}
+          icon="log-out-outline"
+          loading={loggingOut}
+          onPress={logout}
+          fullWidth
+          testID="profile-logout"
+        />
+        {authSession().serviceKind === 'mock' && env.appEnv !== 'production' ? (
+          <Text variant="caption" color="textMuted" align="center">
+            {t('profile.testAccount')}
+          </Text>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  flex: { flex: 1 },
+  avatar: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+});

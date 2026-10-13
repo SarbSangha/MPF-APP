@@ -26,9 +26,10 @@ import { analytics, type LeadEventParams } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
 import { isOffline } from '@/lib/network';
+import { useAuthStore } from '@/stores/auth-store';
 import { pendingKey, useLeadStore } from '@/stores/lead-store';
 
-import { initialOtpState, otpReducer, shouldAutoVerify } from './otp-machine';
+import { initialOtpState, otpReducer, shouldAutoVerify } from '@/lib/otp-machine';
 
 export type LeadStep = 'form' | 'otp' | 'submitting' | 'success' | 'error' | 'offline';
 
@@ -82,7 +83,16 @@ export function validateFields(
 export function useLeadFlow(options: LeadFlowOptions) {
   const { kind, project, plan, source, mode } = options;
   const service = leadService();
-  const profile = useLeadStore((state) => state.profile);
+  // Signed in: the account's details pre-fill the form; otherwise the last successful lead's
+  const account = useAuthStore((state) => state.user);
+  const lastLead = useLeadStore((state) => state.profile);
+  const profile = account
+    ? {
+        name: account.name || lastLead?.name || '',
+        phone: account.phone,
+        email: account.email || lastLead?.email || '',
+      }
+    : lastLead;
   const key = pendingKey(project?.slug);
   const draft = useLeadStore((state) => state.pending[key]);
   const rememberProfile = useLeadStore((state) => state.rememberProfile);
@@ -292,7 +302,7 @@ export function useLeadFlow(options: LeadFlowOptions) {
     otp,
     failure,
     restoredDraft,
-    hasProfile: Boolean(profile),
+    hasProfile: Boolean(lastLead) && !account,
     maskedPhone: normalizeIndianPhone(fields.phone),
     setField,
     setCode,

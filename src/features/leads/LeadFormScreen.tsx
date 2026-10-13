@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -24,7 +24,7 @@ import {
   Header,
   Icon,
   Input,
-  OtpInput,
+  OtpStep,
   Screen,
   Text,
 } from '@/components/ui';
@@ -35,7 +35,6 @@ import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
 import { useTheme } from '@/theme';
 
-import { resendSecondsLeft } from './otp-machine';
 import { useLeadFlow, type LeadFlow } from './useLeadFlow';
 
 export interface LeadFormScreenProps {
@@ -104,7 +103,7 @@ function LeadForm(props: LeadFormScreenProps & { project?: LeadProject }) {
     >
       <Screen header={<Header title={t(titleKey(props))} onBack={close} />}>
         {flow.step === 'form' ? <FormStep flow={flow} {...props} /> : null}
-        {flow.step === 'otp' ? <OtpStep flow={flow} /> : null}
+        {flow.step === 'otp' ? <LeadOtpStep flow={flow} /> : null}
         {flow.step === 'submitting' ? <Busy label={t('leads.submitting')} /> : null}
         {flow.step === 'success' ? <SuccessStep flow={flow} {...props} /> : null}
         {flow.step === 'error' || flow.step === 'offline' ? <FailureStep flow={flow} /> : null}
@@ -276,100 +275,26 @@ function FormStep({
   );
 }
 
-function OtpStep({ flow }: { flow: LeadFlow }) {
-  const theme = useTheme();
+function LeadOtpStep({ flow }: { flow: LeadFlow }) {
   const { t } = useTranslation();
-  const { otp } = flow;
-  const [now, setNow] = useState(() => Date.now());
-  const seconds = resendSecondsLeft(otp, now);
-
-  // Re-syncs when a (new) code is sent, then ticks the resend countdown
-  useEffect(() => {
-    if (!otp.resendAt) return;
-    const update = () => setNow(Date.now());
-    const first = setTimeout(update, 0);
-    const timer = setInterval(update, 1000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, [otp.resendAt]);
-
-  const verifying = otp.status === 'verifying' || otp.status === 'verified';
   return (
-    <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="lead-otp">
-      <View style={{ gap: theme.spacing.xs }}>
-        <Text variant="title2" accessibilityRole="header">
-          {t('leads.otpTitle')}
-        </Text>
-        <Text variant="body" color="textMuted">
-          {t('leads.otpSentTo', {
-            length: LEADS.otpLength,
-            phone: maskIndianPhone(flow.fields.phone),
-          })}
-        </Text>
-        <View style={styles.start}>
-          <Button
-            variant="ghost"
-            label={t('leads.changeNumber')}
-            onPress={flow.edit}
-            testID="lead-change-number"
-          />
-        </View>
-      </View>
-
-      <OtpInput
-        value={otp.code}
-        onChange={flow.setCode}
-        length={LEADS.otpLength}
-        accessibilityLabel={t('leads.otpA11y', { length: LEADS.otpLength })}
-        error={Boolean(otp.error)}
-        editable={otp.status === 'sent' && !otp.needsNewCode}
-        autoFocus
-        testID="lead-otp-input"
-      />
-
-      {otp.error ? (
-        <Text
-          variant="label"
-          color="danger"
-          accessibilityLiveRegion="assertive"
-          testID="lead-otp-error"
-        >
-          {otp.error.message}
-        </Text>
-      ) : null}
-      {verifying || otp.status === 'sending' ? (
-        <View style={[styles.row, { gap: theme.spacing.sm }]}>
-          <ActivityIndicator color={theme.colors.primary} />
-          <Text variant="label" color="textMuted">
-            {t('leads.verifying')}
-          </Text>
-        </View>
-      ) : null}
-
-      <View style={styles.start}>
-        {seconds > 0 ? (
-          <Text variant="label" color="textMuted" testID="lead-resend-timer">
-            {t('leads.resendIn', { seconds })}
-          </Text>
-        ) : (
-          <Button
-            variant="secondary"
-            label={otp.needsNewCode ? t('leads.sendNewCode') : t('leads.resend')}
-            onPress={() => void flow.resend()}
-            disabled={otp.status === 'sending' || verifying}
-            testID="lead-resend"
-          />
-        )}
-      </View>
-
-      {flow.serviceKind === 'mock' && env.appEnv !== 'production' ? (
-        <Text variant="caption" color="textMuted" testID="lead-mock-hint">
-          {t('leads.mockHint', { code: LEADS.mockOtpCode })}
-        </Text>
-      ) : null}
-    </View>
+    <OtpStep
+      title={t('leads.otpTitle')}
+      message={t('otp.sentTo', {
+        length: LEADS.otpLength,
+        phone: maskIndianPhone(flow.fields.phone),
+      })}
+      otp={flow.otp}
+      onCode={flow.setCode}
+      onResend={() => void flow.resend()}
+      onChangeNumber={flow.edit}
+      hint={
+        flow.serviceKind === 'mock' && env.appEnv !== 'production'
+          ? t('otp.mockHint', { code: LEADS.mockOtpCode })
+          : undefined
+      }
+      testIDPrefix="lead"
+    />
   );
 }
 

@@ -1,15 +1,9 @@
-import { useTranslation } from 'react-i18next';
+import { useLocalSearchParams } from 'expo-router';
 
-import { PlaceholderScreen } from '@/features/shell/PlaceholderScreen';
+import { LoginScreen } from '@/features/auth/LoginScreen';
 
+/** /login?next=/post-property — `next` must be an app route (starts with "/") */
 export default function LoginRoute() {
-  const { t } = useTranslation();
-  return (
-    <PlaceholderScreen
-      title={t('screens.login.title')}
-      sprint={4}
-      summary={t('screens.login.summary')}
-      icon="log-in-outline"
-    />
-  );
+  const { next } = useLocalSearchParams<{ next?: string }>();
+  return <LoginScreen next={next?.startsWith('/') && !next.startsWith('//') ? next : undefined} />;
 }

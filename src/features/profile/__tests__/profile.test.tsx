@@ -1,0 +1,165 @@
+import { Alert } from 'react-native';
+
+import { ToastProvider } from '@/components/ui';
+import { setAuthSession, useAuthStore } from '@/stores/auth-store';
+import { useLeadStore } from '@/stores/lead-store';
+import { useRecentViewedStore } from '@/stores/recent-viewed-store';
+import { useSavedStore } from '@/stores/saved-store';
+import { setupTestAuth, TEST_PHONE } from '@/test-utils/auth';
+import { act, fireEvent, renderWithProviders, screen, waitFor } from '@/test-utils/render';
+
+import { EditProfileScreen, profileSchema } from '../EditProfileScreen';
+import { initials, ProfileScreen } from '../ProfileScreen';
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({
+  router: {
+    push: (...args: unknown[]) => mockPush(...args),
+    replace: jest.fn(),
+    back: () => mockBack(),
+    canGoBack: () => true,
+  },
+}));
+
+let auth: ReturnType<typeof setupTestAuth>;
+const render = (ui: React.ReactElement) => renderWithProviders(<ToastProvider>{ui}</ToastProvider>);
+const project = (slug: string) => ({ slug, name: slug, savedAt: 1 }) as never;
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockBack.mockReset();
+  auth = setupTestAuth();
+  act(() => useSavedStore.setState({ projects: [] }));
+});
+afterEach(() => {
+  setAuthSession(null);
+  jest.restoreAllMocks();
+});
+
+describe('profile', () => {
+  it('shows a skeleton until the session is read', () => {
+    render(<ProfileScreen />);
+    expect(screen.queryByTestId('profile-guest')).toBeNull();
+    expect(screen.queryByTestId('profile-user')).toBeNull();
+  });
+
+  it('signed out: benefits, Login and Settings', async () => {
+    await act(async () => void (await auth.restore()));
+    render(<ProfileScreen />);
+    expect(screen.getByText('Sign in to My Property Fact')).toBeOnTheScreen();
+    expect(screen.getByText('Keep your saved projects on every phone you use')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('profile-login'));
+    expect(mockPush).toHaveBeenCalledWith('/login');
+    fireEvent.press(screen.getByTestId('profile-settings'));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByTestId('profile-logout')).toBeNull();
+    expect(screen.queryByTestId('profile-delete')).toBeNull();
+  });
+
+  it('signed in: name, phone, saved count and every row', async () => {
+    await act(async () => auth.signIn({ name: 'Asha Rao', email: 'asha.rao@gmail.com' }));
+    act(() => useSavedStore.setState({ projects: [project('a'), project('b')] }));
+    render(<ProfileScreen />);
+    expect(screen.getByTestId('profile-name')).toHaveTextContent('Asha Rao');
+    expect(screen.getByTestId('profile-phone')).toHaveTextContent('+91 98110 22233');
+    expect(screen.getByText('AR')).toBeOnTheScreen();
+    expect(screen.getByText('asha.rao@gmail.com')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Saved projects, 2 projects')).toBeOnTheScreen();
+    expect(screen.getByLabelText('My enquiries, Coming soon')).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByTestId('profile-edit'));
+    expect(mockPush).toHaveBeenCalledWith('/edit-profile');
+    fireEvent.press(screen.getByTestId('profile-saved'));
+    expect(mockPush).toHaveBeenCalledWith('/saved');
+    fireEvent.press(screen.getByTestId('profile-listings'));
+    expect(mockPush).toHaveBeenCalledWith('/post-property');
+    // Delete account is one tap from Profile (two taps from anywhere with the tab bar)
+    fireEvent.press(screen.getByTestId('profile-delete'));
+    expect(mockPush).toHaveBeenCalledWith('/delete-account');
+  });
+
+  it('a new account without a name asks for one', async () => {
+    await act(async () => auth.signIn());
+    render(<ProfileScreen />);
+    expect(screen.getByTestId('profile-name')).toHaveTextContent('Add your name');
+  });
+
+  it('log out asks first, then clears the session and everything user-specific', async () => {
+    await act(async () => auth.signIn({ name: 'Asha Rao', email: '' }));
+    act(() => {
+      useSavedStore.setState({ projects: [project('a')] });
+      useRecentViewedStore.setState({ projects: [project('a')] });
+      useLeadStore.setState({
+        profile: { name: 'Asha Rao', phone: TEST_PHONE, email: '' },
+        pending: {},
+      });
+    });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('profile-logout'));
+    expect(alert).toHaveBeenCalledWith('Log out?', expect.any(String), expect.any(Array));
+    // Nothing happens until the user confirms
+    expect(useAuthStore.getState().status).toBe('signedIn');
+
+    const buttons = alert.mock.calls[0]![2]!;
+    expect(buttons.map((button) => button.text)).toEqual(['Cancel', 'Log out']);
+    act(() => buttons[1]!.onPress!());
+    await waitFor(() => expect(useAuthStore.getState().status).toBe('signedOut'));
+    expect(auth.stored.session).toBeNull();
+    expect(useSavedStore.getState().projects).toEqual([]);
+    expect(useRecentViewedStore.getState().projects).toEqual([]);
+    expect(useLeadStore.getState().profile).toBeNull();
+    expect(await screen.findByTestId('profile-guest')).toBeOnTheScreen();
+    // The account itself is kept: logging in again finds it
+    expect(auth.backend.account(TEST_PHONE)?.name).toBe('Asha Rao');
+  });
+});
+
+describe('edit profile', () => {
+  it('validates with the lead-form rules', () => {
+    expect(profileSchema.safeParse({ name: 'Asha Rao', email: '' }).success).toBe(true);
+    expect(profileSchema.safeParse({ name: 'A', email: '' }).success).toBe(false);
+    expect(profileSchema.safeParse({ name: 'Asha Rao', email: 'nope' }).success).toBe(false);
+  });
+
+  it('saves the name and email to the account and goes back', async () => {
+    await act(async () => auth.signIn());
+    render(<EditProfileScreen />);
+    expect(screen.getByTestId('edit-phone').props.editable).toBe(false);
+    fireEvent.changeText(screen.getByTestId('edit-name'), 'Asha Rao');
+    fireEvent.changeText(screen.getByTestId('edit-email'), 'asha.rao@gmail.com');
+    fireEvent.press(screen.getByTestId('edit-save'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(useAuthStore.getState().user).toMatchObject({
+      name: 'Asha Rao',
+      email: 'asha.rao@gmail.com',
+    });
+    expect(auth.stored.session?.user.name).toBe('Asha Rao');
+  });
+
+  it('shows field errors and saves nothing', async () => {
+    await act(async () => auth.signIn());
+    const update = jest.spyOn(auth.service, 'updateProfile');
+    render(<EditProfileScreen />);
+    fireEvent.changeText(screen.getByTestId('edit-name'), 'A');
+    fireEvent.changeText(screen.getByTestId('edit-email'), 'nope');
+    fireEvent.press(screen.getByTestId('edit-save'));
+    expect(await screen.findByText('Name must be at least 2 characters')).toBeOnTheScreen();
+    expect(screen.getByText('Please enter a valid email address')).toBeOnTheScreen();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('signed out: asks to sign in', async () => {
+    await act(async () => void (await auth.restore()));
+    render(<EditProfileScreen />);
+    expect(screen.getByText('Sign in to edit your profile.')).toBeOnTheScreen();
+  });
+
+  it('the initials helper', () => {
+    expect(initials('asha rao')).toBe('AR');
+    expect(initials(' Madonna ')).toBe('M');
+    expect(initials('a b c')).toBe('AB');
+    expect(initials('')).toBe('');
+  });
+});
