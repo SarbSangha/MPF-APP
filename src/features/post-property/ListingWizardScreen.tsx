@@ -130,7 +130,7 @@ function BasicStep() {
 function LocationStep() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { control } = useFormContext<ListingForm>();
+  const { control, clearErrors } = useFormContext<ListingForm>();
   const [listingType, subType, status] = useWatch({
     control,
     name: ['listingType', 'subType', 'status'],
@@ -150,7 +150,10 @@ function LocationStep() {
             label={`${t('postProperty.fields.city')} *`}
             value={field.value || null}
             options={CITY_OPTIONS}
-            onChange={field.onChange}
+            onChange={(value) => {
+              field.onChange(value);
+              if (fieldState.error) clearErrors('city');
+            }}
             placeholder={t('postProperty.fields.cityPlaceholder')}
             error={fieldState.error?.message}
           />

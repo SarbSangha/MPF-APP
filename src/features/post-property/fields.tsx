@@ -17,7 +17,7 @@ export function TextField({
   name,
   ...input
 }: { name: TextFieldName } & Omit<InputProps, 'value' | 'onChangeText' | 'error'>) {
-  const { control } = useFormContext<ListingForm>();
+  const { control, clearErrors } = useFormContext<ListingForm>();
   return (
     <Controller
       control={control}
@@ -26,7 +26,11 @@ export function TextField({
         <Input
           {...input}
           value={field.value}
-          onChangeText={field.onChange}
+          // An error from the last "Save and continue" goes away as soon as the field changes
+          onChangeText={(value) => {
+            field.onChange(value);
+            if (fieldState.error) clearErrors(name);
+          }}
           onBlur={field.onBlur}
           error={fieldState.error?.message}
           testID={`listing-${name}`}
@@ -64,7 +68,7 @@ export function ChoiceField({
   onPick?: (value: string) => void;
 }) {
   const theme = useTheme();
-  const { control } = useFormContext<ListingForm>();
+  const { control, clearErrors } = useFormContext<ListingForm>();
   return (
     <Controller
       control={control}
@@ -91,6 +95,7 @@ export function ChoiceField({
                   const next = field.value === option.value && !required ? '' : option.value;
                   if (onPick) onPick(next);
                   else field.onChange(next);
+                  if (fieldState.error) clearErrors(name);
                 }}
               />
             ))}
@@ -107,7 +112,7 @@ export function ChoiceField({
 }
 
 export function CheckField({ name, label }: { name: BooleanFieldName; label: string }) {
-  const { control } = useFormContext<ListingForm>();
+  const { control, clearErrors } = useFormContext<ListingForm>();
   return (
     <Controller
       control={control}
@@ -115,7 +120,10 @@ export function CheckField({ name, label }: { name: BooleanFieldName; label: str
       render={({ field, fieldState }) => (
         <Checkbox
           checked={field.value}
-          onChange={field.onChange}
+          onChange={(value) => {
+            field.onChange(value);
+            if (fieldState.error) clearErrors(name);
+          }}
           label={label}
           accessibilityLabel={label}
           error={fieldState.error?.message}

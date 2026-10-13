@@ -1,0 +1,199 @@
+# Post tab → login (mock) → six steps with a photo from the gallery → submit (mock) → My listings.
+# Mock services: nothing is sent to a server.
+# Needs a photo in the emulator's gallery (not square), e.g.:
+#   adb push photo.jpg /sdcard/Pictures/ && adb shell am broadcast \
+#     -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/photo.jpg
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Post Property with a gallery photo (mock submit)
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-post-property'
+- extendedWaitUntil:
+    visible: 'Post Property'
+    timeout: 20000
+
+# Signed out: log in, which continues straight to the form
+- runFlow:
+    when:
+      visible:
+        id: 'post-guest'
+    commands:
+      - tapOn:
+          id: 'post-login'
+      - tapOn:
+          id: 'login-phone'
+      - inputText: '9811066778'
+      - tapOn:
+          id: 'login-consent'
+      - tapOn:
+          id: 'login-send'
+      - extendedWaitUntil:
+          visible:
+            id: 'login-otp'
+          timeout: 20000
+      - tapOn:
+          id: 'login-otp-input'
+      - inputText: '2468'
+# Signed in already: drop any old draft and start
+- runFlow:
+    when:
+      visible:
+        id: 'post-draft'
+    commands:
+      - tapOn:
+          id: 'post-discard'
+      - tapOn:
+          id: 'post-discard-confirm'
+- runFlow:
+    when:
+      visible:
+        id: 'post-start'
+    commands:
+      - tapOn:
+          id: 'post-start'
+
+# Step 1: basic details
+- extendedWaitUntil:
+    visible: 'Step 1 of 6 · Basic details'
+    timeout: 30000
+- tapOn:
+    id: 'listing-next'
+- assertVisible: 'Please select listing type'
+- tapOn:
+    id: 'listing-listingType-Residential'
+- tapOn:
+    id: 'listing-subType-Apartment'
+- tapOn:
+    id: 'listing-status-Ready to Move'
+- tapOn:
+    id: 'listing-description'
+- inputText: 'Bright corner apartment with a park view, modular kitchen and two covered parking slots.'
+- tapOn:
+    id: 'listing-next'
+
+# Step 2: location
+- extendedWaitUntil:
+    visible: 'Step 2 of 6 · Location'
+    timeout: 15000
+- tapOn:
+    id: 'listing-projectName'
+- inputText: 'ACE Golfshire'
+- tapOn:
+    id: 'listing-address'
+- inputText: 'Tower B, Flat 1204'
+- tapOn:
+    id: 'listing-locality'
+- inputText: 'Sector 150'
+- tapOn: 'Choose city'
+- scrollUntilVisible:
+    element:
+      text: 'Noida'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    text: 'Noida'
+- scrollUntilVisible:
+    element:
+      id: 'listing-pincode'
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: 'listing-pincode'
+- inputText: '201310'
+- tapOn:
+    id: 'listing-next'
+
+# Step 3: property profile
+- extendedWaitUntil:
+    visible: 'Step 3 of 6 · Property profile'
+    timeout: 15000
+- tapOn:
+    id: 'listing-bedrooms-3'
+- tapOn:
+    id: 'listing-bathrooms-2'
+- scrollUntilVisible:
+    element:
+      id: 'listing-totalPrice'
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: 'listing-totalPrice'
+- inputText: '12500000'
+- tapOn:
+    id: 'listing-next'
+
+# Step 4: a photo from the gallery (the system photo picker, no permission prompt)
+- extendedWaitUntil:
+    visible: 'Step 4 of 6 · Photos'
+    timeout: 15000
+- tapOn:
+    id: 'listing-next'
+- assertVisible: 'At least one property image is required'
+- tapOn:
+    id: 'listing-photo-gallery'
+- extendedWaitUntil:
+    visible: 'Photo taken on.*|Media.*'
+    timeout: 20000
+- tapOn:
+    text: 'Photo taken on.*'
+    index: 0
+- tapOn: 'Add.*|Done'
+- extendedWaitUntil:
+    visible: '1 of 15 photos'
+    timeout: 30000
+- assertVisible: 'Cover'
+- tapOn:
+    id: 'listing-next'
+
+# Step 5: contact (number from the account) and consents
+- extendedWaitUntil:
+    visible: 'Step 5 of 6 · Amenities & contact'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'listing-contactName'
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: 'listing-contactName'
+- inputText: 'Asha Rao'
+- scrollUntilVisible:
+    element:
+      id: 'listing-contactEmail'
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: 'listing-contactEmail'
+- inputText: 'asha.rao@gmail.com'
+- scrollUntilVisible:
+    element:
+      id: 'listing-dpdpConsent'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'listing-truthfulDeclaration'
+- tapOn:
+    id: 'listing-dpdpConsent'
+- tapOn:
+    id: 'listing-next'
+
+# Step 6: review and submit
+- extendedWaitUntil:
+    visible: 'Step 6 of 6 · Review'
+    timeout: 15000
+- assertVisible: '3 BHK Apartment in Sector 150 Noida'
+- tapOn:
+    id: 'listing-submit'
+- extendedWaitUntil:
+    visible: 'Submitted for review'
+    timeout: 30000
+- tapOn: 'View my listings'
+- extendedWaitUntil:
+    visible:
+      id: 'my-listing-0'
+    timeout: 20000
+- assertVisible: 'Under review'

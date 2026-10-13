@@ -15,6 +15,7 @@ import {
   Badge,
   BottomSheet,
   Button,
+  ConfirmSheet,
   Card,
   Chip,
   EmptyState,
@@ -36,6 +37,7 @@ import {
   badgeKindForStatus,
   useToast,
   type BottomSheetHandle,
+  type ConfirmSheetHandle,
   RichText,
 } from '@/components/ui';
 import { PROJECT_CARD_IMAGE_HEIGHT } from '@/components/ui/ProjectCard';
@@ -143,6 +145,7 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
   const toast = useToast();
   const { preference, setPreference } = useThemePreference();
   const sheet = useRef<BottomSheetHandle>(null);
+  const confirm = useRef<ConfirmSheetHandle>(null);
   const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number]['value'] | null>('relevance');
   const [bhk, setBhk] = useState<string[]>(['3 BHK']);
   const [saved, setSaved] = useState(false);
@@ -351,6 +354,21 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
               ))}
             </Row>
           </BottomSheet>
+          <Button
+            label="Open confirm sheet"
+            variant="secondary"
+            onPress={() => confirm.current?.open()}
+          />
+          <ConfirmSheet
+            ref={confirm}
+            title="Log out?"
+            message="Your saved projects and details are removed from this phone. They come back when you sign in again."
+            confirmLabel="Log out"
+            cancelLabel="Cancel"
+            destructive
+            onConfirm={() => {}}
+            testIDPrefix="style-confirm"
+          />
         </Section>
 
         <Section title="States">

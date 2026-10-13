@@ -182,12 +182,17 @@ describe('wizard', () => {
     expect(draft()).toBeNull();
 
     fireEvent.press(screen.getByTestId('listing-listingType-Commercial'));
+    // A corrected field loses its error straight away; the others keep theirs
+    expect(screen.queryByText('Please select listing type')).toBeNull();
+    expect(screen.getByText('Please select property status')).toBeOnTheScreen();
     expect(screen.getByTestId('listing-subType-Office')).toBeOnTheScreen();
     expect(screen.queryByTestId('listing-subType-Apartment')).toBeNull();
     fireEvent.press(screen.getByTestId('listing-listingType-Residential'));
     fireEvent.press(screen.getByTestId('listing-subType-Apartment'));
     fireEvent.press(screen.getByTestId('listing-status-Under-Construction'));
     fireEvent.changeText(screen.getByTestId('listing-description'), DESCRIPTION);
+    expect(screen.queryByText('Description must be between 50 and 1200 characters')).toBeNull();
+    expect(screen.queryByText('Please select property status')).toBeNull();
     next();
     // Under construction + residential needs a possession date
     expect(await screen.findByText('Possession date is required')).toBeOnTheScreen();
