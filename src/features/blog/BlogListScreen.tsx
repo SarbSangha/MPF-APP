@@ -116,6 +116,9 @@ export function BlogListScreen() {
         keyExtractor={(item) => item.slugUrl}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
+        // When a refresh brings a newer post, show it at the top instead of holding the old
+        // first card in place (which pushed the heading and search off screen)
+        maintainVisibleContentPosition={{ disabled: true }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{

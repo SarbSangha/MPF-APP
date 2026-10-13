@@ -126,6 +126,8 @@ tags:
     direction: DOWN
     timeout: 10000
     centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
     id: 'listing-totalPrice'
 - inputText: '12500000'
@@ -175,6 +177,8 @@ tags:
     direction: DOWN
     timeout: 30000
     centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
     id: 'listing-contactName'
 - inputText: 'Asha Rao'
@@ -184,6 +188,8 @@ tags:
     direction: DOWN
     timeout: 10000
     centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
     id: 'listing-contactEmail'
 - inputText: 'asha.rao@gmail.com'
@@ -193,6 +199,8 @@ tags:
     direction: DOWN
     timeout: 20000
     centerElement: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
     id: 'listing-truthfulDeclaration'
 - tapOn:
