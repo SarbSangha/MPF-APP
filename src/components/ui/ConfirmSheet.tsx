@@ -21,6 +21,8 @@ export interface ConfirmSheetProps {
   destructive?: boolean;
   /** The sheet closes first, then this runs */
   onConfirm: () => void;
+  /** Cancel button, backdrop, swipe down or Android Back */
+  onCancel?: () => void;
   /** Prefix for test IDs: `${prefix}-confirm`, `${prefix}-cancel` */
   testIDPrefix: string;
 }
@@ -30,19 +32,39 @@ export interface ConfirmSheetProps {
  * which ignores the app's theme. Cancel, backdrop tap, swipe down and Android Back all cancel.
  */
 export const ConfirmSheet = forwardRef<ConfirmSheetHandle, ConfirmSheetProps>(function ConfirmSheet(
-  { title, message, confirmLabel, cancelLabel, destructive = false, onConfirm, testIDPrefix },
+  {
+    title,
+    message,
+    confirmLabel,
+    cancelLabel,
+    destructive = false,
+    onConfirm,
+    onCancel,
+    testIDPrefix,
+  },
   ref,
 ) {
   const theme = useTheme();
   const sheet = useRef<BottomSheetHandle>(null);
+  // Dismissing by any route other than Confirm counts as Cancel
+  const confirmed = useRef(false);
 
   useImperativeHandle(ref, () => ({
-    open: () => sheet.current?.present(),
+    open: () => {
+      confirmed.current = false;
+      sheet.current?.present();
+    },
     close: () => sheet.current?.dismiss(),
   }));
 
   return (
-    <BottomSheet ref={sheet} title={title}>
+    <BottomSheet
+      ref={sheet}
+      title={title}
+      onDismiss={() => {
+        if (!confirmed.current) onCancel?.();
+      }}
+    >
       <Text variant="body" color="textMuted">
         {message}
       </Text>
@@ -53,6 +75,7 @@ export const ConfirmSheet = forwardRef<ConfirmSheetHandle, ConfirmSheetProps>(fu
           size="lg"
           fullWidth
           onPress={() => {
+            confirmed.current = true;
             sheet.current?.dismiss();
             onConfirm();
           }}

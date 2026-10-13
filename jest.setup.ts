@@ -72,6 +72,24 @@ jest.mock('react-native-keyboard-controller', () =>
   require('react-native-keyboard-controller/jest'),
 );
 
+// expo-notifications needs native modules; tests get a quiet stand-in (granted = false)
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 3 },
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  getPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ granted: false, canAskAgain: true, status: 'undetermined' }),
+  ),
+  requestPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ granted: false, canAskAgain: false, status: 'denied' }),
+  ),
+  getExpoPushTokenAsync: jest.fn(() => Promise.reject(new Error('no FCM in tests'))),
+  scheduleNotificationAsync: jest.fn(() => Promise.resolve('id')),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+}));
+
 // @gorhom/bottom-sheet's official mock renders sheet content but not the pinned footer
 // (footerComponent), where "Show N projects" lives — render that too.
 jest.mock('@gorhom/bottom-sheet', () => {

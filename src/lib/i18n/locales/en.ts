@@ -234,6 +234,24 @@ export const en = {
     termsUnavailable: 'Terms of use are not available yet',
     termsUnavailableMessage: 'Our privacy policy explains how we handle your information.',
   },
+  push: {
+    title: 'Notifications',
+    preferences: 'Notification settings',
+    promptTitle: 'Get updates on your projects?',
+    promptMessage:
+      'We can notify you about price changes, new launches and replies to your enquiries. You choose which in Settings.',
+    promptAllow: 'Turn on notifications',
+    promptLater: 'Not now',
+    offTitle: 'Notifications are off',
+    offMessage:
+      'Turn them on to hear about price changes, new launches and replies to your enquiries.',
+    blockedMessage:
+      'Notifications are turned off for this app. Turn them on in your phone’s Settings.',
+    turnOn: 'Turn on notifications',
+    openSettings: 'Open Settings',
+    emptyTitle: 'No notifications yet',
+    emptyMessage: 'Price changes, new launches and replies to your enquiries will show up here.',
+  },
   settings: {
     title: 'Settings',
     appearance: 'Appearance',

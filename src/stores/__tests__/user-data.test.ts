@@ -54,6 +54,7 @@ describe('clearUserData', () => {
       'enquiry-store.ts',
       'lead-store.ts',
       'listing-draft-store.ts',
+      'push-sync.ts',
       'recent-search-store.ts',
       'recent-viewed-store.ts',
       'saved-store.ts',

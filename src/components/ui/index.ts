@@ -18,6 +18,7 @@ export { ListDivider, ListRow, type ListRowProps } from './ListRow';
 export { OtpInput, type OtpInputHandle, type OtpInputProps } from './OtpInput';
 export { OtpStep, type OtpStepProps } from './OtpStep';
 export { OfflineBanner, type OfflineBannerProps } from './OfflineBanner';
+export { PermissionCard, type PermissionCardProps } from './PermissionCard';
 export { PriceTag, type PriceTagProps } from './PriceTag';
 export { MINI_TILE_WIDTH, ProjectMiniCard, type ProjectMiniCardProps } from './ProjectMiniCard';
 export { ProjectCard, PROJECT_CARD_IMAGE_HEIGHT, type ProjectCardProps } from './ProjectCard';

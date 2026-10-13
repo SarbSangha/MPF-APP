@@ -18,6 +18,7 @@ import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
 import { logger } from '@/lib/logger';
 import type { ProjectSnapshot } from '@/stores/project-snapshot';
+import { suggestPushPermission } from '@/stores/push-sync';
 import { useIsSaved, useSavedStore } from '@/stores/saved-store';
 
 const SOURCE = 'project_detail';
@@ -120,6 +121,8 @@ export function useProjectActions(
   const toggleSave = useCallback(() => {
     if (!snapshot) return;
     const nowSaved = toggleSaved(snapshot);
+    // A good moment to offer notifications (price changes on saved projects)
+    if (nowSaved) void suggestPushPermission();
     analytics.track({ name: 'save_item', params: { projectSlug: slug, saved: nowSaved } });
     toast({ message: nowSaved ? t('project.saved') : t('project.removed'), kind: 'success' });
   }, [snapshot, toggleSaved, slug, toast, t]);

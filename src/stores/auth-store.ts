@@ -11,6 +11,7 @@ import {
 import { AUTH } from '@/config/auth';
 import { secureSessionStorage } from '@/lib/auth-token';
 
+import { unregisterFromPush } from './push-sync';
 import { mergeSavedAtLogin, startSavedSync } from './saved-sync';
 import { clearUserData } from './user-data';
 
@@ -34,6 +35,8 @@ function createManager(service: AuthService, storage: SessionStorage) {
     // Guest saves join the account's; the account's list becomes the phone's
     onSignedIn: () => mergeSavedAtLogin(created),
     onSignedOut: (reason) => {
+      // The next person on this phone must not get this account's notifications
+      void unregisterFromPush();
       // Deleting the account always clears the phone; logout follows the setting
       if (reason === 'deleted' || AUTH.clearUserDataOnLogout) clearUserData();
     },

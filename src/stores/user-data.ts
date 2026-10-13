@@ -1,6 +1,7 @@
 import { useEnquiryStore } from './enquiry-store';
 import { useLeadStore } from './lead-store';
 import { useListingDraftStore } from './listing-draft-store';
+import { usePushStore } from './push-sync';
 import { useRecentSearchStore } from './recent-search-store';
 import { useRecentViewedStore } from './recent-viewed-store';
 import { useSavedStore } from './saved-store';
@@ -21,4 +22,5 @@ export function clearUserData() {
   useLeadStore.setState({ profile: null, pending: {} });
   useEnquiryStore.getState().clear();
   useListingDraftStore.getState().discard();
+  usePushStore.getState().clearInbox();
 }

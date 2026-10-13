@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
+import { PushBridge } from '@/features/notifications/PushBridge';
 import { AppProviders } from '@/features/shell/AppProviders';
 import { useAppFonts } from '@/features/shell/fonts';
 import { RootErrorBoundary } from '@/features/shell/RootErrorBoundary';
@@ -49,6 +50,7 @@ function RootLayout() {
         <Stack.Screen name="enquiry" options={{ presentation: 'modal' }} />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />
       </Stack>
+      <PushBridge />
     </AppProviders>
   );
 }

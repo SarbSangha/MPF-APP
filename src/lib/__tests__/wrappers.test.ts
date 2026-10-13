@@ -5,7 +5,6 @@ import { errorMessageKey } from '@/utils/error-message';
 
 import { analytics, setAnalyticsProvider, type AnalyticsProvider } from '../analytics';
 import { crashReporting, initCrashReporting } from '../crash-reporting';
-import { noopPushService, push } from '../push';
 
 jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
@@ -41,15 +40,6 @@ describe('analytics', () => {
       params: { projectSlug: 'ace-hanei', city: 'noida' },
     });
     expect(provider.screen).toHaveBeenCalledWith('Home', undefined);
-  });
-});
-
-describe('push (no-op until Sprint 5)', () => {
-  it('never asks for permission or returns a token', async () => {
-    await expect(push.requestPermission()).resolves.toBe('unsupported');
-    await expect(push.getDeviceToken()).resolves.toBeNull();
-    const unsubscribe = noopPushService.onMessage(jest.fn());
-    expect(unsubscribe).toEqual(expect.any(Function));
   });
 });
 

@@ -29,6 +29,7 @@ import { isOffline } from '@/lib/network';
 import { useAuthStore } from '@/stores/auth-store';
 import { useEnquiryStore } from '@/stores/enquiry-store';
 import { pendingKey, useLeadStore } from '@/stores/lead-store';
+import { suggestPushPermission } from '@/stores/push-sync';
 
 import { initialOtpState, otpReducer, shouldAutoVerify } from '@/lib/otp-machine';
 
@@ -219,6 +220,8 @@ export function useLeadFlow(options: LeadFlowOptions) {
         rememberProfile({ name: fields.name, phone: fields.phone, email: fields.email });
       }
       setStep('success');
+      // A good moment to offer notifications (replies to this enquiry)
+      void suggestPushPermission();
       if (kind === 'expert-advice' && project) {
         void openExternal(
           whatsAppUrl(WHATSAPP_E164, projectWhatsAppMessage(project.name, payload.projectLink)),

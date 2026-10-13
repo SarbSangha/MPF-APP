@@ -11,6 +11,7 @@ import {
   Header,
   ListDivider,
   ListRow,
+  PermissionCard,
   RadioList,
   Screen,
   Text,
@@ -19,6 +20,7 @@ import {
   type ConfirmSheetHandle,
 } from '@/components/ui';
 import { APP_LINKS } from '@/config/app-links';
+import { usePushPermission } from '@/hooks/usePushPermission';
 import { clearDownloadedData } from '@/lib/cache';
 import { useAuthStore } from '@/stores/auth-store';
 import { useRecentSearchStore } from '@/stores/recent-search-store';
@@ -65,6 +67,7 @@ export function SettingsScreen() {
   const setAnalyticsEnabled = useSettingsStore((state) => state.setAnalyticsEnabled);
   const signedIn = useAuthStore((state) => state.status === 'signedIn');
   const confirmHistory = useRef<ConfirmSheetHandle>(null);
+  const push = usePushPermission();
   const storeUrl = Platform.OS === 'ios' ? APP_LINKS.storeUrl.ios : APP_LINKS.storeUrl.android;
 
   const clearCache = async () => {
@@ -94,6 +97,16 @@ export function SettingsScreen() {
         </Section>
 
         <Section title={t('settings.notifications')}>
+          {push.off ? (
+            <PermissionCard
+              title={t('push.offTitle')}
+              message={push.blocked ? t('push.blockedMessage') : t('push.offMessage')}
+              actionLabel={push.blocked ? t('push.openSettings') : t('push.turnOn')}
+              actionIcon={push.blocked ? 'settings-outline' : 'notifications-outline'}
+              onAction={push.blocked ? push.openSettings : push.turnOn}
+              testID="push-permission"
+            />
+          ) : null}
           <Card padded={false}>
             {NOTIFICATION_TOPICS.map((topic, index) => (
               <View key={topic}>
