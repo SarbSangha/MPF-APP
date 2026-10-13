@@ -114,6 +114,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-secure-store',
+    // Push. Permission is asked in the app at a meaningful moment, never at launch.
+    // FCM credentials live in EAS (google-services.json as a file variable), never in the repo.
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: BRAND_GREEN }],
     // Post Property photos. The gallery uses the system photo picker (no permission); the camera
     // asks when "Take photo" is tapped. No video or audio is recorded.
     [

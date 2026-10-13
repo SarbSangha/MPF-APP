@@ -47,6 +47,9 @@ $FF -i "$OUT/android-icon-foreground.png" -vf "format=rgba,geq=r=255:g=255:b=255
 # two-thirds of its box, so it has the same safe-zone padding as the adaptive icon.
 place "$TMP/symbol.png" 560 "$OUT/splash-icon.png"
 
+# Android notification icon: white on transparent, 96 px (the status bar tints it)
+$FF -i "$OUT/android-icon-monochrome.png" -vf "crop=560:560:232:232,scale=96:96:flags=lanczos" $ONE "$OUT/notification-icon.png"
+
 # Web favicon
 $FF -i "$OUT/icon.png" -vf "scale=96:96:flags=lanczos" $ONE "$OUT/favicon.png"
 
