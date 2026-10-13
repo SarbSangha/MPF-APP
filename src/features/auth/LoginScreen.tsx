@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { maskIndianPhone, validateLeadPhone } from '@/api/domain/lead-validation';
@@ -71,100 +71,94 @@ export function LoginScreen({ next }: LoginScreenProps) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <Screen scroll header={<Header title={t('auth.loginTitle')} onBack={close} />}>
-        {step === 'phone' ? (
-          <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="login-form">
-            <View style={[styles.icon, { backgroundColor: theme.colors.primarySoft }]}>
-              <Icon name="person-outline" size={32} color="onPrimarySoft" />
-            </View>
-            <View style={{ gap: theme.spacing.xs }}>
-              <Text variant="title2" accessibilityRole="header">
-                {t('auth.heading')}
-              </Text>
-              <Text variant="body" color="textMuted">
-                {t('auth.intro')}
-              </Text>
-            </View>
-            <Input
-              label={t('auth.phone')}
-              required
-              prefix="+91"
-              value={phone}
-              onChangeText={(value) => {
-                setPhone(value);
-                setErrors((current) => ({ ...current, phone: undefined }));
-                // A different number needs its own code
-                reset();
-              }}
-              error={errors.phone}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              textContentType="telephoneNumber"
-              maxLength={16}
-              testID="login-phone"
-            />
-            <Checkbox
-              checked={consent}
-              onChange={(value) => {
-                setConsent(value);
-                setErrors((current) => ({ ...current, consent: undefined }));
-              }}
-              error={errors.consent}
-              accessibilityLabel={t('auth.consentA11y')}
-              testID="login-consent"
-              label={
-                <Text variant="label">
-                  {t('auth.consent')}{' '}
-                  <Text
-                    variant="label"
-                    color="primary"
-                    style={styles.underline}
-                    accessibilityRole="link"
-                    onPress={() => router.push('/privacy')}
-                  >
-                    {t('auth.privacyPolicy')}
-                  </Text>
-                  .
-                </Text>
-              }
-            />
-            <Button
-              label={t('auth.sendCode')}
-              size="lg"
-              fullWidth
-              loading={otp.status === 'sending'}
-              onPress={() => void submitPhone()}
-              testID="login-send"
-            />
-            <Button variant="ghost" label={t('auth.guest')} onPress={close} testID="login-guest" />
+    <Screen keyboard header={<Header title={t('auth.loginTitle')} onBack={close} />}>
+      {step === 'phone' ? (
+        <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="login-form">
+          <View style={[styles.icon, { backgroundColor: theme.colors.primarySoft }]}>
+            <Icon name="person-outline" size={32} color="onPrimarySoft" />
           </View>
-        ) : (
-          <OtpStep
-            title={t('auth.otpTitle')}
-            message={t('otp.sentTo', { length: LEADS.otpLength, phone: maskIndianPhone(phone) })}
-            otp={otp}
-            onCode={setCode}
-            onResend={() => void sendCode()}
-            onChangeNumber={() => setStep('phone')}
-            hint={
-              session.serviceKind === 'mock' && env.appEnv !== 'production'
-                ? t('otp.mockHint', { code: LEADS.mockOtpCode })
-                : undefined
-            }
-            testIDPrefix="login"
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="title2" accessibilityRole="header">
+              {t('auth.heading')}
+            </Text>
+            <Text variant="body" color="textMuted">
+              {t('auth.intro')}
+            </Text>
+          </View>
+          <Input
+            label={t('auth.phone')}
+            required
+            prefix="+91"
+            value={phone}
+            onChangeText={(value) => {
+              setPhone(value);
+              setErrors((current) => ({ ...current, phone: undefined }));
+              // A different number needs its own code
+              reset();
+            }}
+            error={errors.phone}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            maxLength={16}
+            testID="login-phone"
           />
-        )}
-      </Screen>
-    </KeyboardAvoidingView>
+          <Checkbox
+            checked={consent}
+            onChange={(value) => {
+              setConsent(value);
+              setErrors((current) => ({ ...current, consent: undefined }));
+            }}
+            error={errors.consent}
+            accessibilityLabel={t('auth.consentA11y')}
+            testID="login-consent"
+            label={
+              <Text variant="label">
+                {t('auth.consent')}{' '}
+                <Text
+                  variant="label"
+                  color="primary"
+                  style={styles.underline}
+                  accessibilityRole="link"
+                  onPress={() => router.push('/privacy')}
+                >
+                  {t('auth.privacyPolicy')}
+                </Text>
+                .
+              </Text>
+            }
+          />
+          <Button
+            label={t('auth.sendCode')}
+            size="lg"
+            fullWidth
+            loading={otp.status === 'sending'}
+            onPress={() => void submitPhone()}
+            testID="login-send"
+          />
+          <Button variant="ghost" label={t('auth.guest')} onPress={close} testID="login-guest" />
+        </View>
+      ) : (
+        <OtpStep
+          title={t('auth.otpTitle')}
+          message={t('otp.sentTo', { length: LEADS.otpLength, phone: maskIndianPhone(phone) })}
+          otp={otp}
+          onCode={setCode}
+          onResend={() => void sendCode()}
+          onChangeNumber={() => setStep('phone')}
+          hint={
+            session.serviceKind === 'mock' && env.appEnv !== 'production'
+              ? t('otp.mockHint', { code: LEADS.mockOtpCode })
+              : undefined
+          }
+          testIDPrefix="login"
+        />
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   underline: { textDecorationLine: 'underline' },
   icon: {
     width: 56,

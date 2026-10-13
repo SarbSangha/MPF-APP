@@ -1,15 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch } from 'react-hook-form';
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -43,7 +36,17 @@ import {
 import { STATIC_CITIES } from '@/api/domain/static-cities';
 import { listingService } from '@/api/listings';
 import { catalogQueries } from '@/api/queries';
-import { Button, Card, Chip, EmptyState, Header, Image, Select, Text } from '@/components/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Header,
+  Image,
+  Screen,
+  Select,
+  Text,
+} from '@/components/ui';
 import { analytics } from '@/lib/analytics';
 import type { Translation } from '@/lib/i18n/locales/en';
 import { isOffline } from '@/lib/network';
@@ -463,7 +466,6 @@ export function ListingWizardScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const scroll = useRef<ScrollView>(null);
   const [initial] = useState(() => useListingDraftStore.getState().draft);
   const [step, setStep] = useState<ListingStep>(initial?.step ?? 1);
   const [phase, setPhase] = useState<'editing' | 'submitting' | 'done'>('editing');
@@ -492,7 +494,6 @@ export function ListingWizardScreen() {
       saveDraft(next);
       setStep(next);
       setFailure(null);
-      scroll.current?.scrollTo({ y: 0, animated: false });
     },
     [saveDraft],
   );
@@ -594,92 +595,92 @@ export function ListingWizardScreen() {
     );
   }
 
-  return (
-    <FormProvider {...methods}>
-      <KeyboardAvoidingView
-        style={[styles.flex, { backgroundColor: theme.colors.background }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+  const header = (
+    <>
+      <Header
+        title={t('postProperty.title')}
+        subtitle={t('postProperty.stepOf', {
+          step,
+          total: STEP_COUNT,
+          name: t(`postProperty.steps.s${step}`),
+        })}
+        onBack={back}
+      />
+      <View
+        accessibilityRole="progressbar"
+        accessibilityValue={{ min: 1, max: STEP_COUNT, now: step }}
+        style={{ height: 4, backgroundColor: theme.colors.surfaceAlt }}
       >
-        <Header
-          title={t('postProperty.title')}
-          subtitle={t('postProperty.stepOf', {
-            step,
-            total: STEP_COUNT,
-            name: t(`postProperty.steps.s${step}`),
-          })}
-          onBack={back}
-        />
-        <View
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 1, max: STEP_COUNT, now: step }}
-          style={{ height: 4, backgroundColor: theme.colors.surfaceAlt }}
-        >
-          <View
-            style={{
-              height: 4,
-              width: `${(step / STEP_COUNT) * 100}%`,
-              backgroundColor: theme.colors.primary,
-            }}
-          />
-        </View>
-        <ScrollView
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            padding: theme.layout.screenPadding,
-            paddingBottom: theme.spacing.xxxl,
-          }}
-        >
-          <View style={[styles.capped, { maxWidth: theme.layout.maxContentWidth }]}>
-            {step === 1 ? <BasicStep /> : null}
-            {step === 2 ? <LocationStep /> : null}
-            {step === 3 ? <ProfileStep /> : null}
-            {step === 4 ? <PhotosStep /> : null}
-            {step === 5 ? <ContactStep /> : null}
-            {step === 6 ? <ReviewStep onEdit={goTo} /> : null}
-            {failure ? (
-              <Text
-                variant="label"
-                color="danger"
-                accessibilityLiveRegion="assertive"
-                style={{ paddingTop: theme.spacing.lg }}
-                testID="listing-failure"
-              >
-                {failure}
-              </Text>
-            ) : null}
-          </View>
-        </ScrollView>
         <View
           style={{
-            backgroundColor: theme.colors.surface,
-            borderTopColor: theme.colors.border,
-            borderTopWidth: theme.layout.hairline,
-            paddingHorizontal: theme.layout.screenPadding,
-            paddingTop: theme.spacing.md,
-            paddingBottom: insets.bottom + theme.spacing.md,
+            height: 4,
+            width: `${(step / STEP_COUNT) * 100}%`,
+            backgroundColor: theme.colors.primary,
           }}
-        >
-          {step < 6 ? (
-            <Button
-              label={step === 5 ? t('postProperty.review') : t('postProperty.next')}
-              size="lg"
-              fullWidth
-              onPress={next}
-              testID="listing-next"
-            />
-          ) : (
-            <Button
-              label={t('postProperty.submit')}
-              size="lg"
-              fullWidth
-              loading={phase === 'submitting'}
-              onPress={() => void submit()}
-              testID="listing-submit"
-            />
-          )}
-        </View>
-      </KeyboardAvoidingView>
+        />
+      </View>
+    </>
+  );
+  const footer = (
+    <View
+      style={{
+        backgroundColor: theme.colors.surface,
+        borderTopColor: theme.colors.border,
+        borderTopWidth: theme.layout.hairline,
+        paddingHorizontal: theme.layout.screenPadding,
+        paddingTop: theme.spacing.md,
+        paddingBottom: insets.bottom + theme.spacing.md,
+      }}
+    >
+      {step < 6 ? (
+        <Button
+          label={step === 5 ? t('postProperty.review') : t('postProperty.next')}
+          size="lg"
+          fullWidth
+          onPress={next}
+          testID="listing-next"
+        />
+      ) : (
+        <Button
+          label={t('postProperty.submit')}
+          size="lg"
+          fullWidth
+          loading={phase === 'submitting'}
+          onPress={() => void submit()}
+          testID="listing-submit"
+        />
+      )}
+    </View>
+  );
+
+  return (
+    <FormProvider {...methods}>
+      {/* A new key per step: each step starts scrolled to the top */}
+      <Screen
+        key={step}
+        keyboard
+        header={header}
+        footer={footer}
+        contentContainerStyle={{ paddingTop: theme.layout.screenPadding }}
+      >
+        {step === 1 ? <BasicStep /> : null}
+        {step === 2 ? <LocationStep /> : null}
+        {step === 3 ? <ProfileStep /> : null}
+        {step === 4 ? <PhotosStep /> : null}
+        {step === 5 ? <ContactStep /> : null}
+        {step === 6 ? <ReviewStep onEdit={goTo} /> : null}
+        {failure ? (
+          <Text
+            variant="label"
+            color="danger"
+            accessibilityLiveRegion="assertive"
+            style={{ paddingTop: theme.spacing.lg }}
+            testID="listing-failure"
+          >
+            {failure}
+          </Text>
+        ) : null}
+      </Screen>
     </FormProvider>
   );
 }
@@ -688,6 +689,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  capped: { width: '100%', alignSelf: 'center' },
   reviewValue: { flex: 1.4, textAlign: 'right' },
 });

@@ -48,7 +48,7 @@ describe('clearUserData', () => {
 
   it('every store is either cleared here or listed as not user data', () => {
     // A new store must be added to clearUserData (or to this list, with a reason in user-data.ts)
-    const notUserData = ['city-store.ts', 'auth-store.ts'];
+    const notUserData = ['city-store.ts', 'auth-store.ts', 'settings-store.ts'];
     const helpers = ['mmkv-storage.ts', 'project-snapshot.ts', 'saved-sync.ts', 'user-data.ts'];
     const cleared = [
       'enquiry-store.ts',

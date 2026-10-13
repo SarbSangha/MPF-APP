@@ -80,8 +80,21 @@ export function setAnalyticsProvider(next: AnalyticsProvider) {
   provider = next;
 }
 
+let enabled: () => boolean = () => true;
+
+/** The Settings opt-out: when this returns false, nothing reaches the provider. */
+export function setAnalyticsEnabledCheck(check: () => boolean) {
+  enabled = check;
+}
+
 export const analytics = {
-  track: (event: AnalyticsEvent) => provider.track(event),
-  screen: (name: string, params?: Record<string, string>) => provider.screen(name, params),
-  setUserId: (id: string | null) => provider.setUserId(id),
+  track: (event: AnalyticsEvent) => {
+    if (enabled()) provider.track(event);
+  },
+  screen: (name: string, params?: Record<string, string>) => {
+    if (enabled()) provider.screen(name, params);
+  },
+  setUserId: (id: string | null) => {
+    if (enabled()) provider.setUserId(id);
+  },
 };

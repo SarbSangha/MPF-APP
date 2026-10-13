@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { I18nextProvider } from 'react-i18next';
 
@@ -42,27 +43,30 @@ function NavigationTheme({ children }: { children: React.ReactNode }) {
 
 /**
  * Every global provider, in dependency order:
- * gestures → safe areas → translations → theme → navigation theme → server data → sheets → toasts.
+ * gestures → safe areas → keyboard → translations → theme → navigation theme → server data → sheets → toasts.
  */
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <I18nextProvider i18n={i18n}>
-          <ThemeProvider>
-            <NavigationTheme>
-              <QueryProvider>
-                <BottomSheetModalProvider>
-                  <ToastProvider>
-                    {/* Light status-bar icons: every screen starts with the deep-green header */}
-                    <StatusBar style="light" />
-                    {children}
-                  </ToastProvider>
-                </BottomSheetModalProvider>
-              </QueryProvider>
-            </NavigationTheme>
-          </ThemeProvider>
-        </I18nextProvider>
+        {/* Keyboard position for <Screen keyboard> (forms): see components/ui/Screen.tsx */}
+        <KeyboardProvider>
+          <I18nextProvider i18n={i18n}>
+            <ThemeProvider>
+              <NavigationTheme>
+                <QueryProvider>
+                  <BottomSheetModalProvider>
+                    <ToastProvider>
+                      {/* Light status-bar icons: every screen starts with the deep-green header */}
+                      <StatusBar style="light" />
+                      {children}
+                    </ToastProvider>
+                  </BottomSheetModalProvider>
+                </QueryProvider>
+              </NavigationTheme>
+            </ThemeProvider>
+          </I18nextProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

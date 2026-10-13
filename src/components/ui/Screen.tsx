@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 
 export interface ScreenProps {
   children: React.ReactNode;
-  /** Wrap content in a ScrollView (default true). Lists should pass false and use FlashList. */
+  /** Scrollable content (default true) */
   scroll?: boolean;
-  /** Fixed elements above the content (usually <Header>) */
+  /** Fixed element above the content (usually <Header>) */
   header?: React.ReactNode;
   /** Fixed elements below the content (usually <StickyActionBar>) */
   footer?: React.ReactNode;
@@ -15,13 +17,26 @@ export interface ScreenProps {
   padded?: boolean;
   /** Add the bottom safe-area inset to the content (false when a tab bar or footer handles it) */
   bottomInset?: boolean;
+  /**
+   * The screen has text inputs. The focused field is scrolled above the keyboard and the footer
+   * rides on top of it, so the keyboard never covers the field being typed in or the button
+   * that continues. Every form screen sets this; never wrap a screen in KeyboardAvoidingView.
+   */
+  keyboard?: boolean;
   contentContainerStyle?: ScrollViewProps['contentContainerStyle'];
   refreshControl?: ScrollViewProps['refreshControl'];
+  testID?: string;
 }
+
+/** Space kept between the focused field and the keyboard (or the footer riding on it) */
+const FIELD_GAP = 24;
 
 /**
  * Screen wrapper: background, edge-to-edge safe areas (Android and iOS), tablet width cap, and
  * header/footer slots. The header handles the top inset itself so its colour reaches the status bar.
+ *
+ * Keyboard: Android edge-to-edge (mandatory from targetSdk 35) no longer resizes the window for
+ * the keyboard, so `keyboard` uses react-native-keyboard-controller instead of adjustResize.
  */
 export function Screen({
   children,
@@ -30,11 +45,14 @@ export function Screen({
   footer,
   padded = true,
   bottomInset = true,
+  keyboard = false,
   contentContainerStyle,
   refreshControl,
+  testID,
 }: ScreenProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const [footerHeight, setFooterHeight] = useState(0);
 
   const inner = [
     styles.capped,
@@ -47,9 +65,20 @@ export function Screen({
   ];
 
   return (
-    <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.root, { backgroundColor: theme.colors.background }]} testID={testID}>
       {header}
-      {scroll ? (
+      {scroll && keyboard ? (
+        <KeyboardAwareScrollView
+          style={styles.flex}
+          contentContainerStyle={[inner, contentContainerStyle]}
+          keyboardShouldPersistTaps="handled"
+          // The footer sits on the keyboard, so the field must clear the footer too
+          bottomOffset={FIELD_GAP + (footer ? footerHeight : 0)}
+          refreshControl={refreshControl}
+        >
+          {children}
+        </KeyboardAwareScrollView>
+      ) : scroll ? (
         <ScrollView
           style={styles.flex}
           contentContainerStyle={[inner, contentContainerStyle]}
@@ -61,7 +90,17 @@ export function Screen({
       ) : (
         <View style={[styles.flex, inner, contentContainerStyle]}>{children}</View>
       )}
-      {footer}
+      {footer && keyboard ? (
+        // With the keyboard open the footer's own bottom inset is not needed: move it down by it
+        <KeyboardStickyView
+          offset={{ closed: 0, opened: insets.bottom }}
+          onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
+        >
+          {footer}
+        </KeyboardStickyView>
+      ) : (
+        footer
+      )}
     </View>
   );
 }

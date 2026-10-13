@@ -67,6 +67,11 @@ jest.mock('@shopify/flash-list', () => {
   return { ...jest.requireActual('@shopify/flash-list'), FlashList };
 });
 
+// The keyboard library's official mock (plain views, no native module)
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+);
+
 // @gorhom/bottom-sheet's official mock renders sheet content but not the pinned footer
 // (footerComponent), where "Show N projects" lives — render that too.
 jest.mock('@gorhom/bottom-sheet', () => {

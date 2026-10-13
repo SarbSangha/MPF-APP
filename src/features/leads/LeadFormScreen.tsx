@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatIndianPhone, maskIndianPhone } from '@/api/domain/lead-validation';
@@ -97,21 +97,16 @@ function LeadForm(props: LeadFormScreenProps & { project?: LeadProject }) {
   });
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <Screen header={<Header title={t(titleKey(props))} onBack={close} />}>
-        {flow.step === 'form' ? <FormStep flow={flow} {...props} /> : null}
-        {flow.step === 'otp' ? <LeadOtpStep flow={flow} /> : null}
-        {flow.step === 'submitting' ? <Busy label={t('leads.submitting')} /> : null}
-        {flow.step === 'success' ? <SuccessStep flow={flow} {...props} /> : null}
-        {flow.step === 'error' || flow.step === 'offline' ? <FailureStep flow={flow} /> : null}
-        {__DEV__ && flow.serviceKind === 'mock' && (flow.step === 'form' || flow.step === 'otp') ? (
-          <MockControls />
-        ) : null}
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen keyboard header={<Header title={t(titleKey(props))} onBack={close} />}>
+      {flow.step === 'form' ? <FormStep flow={flow} {...props} /> : null}
+      {flow.step === 'otp' ? <LeadOtpStep flow={flow} /> : null}
+      {flow.step === 'submitting' ? <Busy label={t('leads.submitting')} /> : null}
+      {flow.step === 'success' ? <SuccessStep flow={flow} {...props} /> : null}
+      {flow.step === 'error' || flow.step === 'offline' ? <FailureStep flow={flow} /> : null}
+      {__DEV__ && flow.serviceKind === 'mock' && (flow.step === 'form' || flow.step === 'otp') ? (
+        <MockControls />
+      ) : null}
+    </Screen>
   );
 }
 

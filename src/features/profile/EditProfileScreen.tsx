@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 
@@ -67,74 +67,65 @@ export function EditProfileScreen() {
   });
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <Screen scroll header={header}>
-        <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }}>
-          <Controller
-            control={control}
-            name="name"
-            render={({ field, fieldState }) => (
-              <Input
-                label={t('editProfile.name')}
-                required
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={fieldState.error?.message}
-                autoComplete="name"
-                textContentType="name"
-                autoCapitalize="words"
-                testID="edit-name"
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="email"
-            render={({ field, fieldState }) => (
-              <Input
-                label={t('editProfile.email')}
-                value={field.value}
-                onChangeText={field.onChange}
-                onBlur={field.onBlur}
-                error={fieldState.error?.message}
-                keyboardType="email-address"
-                autoComplete="email"
-                textContentType="emailAddress"
-                autoCapitalize="none"
-                testID="edit-email"
-              />
-            )}
-          />
-          <Input
-            label={t('editProfile.phone')}
-            value={formatIndianPhone(user.phone)}
-            editable={false}
-            helper={t('editProfile.phoneHelper')}
-            testID="edit-phone"
-          />
-          {failure ? (
-            <Text variant="label" color="danger" accessibilityLiveRegion="assertive">
-              {failure}
-            </Text>
-          ) : null}
-          <Button
-            label={t('editProfile.save')}
-            size="lg"
-            fullWidth
-            loading={formState.isSubmitting}
-            onPress={() => void save()}
-            testID="edit-save"
-          />
-        </View>
-      </Screen>
-    </KeyboardAvoidingView>
+    <Screen keyboard header={header}>
+      <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }}>
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Input
+              label={t('editProfile.name')}
+              required
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              autoComplete="name"
+              textContentType="name"
+              autoCapitalize="words"
+              testID="edit-name"
+            />
+          )}
+        />
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <Input
+              label={t('editProfile.email')}
+              value={field.value}
+              onChangeText={field.onChange}
+              onBlur={field.onBlur}
+              error={fieldState.error?.message}
+              keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              autoCapitalize="none"
+              testID="edit-email"
+            />
+          )}
+        />
+        <Input
+          label={t('editProfile.phone')}
+          value={formatIndianPhone(user.phone)}
+          editable={false}
+          helper={t('editProfile.phoneHelper')}
+          testID="edit-phone"
+        />
+        {failure ? (
+          <Text variant="label" color="danger" accessibilityLiveRegion="assertive">
+            {failure}
+          </Text>
+        ) : null}
+        <Button
+          label={t('editProfile.save')}
+          size="lg"
+          fullWidth
+          loading={formState.isSubmitting}
+          onPress={() => void save()}
+          testID="edit-save"
+        />
+      </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-});
