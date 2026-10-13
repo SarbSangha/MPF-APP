@@ -8,15 +8,15 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 
 ## Delivery plan
 
-| Sprint | Scope                                                                                                                        | Status |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                 | Done   |
-| 1      | Home, global search, projects listing with all filters and sort                                                              | Done   |
-| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Done   |
-| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    | Done   |
-| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      | Done   |
-| 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
-| —      | QA hardening, performance pass, store assets, store submission                                                               |        |
+| Sprint | Scope                                                                                                                                                                                          | Status |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                                                                                   | Done   |
+| 1      | Home, global search, projects listing with all filters and sort                                                                                                                                | Done   |
+| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                                                                                  | Done   |
+| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                                                                                      | Done   |
+| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                                                                                        | Done   |
+| 5      | About, careers, contact, privacy, settings, notifications, push (mock registration), analytics events (debug sink), EMI and loan-eligibility calculators. Compare dropped (client question 31) | Done   |
+| —      | QA hardening, performance pass, store assets, store submission                                                                                                                                 |        |
 
 Backend dependencies per sprint: `docs/api-inventory.md` → "Missing for the app" and "Fallbacks".
 
@@ -115,7 +115,20 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   draft is `src/stores/listing-draft-store.ts`. Forms use React Hook Form.
 - Confirmations use `ConfirmSheet` (themed), never the system `Alert`. No "coming soon" rows or
   placeholder features on shipped screens (stores reject them).
-- Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
+- Form screens use `<Screen keyboard>` (react-native-keyboard-controller); never wrap a screen in
+  `KeyboardAvoidingView` (a test fails if one does).
+- Push goes through `src/lib/push.ts` and `src/stores/push-sync.ts`; permission is asked only
+  after a save or an enquiry, never at launch. A notification's `data.url` is mapped by
+  `src/lib/push-link.ts`. See `docs/push.md`.
+- Website page text (About, Careers, Contact, Privacy) is generated into
+  `src/config/info-content.generated.ts` by `node scripts/generate-info-content.mjs`; the licences
+  list by `node scripts/generate-licences.mjs` (re-run after changing dependencies); icons and
+  splash by `bash scripts/generate-app-icons.sh`.
+- Calculator maths lives only in `src/api/domain/calculators.ts`, tested against the website's
+  own results (`src/api/__fixtures__/website-calculators.json`).
+- Analytics via `lib/analytics` typed events (one catalogue; every new event needs an example in
+  `src/lib/__tests__/analytics.test.ts`). Never send personal data to analytics or Sentry: the
+  guard drops events that carry it.
 
 ## Commands
 
