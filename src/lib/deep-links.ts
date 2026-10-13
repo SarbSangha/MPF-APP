@@ -26,8 +26,6 @@ const NO_APP_SCREEN = [
   'market-analysis',
   'property-rate-and-trend',
   'clients-speak',
-  'emi-calculator',
-  'home-loan-calculator',
 ];
 
 const STATIC_PAGES: Record<string, string> = {
@@ -35,6 +33,8 @@ const STATIC_PAGES: Record<string, string> = {
   'contact-us': '/contact',
   'privacy-policy': '/privacy',
   'join-our-team': '/careers',
+  'emi-calculator': '/calculator',
+  'home-loan-calculator': '/calculator?tab=eligibility',
   account: '/profile',
   blog: '/blog',
   projects: '/projects/all',

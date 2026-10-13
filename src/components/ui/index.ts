@@ -28,6 +28,7 @@ export { ProjectHero, PROJECT_HERO_HEIGHT, type ProjectHeroProps } from './Proje
 export { Screen, type ScreenProps } from './Screen';
 export { SearchField, type SearchFieldProps } from './SearchField';
 export { Select, type SelectOption, type SelectProps } from './Select';
+export { SliderField, type SliderFieldProps } from './SliderField';
 export { Skeleton, SkeletonGroup, type SkeletonProps } from './Skeleton';
 export { StickyActionBar, type StickyActionBarProps } from './StickyActionBar';
 export { Text, type TextColor, type TextProps } from './Text';

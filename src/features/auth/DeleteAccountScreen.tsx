@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { maskIndianPhone } from '@/api/domain/lead-validation';
 import { Button, Card, EmptyState, Header, Icon, OtpStep, Screen, Text } from '@/components/ui';
 import { LEADS } from '@/config/leads';
+import { analytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { authSession, useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme';
@@ -33,6 +34,7 @@ export function DeleteAccountScreen() {
   const verify = useCallback(
     async (code: string) => {
       await session.deleteAccount(code);
+      analytics.track({ name: 'delete_account', params: {} });
       setStep('done');
     },
     [session],

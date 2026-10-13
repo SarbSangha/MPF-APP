@@ -1,10 +1,16 @@
 import { logger } from './logger';
 
 /**
- * Typed analytics events. Names mirror the website's GTM / Facebook Pixel events where one
- * exists, so app and web funnels can be compared. Add events here; never call an SDK directly.
+ * The app's analytics: one typed event catalogue (AnalyticsEvent, below), screen views, and a
+ * provider chosen by config. Names follow GA4's recommended events where one exists (view_item,
+ * select_item, generate_lead, login, sign_up, share, search), so app events sit next to the
+ * website's in the same GA4 property once Firebase is connected. Add events here; never call an
+ * SDK directly.
  *
- * Never include personal data (name, phone, email) in event params.
+ * Never put personal data (name, phone, email) in an event. Three things enforce it: the event
+ * types have no such fields; `findPersonalData` drops any event whose keys or values look like
+ * personal data before it reaches a provider; and a test runs every event through it.
+ * Settings → "Share usage statistics" turns everything off.
  */
 /** Which project-screen action set produced a click (src/config/contact.ts). */
 type ActionsMode = 'direct' | 'website';
@@ -55,26 +61,68 @@ export type AnalyticsEvent =
   | { name: 'brochure_request'; params: { projectSlug: string } }
   | { name: 'login'; params: { method: 'otp' } }
   | { name: 'sign_up'; params: { method: 'otp' } }
-  | { name: 'listing_submit'; params: { listingType: string; subType: string; city: string } };
+  | {
+      name: 'post_property_submit';
+      params: { listingType: string; subType: string; city: string; photoCount: number };
+    }
+  | { name: 'calculator_use'; params: { calculator: 'emi' | 'eligibility'; source: string } }
+  | { name: 'notification_open'; params: { topic: string } }
+  | { name: 'delete_account'; params: Record<string, never> };
 
 export interface AnalyticsProvider {
   track(event: AnalyticsEvent): void;
+  /** `name` is the route pattern ("/project/[slug]"), never the URL with its values */
   screen(name: string, params?: Record<string, string>): void;
   setUserId(id: string | null): void;
 }
 
-/** Logs in development, does nothing in release builds. Firebase replaces it in Sprint 5. */
-export const devLoggerProvider: AnalyticsProvider = {
-  track: (event) => logger.debug('[analytics]', event.name, event.params),
-  screen: (name, params) => logger.debug('[analytics] screen', name, params ?? {}),
-  setUserId: (id) => logger.debug('[analytics] user', id),
-};
+/** One entry of the debug sink. */
+export type DebugEntry =
+  | { type: 'event'; name: AnalyticsEvent['name']; params: object; at: number }
+  | { type: 'screen'; name: string; params: object; at: number }
+  | { type: 'user'; id: string | null; at: number };
 
-let provider: AnalyticsProvider = devLoggerProvider;
+const DEBUG_LIMIT = 200;
 
 /**
- * TODO(sprint-5): Firebase Analytics + Meta SDK providers, behind user consent (DPDP Act,
- * App Tracking Transparency on iOS).
+ * The debug sink: logs in development and keeps the last 200 entries in memory (for tests and
+ * for checking what would be sent). Nothing leaves the phone. Used until Firebase is connected.
+ */
+export const debugSink = {
+  entries: [] as DebugEntry[],
+  clear() {
+    this.entries.length = 0;
+  },
+};
+
+function record(entry: DebugEntry) {
+  debugSink.entries.push(entry);
+  if (debugSink.entries.length > DEBUG_LIMIT) debugSink.entries.shift();
+}
+
+export const debugProvider: AnalyticsProvider = {
+  track: (event) => {
+    record({ type: 'event', name: event.name, params: event.params, at: Date.now() });
+    logger.debug('[analytics]', event.name, event.params);
+  },
+  screen: (name, params) => {
+    record({ type: 'screen', name, params: params ?? {}, at: Date.now() });
+    logger.debug('[analytics] screen', name, params ?? {});
+  },
+  setUserId: (id) => {
+    record({ type: 'user', id, at: Date.now() });
+    logger.debug('[analytics] user', id);
+  },
+};
+
+/** @deprecated the old name; use debugProvider */
+export const devLoggerProvider = debugProvider;
+
+let provider: AnalyticsProvider = debugProvider;
+
+/**
+ * Swap the provider (src/config/analytics.ts decides which). Firebase Analytics goes here once
+ * the client's Firebase project exists (client question 30); nothing else changes.
  */
 export function setAnalyticsProvider(next: AnalyticsProvider) {
   provider = next;
@@ -87,14 +135,54 @@ export function setAnalyticsEnabledCheck(check: () => boolean) {
   enabled = check;
 }
 
+const PERSONAL_KEYS =
+  /^(name|first_?name|last_?name|full_?name|phone|mobile|contact|email|e_?mail|address|otp|token|password)$/i;
+const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]{2,}/;
+/** Ten digits starting 6-9 (optionally +91 / 91 / 0 in front), allowing spaces and dashes */
+const INDIAN_MOBILE = /(?:^|\D)(?:\+?91[\s-]?|0)?[6-9]\d(?:[\s-]?\d){8}(?!\d)/;
+
+/**
+ * Why these params must not be sent: a key that names personal data, or a value that looks like
+ * an email address or an Indian mobile number. Null when they are clean.
+ */
+export function findPersonalData(params: object): string | null {
+  for (const [key, value] of Object.entries(params)) {
+    if (PERSONAL_KEYS.test(key)) return `key "${key}"`;
+    if (typeof value === 'string' && (EMAIL.test(value) || INDIAN_MOBILE.test(value))) {
+      return `value of "${key}"`;
+    }
+  }
+  return null;
+}
+
+/** People type phone numbers and emails into search; the query is replaced before sending. */
+function scrub(event: AnalyticsEvent): AnalyticsEvent {
+  if (event.name === 'search' && findPersonalData({ query: event.params.query })) {
+    return { ...event, params: { ...event.params, query: '[redacted]' } };
+  }
+  return event;
+}
+
 export const analytics = {
   track: (event: AnalyticsEvent) => {
-    if (enabled()) provider.track(event);
+    if (!enabled()) return;
+    const safe = scrub(event);
+    const found = findPersonalData(safe.params);
+    if (found) {
+      logger.warn(`[analytics] ${safe.name} dropped: personal data in ${found}`);
+      return;
+    }
+    provider.track(safe);
   },
   screen: (name: string, params?: Record<string, string>) => {
-    if (enabled()) provider.screen(name, params);
+    if (!enabled()) return;
+    if (params && findPersonalData(params)) return;
+    provider.screen(name, params);
   },
+  /** The account id only: never a phone number or an email address */
   setUserId: (id: string | null) => {
-    if (enabled()) provider.setUserId(id);
+    if (!enabled()) return;
+    if (id && findPersonalData({ id })) return;
+    provider.setUserId(id);
   },
 };

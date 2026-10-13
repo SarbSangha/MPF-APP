@@ -1,0 +1,253 @@
+{
+  "emi": [
+    {
+      "input": [5000000, 8.5, 240],
+      "expected": {
+        "emi": "43391.16",
+        "interestPayable": "5413878.40",
+        "totalAmountPaid": 10413878.4
+      }
+    },
+    {
+      "input": [2500000, 9, 180],
+      "expected": {
+        "emi": "25356.66",
+        "interestPayable": "2064198.80",
+        "totalAmountPaid": 4564198.8
+      }
+    },
+    {
+      "input": [10000000, 7.25, 360],
+      "expected": {
+        "emi": "68217.63",
+        "interestPayable": "14558346.80",
+        "totalAmountPaid": 24558346.8
+      }
+    },
+    {
+      "input": [750000, 10.5, 60],
+      "expected": {
+        "emi": "16120.43",
+        "interestPayable": "217225.80",
+        "totalAmountPaid": 967225.8
+      }
+    },
+    {
+      "input": [12500000, 8.75, 300],
+      "expected": {
+        "emi": "102767.95",
+        "interestPayable": "18330385.00",
+        "totalAmountPaid": 30830385
+      }
+    },
+    {
+      "input": [3000000, 6.5, 120],
+      "expected": {
+        "emi": "34064.39",
+        "interestPayable": "1087726.80",
+        "totalAmountPaid": 4087726.8
+      }
+    }
+  ],
+  "eligibility": [
+    {
+      "input": {
+        "monthlyIncome": 100000,
+        "existingEmi": 0,
+        "tenureYears": 20,
+        "interestRate": 8.5,
+        "employmentType": "salaried",
+        "age": 30
+      },
+      "expected": {
+        "interestRate": 8.5,
+        "tenureYears": 20,
+        "requestedTenure": 20,
+        "tenureCapped": false,
+        "eligibleAmount": 5761541.991229406,
+        "monthlyEmi": 50000,
+        "totalInterest": 6238458.008770594,
+        "totalPayable": 12000000,
+        "principalPercent": 48.01284992691171,
+        "interestPercent": 51.98715007308829,
+        "notEligible": false
+      }
+    },
+    {
+      "input": {
+        "monthlyIncome": 150000,
+        "existingEmi": 20000,
+        "tenureYears": 30,
+        "interestRate": 9,
+        "employmentType": "salaried",
+        "age": 45
+      },
+      "expected": {
+        "interestRate": 9,
+        "tenureYears": 15,
+        "requestedTenure": 30,
+        "tenureCapped": true,
+        "eligibleAmount": 5422637.485928177,
+        "monthlyEmi": 55000,
+        "totalInterest": 4477362.514071823,
+        "totalPayable": 9900000,
+        "principalPercent": 54.77411601947654,
+        "interestPercent": 45.22588398052346,
+        "notEligible": false
+      }
+    },
+    {
+      "input": {
+        "monthlyIncome": 80000,
+        "existingEmi": 10000,
+        "tenureYears": 15,
+        "interestRate": 7.5,
+        "employmentType": "self-employed",
+        "age": 35
+      },
+      "expected": {
+        "interestRate": 7.5,
+        "tenureYears": 15,
+        "requestedTenure": 15,
+        "tenureCapped": false,
+        "eligibleAmount": 2804709.0979373134,
+        "monthlyEmi": 26000,
+        "totalInterest": 1875290.9020626866,
+        "totalPayable": 4680000,
+        "principalPercent": 59.92968157985712,
+        "interestPercent": 40.07031842014288,
+        "notEligible": false
+      }
+    },
+    {
+      "input": {
+        "monthlyIncome": 250000,
+        "existingEmi": 0,
+        "tenureYears": 25,
+        "interestRate": 10,
+        "employmentType": "self-employed",
+        "age": 58
+      },
+      "expected": {
+        "interestRate": 10,
+        "tenureYears": 7,
+        "requestedTenure": 25,
+        "tenureCapped": true,
+        "eligibleAmount": 6776625.077934443,
+        "monthlyEmi": 112500,
+        "totalInterest": 2673374.922065557,
+        "totalPayable": 9450000,
+        "principalPercent": 71.71031828502056,
+        "interestPercent": 28.289681714979437,
+        "notEligible": false
+      }
+    },
+    {
+      "input": {
+        "monthlyIncome": 40000,
+        "existingEmi": 25000,
+        "tenureYears": 20,
+        "interestRate": 8.5,
+        "employmentType": "salaried",
+        "age": 30
+      },
+      "expected": {
+        "interestRate": 8.5,
+        "tenureYears": 20,
+        "requestedTenure": 20,
+        "tenureCapped": false,
+        "eligibleAmount": 0,
+        "monthlyEmi": 0,
+        "totalInterest": 0,
+        "totalPayable": 0,
+        "principalPercent": 0,
+        "interestPercent": 0,
+        "notEligible": true
+      }
+    },
+    {
+      "input": {
+        "monthlyIncome": "1,20,000",
+        "existingEmi": "",
+        "tenureYears": 10,
+        "interestRate": 12,
+        "employmentType": "salaried",
+        "age": 28
+      },
+      "expected": {
+        "interestRate": 12,
+        "tenureYears": 10,
+        "requestedTenure": 10,
+        "tenureCapped": false,
+        "eligibleAmount": 4182031.3218838363,
+        "monthlyEmi": 60000,
+        "totalInterest": 3017968.6781161637,
+        "totalPayable": 7200000,
+        "principalPercent": 58.083768359497725,
+        "interestPercent": 41.916231640502275,
+        "notEligible": false
+      }
+    }
+  ],
+  "validate": [
+    {
+      "input": {
+        "monthlyIncome": 500,
+        "interestRate": 8.5,
+        "age": 30,
+        "existingEmi": 0
+      },
+      "expected": "Enter a valid monthly income of at least ₹1,000."
+    },
+    {
+      "input": {
+        "monthlyIncome": 50000,
+        "interestRate": 8.5,
+        "age": 30,
+        "existingEmi": 60000
+      },
+      "expected": "Existing EMI should be less than your monthly income."
+    },
+    {
+      "input": {
+        "monthlyIncome": 50000,
+        "interestRate": 30,
+        "age": 30,
+        "existingEmi": 0
+      },
+      "expected": "Enter an interest rate between 1% and 24%."
+    },
+    {
+      "input": {
+        "monthlyIncome": 50000,
+        "interestRate": 8.5,
+        "age": 17,
+        "existingEmi": 0
+      },
+      "expected": "Enter your age between 18 and 70 years."
+    },
+    {
+      "input": {
+        "monthlyIncome": 50000,
+        "interestRate": 8.5,
+        "age": 30,
+        "existingEmi": 0
+      },
+      "expected": ""
+    }
+  ],
+  "format": [
+    [0, "₹ 0"],
+    [950, "₹ 950"],
+    [125000, "₹ 1,25,000"],
+    [12500000, "₹ 1,25,00,000"],
+    [1234567.6, "₹ 12,34,568"]
+  ],
+  "percent": [
+    [8, "8%"],
+    [8.5, "8.5%"],
+    [10.25, "10.3%"]
+  ],
+  "tenure": [5, 10, 15, 20, 25, 30],
+  "rates": [6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12]
+}

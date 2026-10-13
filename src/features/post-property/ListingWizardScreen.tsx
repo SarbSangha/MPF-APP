@@ -554,8 +554,13 @@ export function ListingWizardScreen() {
       useListingDraftStore.getState().discard();
       await queryClient.invalidateQueries({ queryKey: myListingsKey(user?.id) });
       analytics.track({
-        name: 'listing_submit',
-        params: { listingType: form.listingType, subType: form.subType, city: form.city },
+        name: 'post_property_submit',
+        params: {
+          listingType: form.listingType,
+          subType: form.subType,
+          city: form.city,
+          photoCount: form.photos.length,
+        },
       });
       setPhase('done');
     } catch (error) {

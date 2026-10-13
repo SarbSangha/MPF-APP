@@ -130,6 +130,15 @@ export function ProfileScreen() {
     />
   );
 
+  const calculatorsRow = (
+    <Row
+      icon="calculator-outline"
+      label={t('calc.profileRow')}
+      onPress={() => router.push('/calculator?source=profile' as Href)}
+      testID="profile-calculators"
+    />
+  );
+
   const header = <Header title={t('profile.title')} />;
 
   if (status === 'loading') {
@@ -187,6 +196,8 @@ export function ProfileScreen() {
           </Card>
           <Card padded={false}>
             {enquiriesRow}
+            <Divider />
+            {calculatorsRow}
             <Divider />
             <Row
               icon="settings-outline"
@@ -261,6 +272,8 @@ export function ProfileScreen() {
         </Card>
 
         <Card padded={false}>
+          {calculatorsRow}
+          <Divider />
           <Row
             icon="settings-outline"
             label={t('profile.settings')}

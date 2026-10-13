@@ -90,6 +90,14 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponse: jest.fn(() => null),
 }));
 
+// @react-native-community/slider is a native view; tests get a plain view with the same props
+jest.mock('@react-native-community/slider', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const Slider = (props: Record<string, unknown>) => React.createElement(View, props);
+  return { __esModule: true, default: Slider };
+});
+
 // @gorhom/bottom-sheet's official mock renders sheet content but not the pinned footer
 // (footerComponent), where "Show N projects" lives — render that too.
 jest.mock('@gorhom/bottom-sheet', () => {

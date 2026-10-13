@@ -417,3 +417,27 @@ const styles = StyleSheet.create({
   amenity: { alignItems: 'center' },
   fact: { minWidth: 120, flexShrink: 1 },
 });
+
+/** Opens the EMI calculator with this project's price (when it has one). */
+export function EmiCard({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  return (
+    <Card
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={`${t('calc.open')}. ${t('calc.openSubtitle')}`}
+      style={[styles.row, { gap: theme.spacing.md }]}
+      testID="emi-card"
+    >
+      <Icon name="calculator-outline" size={32} color="primary" />
+      <View style={styles.flex}>
+        <Text variant="title3">{t('calc.open')}</Text>
+        <Text variant="label" color="textMuted">
+          {t('calc.openSubtitle')}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size={20} color="textSubtle" />
+    </Card>
+  );
+}

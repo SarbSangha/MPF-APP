@@ -43,7 +43,8 @@ describe('mapIncomingLink — website URLs', () => {
     ['/portal/dashboard', '/'],
     ['/landing-pages/dholera', '/'],
     ['/eldeco-7-peaks', '/'],
-    ['/emi-calculator', '/'],
+    ['/emi-calculator', '/calculator'],
+    ['/home-loan-calculator', '/calculator?tab=eligibility'],
     ['/some/unknown/path', '/'],
   ])('%s → %s', (path, route) => {
     expect(mapIncomingLink(web(path))).toBe(route);

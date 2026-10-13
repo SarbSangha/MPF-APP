@@ -29,6 +29,7 @@ import {
   Text,
   type IconName,
 } from '@/components/ui';
+import { priceInCrores } from '@/api/domain/city-projects';
 import { whyBullets } from '@/api/domain/project-sections';
 import { catalogQueries } from '@/api/queries';
 import { useOpenProject } from '@/hooks/useOpenProject';
@@ -41,6 +42,7 @@ import { FloorPlansSection, GallerySection, KeyFacts, OverviewSection } from './
 import {
   AmenitiesSection,
   BrochureCard,
+  EmiCard,
   BuilderSection,
   FaqSection,
   LocationSection,
@@ -197,6 +199,19 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
   const after = (
     <>
       <BrochureCard projectName={project.projectName} onPress={actions.brochure} />
+      <EmiCard
+        onPress={() => {
+          const crores = priceInCrores(project.projectPrice);
+          const query = [
+            crores ? `price=${Math.round(crores * 1e7)}` : '',
+            `project=${encodeURIComponent(project.projectName)}`,
+            'source=project',
+          ]
+            .filter(Boolean)
+            .join('&');
+          router.push(`/calculator?${query}` as Href);
+        }}
+      />
       {related.priceRange.length ? (
         <ProjectCarousel
           title={t('project.priceRangeTitle')}

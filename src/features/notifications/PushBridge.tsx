@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmSheet, type ConfirmSheetHandle } from '@/components/ui';
+import { analytics } from '@/lib/analytics';
 import {
   notificationThatOpenedApp,
   onNotificationOpened,
@@ -37,6 +38,7 @@ export function PushBridge() {
     void setupPush((topic) => useSettingsStore.getState().notifications[topic]);
     const open = (item: ReceivedNotification) => {
       usePushStore.getState().addToInbox(item);
+      analytics.track({ name: 'notification_open', params: { topic: item.topic } });
       router.push(item.route as Href);
     };
     const stopReceived = onNotificationReceived((item) => usePushStore.getState().addToInbox(item));

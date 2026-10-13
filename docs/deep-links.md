@@ -34,7 +34,7 @@ App-scheme links also work: `mypropertyfact://project/ace-hanei` (production),
 | `/blog/{slug}`                                                                                                                               | `/blog/{slug}`                                                | Article             | Done   |
 | `/about-us` · `/contact-us` · `/privacy-policy` · `/join-our-team`                                                                           | `/about` · `/contact` · `/privacy` · `/careers`               | Content pages       | 5      |
 | `/account`                                                                                                                                   | `/profile`                                                    | Profile tab         | 4–5    |
-| `/portal/*`, `/admin/*`, `/landing-pages/*`, `/eldeco-*`, `/properties/*`, calculators, web stories, anything else                           | `/`                                                           | Home                | —      |
+| `/portal/*`, `/admin/*`, `/landing-pages/*`, `/eldeco-*`, `/properties/*`, web stories, anything else                                        | `/`                                                           | Home                | —      |
 
 **Project vs listing**: both live at the website root. A slug is a listing only when
 `parseSeoListingSlug` (`src/api/domain/seo-listing.ts`, one tested table of every website pattern)
