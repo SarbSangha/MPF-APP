@@ -1,0 +1,36 @@
+# A form with the keyboard open: the next button stays reachable (Android edge-to-edge).
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Keyboard open → form button reachable
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-profile'
+- extendedWaitUntil:
+    visible:
+      id: 'profile-settings'
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: 'profile-user'
+    file: subflows/logout.yaml
+- tapOn:
+    id: 'profile-login'
+- tapOn:
+    id: 'login-phone'
+- inputText: '9811077889'
+# The keyboard is still open: consent and Send code are tapped without closing it
+- tapOn:
+    id: 'login-consent'
+- assertVisible:
+    id: 'login-send'
+- tapOn:
+    id: 'login-send'
+- extendedWaitUntil:
+    visible:
+      id: 'login-otp'
+    timeout: 20000
+- assertVisible: 'Resend code in \d+s'

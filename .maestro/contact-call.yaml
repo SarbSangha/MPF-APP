@@ -1,0 +1,49 @@
+# Website link → Contact us → Call opens the dialler with the sales number → Request a callback
+# opens the lead form.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Contact → call → callback form
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/contact-us'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'contact'
+    timeout: 30000
+- assertVisible: '.*Sector 142 Noida.*'
+- assertVisible:
+    id: 'contact-whatsapp'
+- assertVisible:
+    id: 'contact-maps'
+
+# Call: the phone app opens with the number filled in (nothing is dialled)
+- tapOn:
+    id: 'contact-call'
+- extendedWaitUntil:
+    visible: '.*89200.?24793.*'
+    timeout: 15000
+# Back from the Phone app does not reliably return here; come back through the link
+- openLink:
+    link: 'https://www.mypropertyfact.in/contact-us'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'contact'
+    timeout: 20000
+
+- scrollUntilVisible:
+    element:
+      id: 'contact-enquire'
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+- tapOn:
+    id: 'contact-enquire'
+- extendedWaitUntil:
+    visible:
+      id: 'lead-form'
+    timeout: 20000

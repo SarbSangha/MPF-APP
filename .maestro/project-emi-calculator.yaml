@@ -1,0 +1,38 @@
+# Project → EMI calculator, with the loan amount prefilled from the project's price.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Project → EMI calculator prefilled
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- openLink:
+    link: 'https://www.mypropertyfact.in/ace-hanei'
+    autoVerify: true
+- extendedWaitUntil:
+    visible:
+      id: 'key-facts'
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'emi-card'
+    direction: DOWN
+    timeout: 90000
+    speed: 90
+    centerElement: true
+- tapOn:
+    id: 'emi-card'
+- extendedWaitUntil:
+    visible:
+      id: 'calc-emi'
+    timeout: 20000
+- assertVisible: '.*80% of the price of ACE Hanei.*'
+- assertVisible:
+    id: 'calc-emi-value'
+- assertVisible: 'Monthly EMI'
+
+# The other calculator is one tap away
+- tapOn:
+    id: 'calc-tab-eligibility'
+- assertVisible:
+    id: 'calc-eligibility'

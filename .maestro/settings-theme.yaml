@@ -1,0 +1,43 @@
+# Profile → Settings → change the theme → licences → back.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Settings → theme change
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-profile'
+- extendedWaitUntil:
+    visible:
+      id: 'profile-settings'
+    timeout: 20000
+- tapOn:
+    id: 'profile-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings'
+    timeout: 15000
+- assertVisible: 'Appearance'
+- tapOn: 'Dark'
+- assertVisible: 'Notifications'
+- tapOn: 'Light'
+- tapOn: 'Same as phone'
+
+# Notification switches and the version are on the same screen
+- assertVisible: 'New projects'
+- scrollUntilVisible:
+    element:
+      id: 'settings-licences'
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+- assertVisible: 'Version'
+- tapOn:
+    id: 'settings-licences'
+- extendedWaitUntil:
+    visible: 'This app is built with \d+ open-source packages\.'
+    timeout: 15000
+- pressKey: Back
+- assertVisible:
+    id: 'settings'
