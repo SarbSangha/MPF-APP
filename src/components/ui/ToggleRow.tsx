@@ -62,7 +62,7 @@ export function ToggleRow({
           value={value}
           disabled={disabled}
           trackColor={{ false: theme.colors.borderStrong, true: theme.colors.primary }}
-          thumbColor={theme.colors.surface}
+          thumbColor={theme.colors.onHeader}
         />
       </View>
     </Pressable>
