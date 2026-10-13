@@ -139,6 +139,20 @@ export function SettingsScreen() {
         <Section title={t('settings.about')}>
           <Card padded={false}>
             <ListRow
+              icon="business-outline"
+              label={t('info.about')}
+              onPress={() => router.push('/about')}
+              testID="settings-about"
+            />
+            <ListDivider />
+            <ListRow
+              icon="briefcase-outline"
+              label={t('info.careers')}
+              onPress={() => router.push('/careers')}
+              testID="settings-careers"
+            />
+            <ListDivider />
+            <ListRow
               icon="shield-checkmark-outline"
               label={t('settings.privacyPolicy')}
               onPress={() => router.push('/privacy')}

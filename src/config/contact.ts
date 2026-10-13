@@ -19,3 +19,10 @@ export const PROJECT_ACTIONS: { readonly mode: ProjectActionsMode } = { mode: 'd
 
 /** WhatsApp number the website's project page uses (lib/projectExpertAdviceLead.js MPF_WHATSAPP_E164). */
 export const WHATSAPP_E164 = SALES_PHONE.e164;
+
+/**
+ * Where "Apply by email" on the Careers page sends applications. The website uploads the CV to
+ * the live API instead, which the app must not do.
+ * TODO(client question 29): replace this placeholder with the real careers/HR address.
+ */
+export const CAREERS_EMAIL = 'social@mypropertyfact.com';

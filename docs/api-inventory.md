@@ -179,6 +179,18 @@ only; refuses in production builds) and an API stub documenting the expected con
 The mock accounts, their saved projects and their listings live on the device
 (`src/api/mock-backend.ts`, MMKV), so an account survives logout and restarts like a real one.
 
+## 5c. Website analytics and info pages (Sprint 5, 13 Oct 2026)
+
+- **Analytics on the website**: GA4 `G-QCFJENDW3M`, Google Tag Manager `GTM-WL4BBZM8`, four Google
+  Ads tags (`AW-11480562062`, `AW-16457709652`, `AW-17708520580`, `AW-17892647835`) and Microsoft
+  Clarity. No Meta pixel. The app logs to a debug sink until a Firebase project exists (question 30).
+- **Info pages** (About, Careers, Contact, Privacy) are static text in the website's code, not in
+  the API. Job openings are `_global_components/job-description.json` (5 roles). There is no
+  Terms page, no Disclaimer page and no Compare feature.
+- **Careers application**: the website POSTs a form with a CV to `career` (multipart). The app
+  offers "Apply by email" instead and never writes to the API.
+- **Calculators**: `/emi-calculator` (EMI) and `/home-loan-calculator` (loan eligibility).
+
 ## 6. Write endpoints (documented from code — **not called**)
 
 | Endpoint                                                                       | Used for                                                          | Body (from website code)                                                                                                                                               |
@@ -421,6 +433,9 @@ would pair them with the 42 projects that have no city).
 | 28  | **Post Property for app users**: `POST/GET user/property-listings` accepting `Authorization: Bearer` (today: website cookie session only). Contract: `src/api/listings/api.ts` | Post Property is built on a mock service; nothing can be submitted for real                                                                                                                                                        |
 | 29  | **Saved projects merge/replace** endpoints (see #5). Contract: `src/api/saved/api.ts`                                                                                          | Saved sync runs on the mock account                                                                                                                                                                                                |
 | 30  | **City ids** on a light cities endpoint (see #1)                                                                                                                               | The listing body's `cityId` is sent as null: the app's static city list has no ids                                                                                                                                                 |
+| 31  | **SECURITY: `GET career` is public and returns job applicants' personal data** (name, email, phone, CV file name). Require admin authentication                                | Found 13 Oct 2026 while looking for job openings. The app does not call it. Fix on the backend now, independent of the app                                                                                                         |
+| 32  | **Push token registration**: `POST/DELETE` a device token (with the user id when signed in; removed on logout and account deletion). Contract: `src/api/push/api.ts`           | Push is built on a mock registration                                                                                                                                                                                               |
+| 33  | **Info page content from the CMS** (About, Careers and its openings, Contact, Privacy)                                                                                         | The website keeps this text in its code; the app carries a generated copy (`scripts/generate-info-content.mjs`)                                                                                                                    |
 
 **Priority for the backend team** (blocks app sprints): #3 OTP-verified enquiry (Sprint 3) and the
 security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · #1 light cities ·
@@ -505,6 +520,19 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
     hidden fields. Please check the website.
 28. **My enquiries** lists what was sent from this phone only (no server history exists for app
     users). Should the backend provide an enquiry history per account?
+29. **Careers address**: "Apply by email" sends to `social@mypropertyfact.com` as a placeholder
+    (`CAREERS_EMAIL` in `src/config/contact.ts`). What is the real careers/HR address?
+30. **Firebase project**: please create a Firebase project on the company Google account, ideally
+    linked to the website's GA4 property `G-QCFJENDW3M` (app streams in the same property). It is
+    needed for push (FCM) and for analytics. `google-services.json` then goes into EAS as a file
+    environment variable; it is never committed.
+31. **Compare projects**: (a) do you want a compare feature in the app and on the website? It was
+    dropped from Sprint 5 because the website has none. (b) The website's Home FAQ says "MyPropertyFact
+    lets you compare real estate projects side by side", but no such feature exists.
+32. **Privacy policy and the app (legal)**: the policy is copied from the website as it is. For the
+    Play Store data-safety form it must also say what the app collects: push token, device
+    information, photos chosen for Post Property, and usage analytics.
+33. **Disclaimer page**: the website has none, so the app has none.
 
 ## Brand (for design work)
 
