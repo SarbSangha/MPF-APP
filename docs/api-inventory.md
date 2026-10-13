@@ -471,6 +471,12 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
     enough for the CRM / attribution?
 22. **Email on lead forms**: the website requires an email; the app does too for parity
     (`LEADS.emailRequired`). On mobile an optional email usually converts better — make it optional?
+23. **Terms of use**: the website has a Privacy Policy page but no terms page, so the app's login
+    consent names only the Privacy Policy. Should a terms page be added (stores expect one for
+    apps with accounts)?
+24. **Delete account, what is kept**: the app says enquiries already sent to the sales team stay
+    with them and can be removed on request. Please confirm the wording with legal, and the
+    contact channel for those requests.
 
 ## Brand (for design work)
 

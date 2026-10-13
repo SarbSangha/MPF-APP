@@ -1,0 +1,18 @@
+# From the Profile tab, signed in: Log out and confirm. Ends on the signed-out Profile.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+---
+- scrollUntilVisible:
+    element:
+      id: 'profile-logout'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'profile-logout'
+- assertVisible: 'Log out\?'
+# The confirm button of the system dialog
+- tapOn:
+    id: 'android:id/button1'
+- extendedWaitUntil:
+    visible:
+      id: 'profile-guest'
+    timeout: 20000

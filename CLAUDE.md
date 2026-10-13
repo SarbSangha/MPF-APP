@@ -105,6 +105,11 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
 - Connectivity comes from `src/lib/network.ts` (expo-network), never from guessing by errors.
 - Project screen actions follow `PROJECT_ACTIONS.mode` (`src/config/contact.ts`); tests that
   touch React Query use `settleQueries` from `src/test-utils/render.tsx`.
+- Accounts go through the session manager (`authSession()` in `src/stores/auth-store.ts`), never
+  a service directly: it owns the tokens (secure store only), refresh and sign-out. Services are
+  chosen in `src/config/auth.ts` (mock until backend #2). Code steps use `OtpStep` +
+  `src/lib/otp-machine.ts`. A new store holding user data must be cleared in
+  `src/stores/user-data.ts` (a test lists the stores).
 - Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
 
 ## Commands

@@ -1,0 +1,61 @@
+# Profile (signed out) → Login with the test code → Profile (signed in) → Edit profile → Log out.
+# Mock account service: nothing is sent to a server. Starts signed out (the flow logs out at the end).
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Login (mock) → profile → logout
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-profile'
+# A previous run that failed half-way may have left the account signed in
+- runFlow:
+    when:
+      visible:
+        id: 'profile-user'
+    file: subflows/logout.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'profile-guest'
+    timeout: 20000
+- tapOn:
+    id: 'profile-login'
+
+# Number + consent → code
+- tapOn:
+    id: 'login-phone'
+- inputText: '9811022233'
+- tapOn:
+    id: 'login-consent'
+- tapOn:
+    id: 'login-send'
+- extendedWaitUntil:
+    visible:
+      id: 'login-otp'
+    timeout: 20000
+- assertVisible: 'Resend code in \d+s'
+- tapOn:
+    id: 'login-otp-input'
+- inputText: '2468'
+
+# Signed in: back on Profile
+- extendedWaitUntil:
+    visible:
+      id: 'profile-user'
+    timeout: 20000
+- assertVisible: '\+91 98110 22233'
+- assertVisible: 'Delete account'
+
+# Edit profile screen opens with the number locked
+- tapOn:
+    id: 'profile-edit'
+- assertVisible: 'Your number is your login and can’t be changed here.'
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      id: 'profile-user'
+    timeout: 10000
+
+- runFlow: subflows/logout.yaml
+- assertVisible: 'Sign in to My Property Fact'

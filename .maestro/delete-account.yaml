@@ -1,0 +1,75 @@
+# Login (mock) → Profile → Delete account → confirm with the test code → account gone.
+# Mock account service: nothing is sent to a server.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+name: Delete account (mock)
+tags:
+  - smoke
+---
+- runFlow: subflows/launch.yaml
+
+- tapOn:
+    id: 'tab-profile'
+- runFlow:
+    when:
+      visible:
+        id: 'profile-guest'
+    commands:
+      - tapOn:
+          id: 'profile-login'
+      - tapOn:
+          id: 'login-phone'
+      - inputText: '9811044556'
+      - tapOn:
+          id: 'login-consent'
+      - tapOn:
+          id: 'login-send'
+      - extendedWaitUntil:
+          visible:
+            id: 'login-otp'
+          timeout: 20000
+      - tapOn:
+          id: 'login-otp-input'
+      - inputText: '2468'
+- extendedWaitUntil:
+    visible:
+      id: 'profile-user'
+    timeout: 20000
+
+# Two taps from Profile: Delete account → Send code to delete
+- scrollUntilVisible:
+    element:
+      id: 'profile-delete'
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'profile-delete'
+- assertVisible: 'What is deleted'
+- assertVisible: 'What we keep'
+# The login code was sent moments ago: wait out the 30 s resend rule (Maestro has no sleep)
+- extendedWaitUntil:
+    visible: 'waiting for the resend cooldown'
+    timeout: 31000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: 'delete-send'
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: 'delete-send'
+- extendedWaitUntil:
+    visible:
+      id: 'delete-otp'
+    timeout: 40000
+- tapOn:
+    id: 'delete-otp-input'
+- inputText: '2468'
+- extendedWaitUntil:
+    visible: 'Your account was deleted'
+    timeout: 20000
+- tapOn: 'Back to Home'
+- assertVisible: 'Buy'
+- tapOn:
+    id: 'tab-profile'
+- assertVisible:
+    id: 'profile-guest'
