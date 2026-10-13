@@ -1,0 +1,20 @@
+# Known issues
+
+Open items to investigate in the release QA phase. Add the date and what was seen; remove an
+entry when it is fixed and verified on a device.
+
+| #   | Area               | Issue                                                                                                                                                                                                                                                                                                                                                                                                                                                | Seen        |
+| --- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1   | E2E (Maestro)      | **`lead-enquire-otp` is flaky.** On a freshly booted emulator with the on-screen keyboard showing, "scroll until `lead-consent` is visible" timed out after the email was typed. The same flow passed in the earlier runs that day (emulator without the on-screen keyboard). Not yet investigated.                                                                                                                                                  | 13 Oct 2026 |
+| 2   | Forms and keyboard | **The on-screen keyboard can cover the bottom of a form on Android** (edge-to-edge). Seen in `post-property`: with a field focused, "Save and continue" was behind the keyboard, so the flow could not find it. Likely the same cause as #1. The lead form, login, edit profile and the Post Property wizard all use `KeyboardAvoidingView` with no behaviour on Android. Untested fix: `behavior="padding"` on Android too; verify on a real phone. | 13 Oct 2026 |
+| 3   | E2E (Maestro)      | **`stopApp` / `killApp` do not stop the development build** on this setup, so state leaked between flows (`maestro test .maestro`). Use `bash scripts/e2e.sh`, which force-stops the app with adb before each flow.                                                                                                                                                                                                                                  | 13 Oct 2026 |
+| 4   | E2E (Maestro)      | **The development build's floating "Tools" button can swallow a tap** near the bottom right of the screen. Flows centre the element before tapping where this happened.                                                                                                                                                                                                                                                                              | 13 Oct 2026 |
+| 5   | Emulator           | **The emulator degrades or exits after hours of use** on this PC (memory pressure): adb drops, timings triple. Reboot it before measuring or before a full E2E run.                                                                                                                                                                                                                                                                                  | 12 Oct 2026 |
+
+## Last full E2E run (Sprint 4)
+
+13 Oct 2026, 1:40 PM, development build `a462925a`, `bash scripts/e2e.sh`: **14 of 15 passed**;
+`tabs` failed because the emulator dropped its adb connection (it passed on re-run). After that
+run the emulator was restarted with the on-screen keyboard showing, and `tabs` and `search-ace`
+were adjusted for it and pass individually; `lead-enquire-otp` and `post-property` failed once
+each on that emulator (issues 1 and 2) and were not re-run.

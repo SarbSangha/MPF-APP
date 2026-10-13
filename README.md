@@ -75,7 +75,7 @@ npm run typecheck      # tsc --noEmit
 npm run format         # Prettier (format:check in CI)
 npx expo-doctor        # dependency/config health
 npm run parity         # website ↔ app listing parity (live, GET only)
-maestro test .maestro  # end-to-end (dev build + Metro running)
+bash scripts/e2e.sh    # end-to-end, each flow from a cold start (dev build + Metro running)
 ```
 
 A pre-commit hook runs lint-staged and the typecheck. GitHub Actions runs lint, format check,

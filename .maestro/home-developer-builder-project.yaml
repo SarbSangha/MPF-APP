@@ -6,10 +6,12 @@ tags:
 ---
 - runFlow: subflows/launch.yaml
 
+# Centred, so the tap can't land on the development build's floating Tools button
 - scrollUntilVisible:
     element: 'View all Top developers'
     direction: DOWN
     timeout: 40000
+    centerElement: true
 - tapOn: 'View all Top developers'
 - extendedWaitUntil:
     visible:

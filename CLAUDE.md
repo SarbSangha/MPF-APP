@@ -126,7 +126,7 @@ npm run lint                 # ESLint
 npm run typecheck            # tsc --noEmit
 npm run format               # Prettier
 npx expo-doctor              # dependency/config health
-maestro test .maestro        # e2e on the emulator (Metro + adb reverse tcp:8081 tcp:8081)
+bash scripts/e2e.sh          # e2e on the emulator, each flow from a cold start (Metro running)
 npm run parity               # website ↔ app listing parity (live, GET only, by hand)
 npx eas-cli@latest build --profile development --platform android   # cloud dev build
 ```
@@ -135,3 +135,11 @@ Run `npm run lint`, `npm run typecheck` and `npm test` before calling a task don
 hook runs lint-staged + typecheck; CI runs lint, format check, typecheck and tests.
 
 After adding routes, restart Metro if typecheck complains about stale typed routes.
+
+## Testing discipline (E2E and measurements)
+
+- While building, run only the affected Maestro flows (`bash scripts/e2e.sh <word>`).
+- Run the full suite once, at the end of a sprint.
+- If a flow fails, re-run only that flow once. If it fails again, list it in
+  `docs/known-issues.md` and move on.
+- Never repeat a full run or a measurement more than twice.

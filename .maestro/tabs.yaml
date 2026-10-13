@@ -12,6 +12,13 @@ tags:
 - tapOn:
     id: 'tab-search'
 - assertVisible: 'Popular cities'
+# The search field takes focus; when the keyboard is up it covers the tab bar
+- runFlow:
+    when:
+      notVisible:
+        id: 'tab-saved'
+    commands:
+      - pressKey: Back
 
 - tapOn:
     id: 'tab-saved'

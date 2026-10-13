@@ -24,6 +24,8 @@ appId: ${APP_ID || "in.mypropertyfact.app.dev"}
     timeout: 90000
 - tapOn:
     id: 'tab-index'
-- extendedWaitUntil:
-    visible: 'Buy'
+# Home may still be scrolled if the app was already running (see scripts/e2e.sh)
+- scrollUntilVisible:
+    element: 'Buy'
+    direction: UP
     timeout: 30000
