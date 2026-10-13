@@ -34,6 +34,8 @@ const sentryPlugin: [string, Record<string, string>][] =
     : [];
 
 const BRAND_GREEN = '#0D5834';
+/** The dark theme's background (src/theme/colors.ts), for the dark splash */
+const DARK_BACKGROUND = '#0B0F0E';
 const APP_ID = `in.mypropertyfact.app${VARIANT.idSuffix}`;
 
 /**
@@ -51,11 +53,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   owner: 'sarbjeet1',
   version: '1.0.0',
   orientation: 'portrait',
-  icon: './assets/images/icon.png', // TODO(design): replace Expo placeholder icons
+  // Icons and splash are generated from assets/images/logo-source.png by
+  // scripts/generate-app-icons.sh (gold symbol on Heritage green).
+  icon: './assets/images/icon.png',
   scheme: `mypropertyfact${VARIANT.schemeSuffix}`,
   userInterfaceStyle: 'automatic',
   ios: {
-    icon: './assets/expo.icon',
     bundleIdentifier: APP_ID,
     supportsTablet: true,
     associatedDomains: WEB_HOSTS.map((host) => `applinks:${host}`),
@@ -65,7 +68,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     adaptiveIcon: {
       backgroundColor: BRAND_GREEN,
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -90,7 +92,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         backgroundColor: BRAND_GREEN,
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        // The image is a padded square (the symbol is its middle 55 %)
+        imageWidth: 200,
+        dark: {
+          backgroundColor: DARK_BACKGROUND,
+          image: './assets/images/splash-icon.png',
+        },
       },
     ],
     // Inter is embedded in the native app (no runtime font loading: ~0.6 s off cold start).
