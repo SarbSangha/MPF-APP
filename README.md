@@ -137,6 +137,19 @@ node scripts/generate-builder-logos.mjs    # builder slug → logo map for the b
 Both read the heavy builders endpoint once (GET) so the app never has to. Re-run when builders or
 logos change on the website.
 
+## Accounts, saved sync and Post Property (mock until the backend has app endpoints)
+
+Login, profile, delete account, saved-project sync and Post Property run on mock services
+(`src/config/auth.ts`). Nothing is sent anywhere; accounts live on the device.
+
+- Login code in development and staging builds: **2468**. Production builds refuse the mock.
+- Any valid Indian mobile number creates a test account; it survives logout and restarts.
+- Logout clears saved projects, recent items, enquiries and the listing draft from the phone;
+  saved projects return from the (mock) account at the next login.
+- Post Property: six steps, draft saved on the phone after each one, photos from the camera or
+  gallery (needs the development build with `expo-image-picker`). Submitted listings show under
+  Post → My listings as "Under review".
+
 ## Lead forms (mock until the backend has app lead endpoints)
 
 Every form (Enquire, Get price, Brochure, Request callback, Expert Advice) runs against

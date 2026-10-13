@@ -14,7 +14,7 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 | 1      | Home, global search, projects listing with all filters and sort                                                              | Done   |
 | 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                | Done   |
 | 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                    | Done   |
-| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      | Next   |
+| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                      | Done   |
 | 5      | About, careers, contact, privacy, settings, notifications, push, account deletion, analytics events, EMI calculator, compare |        |
 | —      | QA hardening, performance pass, store assets, store submission                                                               |        |
 
@@ -110,6 +110,11 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   chosen in `src/config/auth.ts` (mock until backend #2). Code steps use `OtpStep` +
   `src/lib/otp-machine.ts`. A new store holding user data must be cleared in
   `src/stores/user-data.ts` (a test lists the stores).
+- Post Property rules (options, which fields a type shows, validation, request body, photo rules)
+  live only in `src/api/domain/post-property.ts`; photos go through `src/lib/photos.ts`; the
+  draft is `src/stores/listing-draft-store.ts`. Forms use React Hook Form.
+- Confirmations use `ConfirmSheet` (themed), never the system `Alert`. No "coming soon" rows or
+  placeholder features on shipped screens (stores reject them).
 - Analytics via `lib/analytics` typed events; never send personal data to analytics or Sentry.
 
 ## Commands
