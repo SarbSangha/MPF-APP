@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { FEATURES } from '@/config/features';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -77,6 +78,7 @@ export function setPushRegistrationService(next: PushRegistrationService | null)
  * prompt only follows a "yes". Never called at launch.
  */
 export async function suggestPushPermission(): Promise<void> {
+  if (!FEATURES.push) return;
   if (usePushStore.getState().promptSeen) return;
   const permission = await getPushPermission();
   if (permission.status === 'undetermined') usePushStore.setState({ promptRequested: true });
@@ -100,6 +102,7 @@ export async function answerPushPrompt(
  * preferences change. Without a token (no FCM credentials yet) nothing is registered.
  */
 export async function registerForPush(userId: string | null): Promise<boolean> {
+  if (!FEATURES.push) return false;
   try {
     if ((await getPushPermission()).status !== 'granted') return false;
     const token = await getPushToken();

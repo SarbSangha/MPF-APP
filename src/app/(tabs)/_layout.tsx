@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/ui';
+import { FEATURES } from '@/config/features';
 import { useTheme } from '@/theme';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
@@ -25,8 +26,14 @@ const TABS: {
     icon: 'add-circle-outline',
     activeIcon: 'add-circle',
   },
-  { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline', activeIcon: 'person' },
+  // Without accounts (production v1.0) the Profile tab is "More": saved, enquiries, settings
+  FEATURES.accounts
+    ? { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline', activeIcon: 'person' }
+    : { name: 'profile', labelKey: 'tabs.more', icon: 'menu-outline', activeIcon: 'menu' },
 ];
+
+/** Tabs this build leaves out (src/config/features.ts) */
+const HIDDEN = new Set(FEATURES.postProperty ? [] : ['post-property']);
 
 /** Bottom tabs: Home, Search, Saved, Post Property, Profile. Each tab keeps its own state. */
 export default function TabLayout() {
@@ -66,6 +73,8 @@ export default function TabLayout() {
             title: t((tab.shortKey ?? tab.labelKey) as 'tabs.home'),
             tabBarAccessibilityLabel: t(tab.labelKey as 'tabs.home'),
             tabBarButtonTestID: `tab-${tab.name}`,
+            // null hides the tab (the route redirects Home)
+            ...(HIDDEN.has(tab.name) ? { href: null } : {}),
             tabBarIcon: ({ color, focused, size }) => (
               <Ionicons name={focused ? tab.activeIcon : tab.icon} color={color} size={size} />
             ),

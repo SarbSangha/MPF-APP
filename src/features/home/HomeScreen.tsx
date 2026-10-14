@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { FEATURES } from '@/config/features';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -69,14 +70,16 @@ function HomeHeader({ onPickCity }: { onPickCity: () => void }) {
             <Icon name="chevron-down" size={16} color="onHeaderMuted" />
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.notifications')}
-          onPress={() => router.push('/notifications')}
-          style={[styles.center, { width: theme.layout.minTouch, height: theme.layout.minTouch }]}
-        >
-          <Icon name="notifications-outline" size={24} color="onHeader" />
-        </Pressable>
+        {FEATURES.push ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('home.notifications')}
+            onPress={() => router.push('/notifications')}
+            style={[styles.center, { width: theme.layout.minTouch, height: theme.layout.minTouch }]}
+          >
+            <Icon name="notifications-outline" size={24} color="onHeader" />
+          </Pressable>
+        ) : null}
       </View>
 
       {/* Looks like a search box; opens the Search tab, which focuses its field */}

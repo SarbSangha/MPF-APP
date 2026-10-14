@@ -53,6 +53,7 @@ export const en = {
   },
   profile: {
     title: 'Profile',
+    moreTitle: 'More',
     guestTitle: 'Sign in to My Property Fact',
     guestMessage: 'One account for everything you do here.',
     benefits: {
@@ -581,6 +582,8 @@ export const en = {
     count_one: '{{count}} saved project',
     count_other: '{{count}} saved projects',
     syncNote: 'Saved on this phone. Sign in to keep them on your account.',
+    /** Builds without accounts (production v1.0) */
+    localNote: 'Saved on this phone.',
     synced: 'Synced to your account',
     remove: 'Remove {{name}} from saved',
     undo: 'Undo',
@@ -682,6 +685,8 @@ export const en = {
     /** Visible tab label; fits 360 dp phones. Screen readers hear postProperty. */
     postPropertyShort: 'Post',
     profile: 'Profile',
+    /** The Profile tab in builds without accounts (production v1.0) */
+    more: 'More',
   },
   /** Placeholder screens (Sprint 0 shell): title + what will be built */
   screens: {

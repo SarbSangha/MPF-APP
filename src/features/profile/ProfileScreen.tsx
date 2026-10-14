@@ -1,4 +1,5 @@
 import { router, type Href } from 'expo-router';
+import { FEATURES } from '@/config/features';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -140,6 +141,36 @@ export function ProfileScreen() {
   );
 
   const header = <Header title={t('profile.title')} />;
+
+  // Builds without accounts (production v1.0): the "More" tab, no login
+  if (!FEATURES.accounts) {
+    return (
+      <Screen scroll header={<Header title={t('profile.moreTitle')} />}>
+        <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="profile-more">
+          <Card padded={false}>
+            <Row
+              icon="heart-outline"
+              label={t('profile.saved')}
+              value={t('profile.savedCount', { count: savedCount })}
+              onPress={() => router.push('/saved')}
+              testID="profile-saved"
+            />
+            <Divider />
+            {enquiriesRow}
+            <Divider />
+            {calculatorsRow}
+            <Divider />
+            <Row
+              icon="settings-outline"
+              label={t('profile.settings')}
+              onPress={() => router.push('/settings')}
+              testID="profile-settings"
+            />
+          </Card>
+        </View>
+      </Screen>
+    );
+  }
 
   if (status === 'loading') {
     return (

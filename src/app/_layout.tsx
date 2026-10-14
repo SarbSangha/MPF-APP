@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
+import { FEATURES } from '@/config/features';
 import { PushBridge } from '@/features/notifications/PushBridge';
 import { AnalyticsBridge } from '@/features/shell/AnalyticsBridge';
 import { AppProviders } from '@/features/shell/AppProviders';
@@ -51,7 +52,7 @@ function RootLayout() {
         <Stack.Screen name="enquiry" options={{ presentation: 'modal' }} />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />
       </Stack>
-      <PushBridge />
+      {FEATURES.push ? <PushBridge /> : null}
       <AnalyticsBridge />
     </AppProviders>
   );

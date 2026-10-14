@@ -1,4 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
+import { FEATURES } from '@/config/features';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +50,11 @@ export function SavedScreen() {
                 {t('saved.count', { count: projects.length })}
               </Text>
               <Text variant="caption" color="textMuted">
-                {signedIn ? t('saved.synced') : t('saved.syncNote')}
+                {signedIn
+                  ? t('saved.synced')
+                  : FEATURES.accounts
+                    ? t('saved.syncNote')
+                    : t('saved.localNote')}
               </Text>
             </View>
           ) : null

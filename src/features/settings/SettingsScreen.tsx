@@ -25,6 +25,7 @@ import { clearDownloadedData } from '@/lib/cache';
 import { useAuthStore } from '@/stores/auth-store';
 import { useRecentSearchStore } from '@/stores/recent-search-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
+import { FEATURES } from '@/config/features';
 import { NOTIFICATION_TOPICS, useSettingsStore } from '@/stores/settings-store';
 import { useTheme, useThemePreference, type SchemePreference } from '@/theme';
 
@@ -96,32 +97,34 @@ export function SettingsScreen() {
           </Card>
         </Section>
 
-        <Section title={t('settings.notifications')}>
-          {push.off ? (
-            <PermissionCard
-              title={t('push.offTitle')}
-              message={push.blocked ? t('push.blockedMessage') : t('push.offMessage')}
-              actionLabel={push.blocked ? t('push.openSettings') : t('push.turnOn')}
-              actionIcon={push.blocked ? 'settings-outline' : 'notifications-outline'}
-              onAction={push.blocked ? push.openSettings : push.turnOn}
-              testID="push-permission"
-            />
-          ) : null}
-          <Card padded={false}>
-            {NOTIFICATION_TOPICS.map((topic, index) => (
-              <View key={topic}>
-                {index ? <ListDivider /> : null}
-                <ToggleRow
-                  label={t(`settings.topics.${topic}.label`)}
-                  description={t(`settings.topics.${topic}.description`)}
-                  value={notifications[topic]}
-                  onValueChange={(value) => setNotification(topic, value)}
-                  testID={`settings-notify-${topic}`}
-                />
-              </View>
-            ))}
-          </Card>
-        </Section>
+        {FEATURES.push ? (
+          <Section title={t('settings.notifications')}>
+            {push.off ? (
+              <PermissionCard
+                title={t('push.offTitle')}
+                message={push.blocked ? t('push.blockedMessage') : t('push.offMessage')}
+                actionLabel={push.blocked ? t('push.openSettings') : t('push.turnOn')}
+                actionIcon={push.blocked ? 'settings-outline' : 'notifications-outline'}
+                onAction={push.blocked ? push.openSettings : push.turnOn}
+                testID="push-permission"
+              />
+            ) : null}
+            <Card padded={false}>
+              {NOTIFICATION_TOPICS.map((topic, index) => (
+                <View key={topic}>
+                  {index ? <ListDivider /> : null}
+                  <ToggleRow
+                    label={t(`settings.topics.${topic}.label`)}
+                    description={t(`settings.topics.${topic}.description`)}
+                    value={notifications[topic]}
+                    onValueChange={(value) => setNotification(topic, value)}
+                    testID={`settings-notify-${topic}`}
+                  />
+                </View>
+              ))}
+            </Card>
+          </Section>
+        ) : null}
 
         <Section title={t('settings.privacy')}>
           <Card padded={false}>

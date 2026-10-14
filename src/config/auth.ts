@@ -1,3 +1,7 @@
+import { env } from '@/lib/env';
+
+import { FEATURES_BY_ENV } from './features';
+
 /**
  * Accounts: OTP login, profile, delete account, saved-project sync.
  *
@@ -18,7 +22,7 @@ export const AUTH = {
    * Saved projects on the account (src/api/saved): "local" keeps them on the phone only, "mock"
    * syncs with the mock account, "api" with the backend (#5).
    */
-  savedSync: 'mock' as 'local' | 'mock' | 'api',
+  savedSync: (FEATURES_BY_ENV[env.appEnv].accounts ? 'mock' : 'local') as 'local' | 'mock' | 'api',
   /** Post Property submissions (src/api/listings): the mock until the backend has an app endpoint */
   listings: 'mock' as 'mock' | 'api',
   /** Refresh the access token this long before it expires */
