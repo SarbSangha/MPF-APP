@@ -8,15 +8,15 @@ as a native screen — **never wrap website pages in a WebView** (Apple guidelin
 
 ## Delivery plan
 
-| Sprint | Scope                                                                                                                                                                                          | Status |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                                                                                   | Done   |
-| 1      | Home, global search, projects listing with all filters and sort                                                                                                                                | Done   |
-| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                                                                                  | Done   |
-| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                                                                                      | Done   |
-| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                                                                                        | Done   |
-| 5      | About, careers, contact, privacy, settings, notifications, push (mock registration), analytics events (debug sink), EMI and loan-eligibility calculators. Compare dropped (client question 31) | Done   |
-| —      | QA hardening, performance pass, store assets, store submission                                                                                                                                 |        |
+| Sprint | Scope                                                                                                                                                                                          | Status      |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0      | Foundation, API inventory, design direction, design system, navigation shell, deep links, CI                                                                                                   | Done        |
+| 1      | Home, global search, projects listing with all filters and sort                                                                                                                                | Done        |
+| 2      | Category listings, city pages, city × type SEO pages, project detail (part 1)                                                                                                                  | Done        |
+| 3      | Project detail (complete), lead forms, brochure (lead-gated), builder pages and directory                                                                                                      | Done        |
+| 4      | OTP login, saved projects, blog list + reader, Post Property (multi-step, photo upload)                                                                                                        | Done        |
+| 5      | About, careers, contact, privacy, settings, notifications, push (mock registration), analytics events (debug sink), EMI and loan-eligibility calculators. Compare dropped (client question 31) | Done        |
+| —      | v1.0 release ("browse + enquire", `docs/release.md`): QA hardening, performance pass, store assets, store submission                                                                           | In progress |
 
 Backend dependencies per sprint: `docs/api-inventory.md` → "Missing for the app" and "Fallbacks".
 
