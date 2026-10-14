@@ -34,8 +34,14 @@ const responseSchema = z.object({
   message: z.string().optional(),
 });
 
-const TIMEOUT_MS = 15_000;
+/**
+ * The website sends the SMS before it answers, and its SMS provider can take well over 15 s
+ * (seen on a staging phone, 14 Oct 2026). The website itself waits as long as it takes.
+ */
+const TIMEOUT_MS = 60_000;
 const GENERIC = 'Could not send OTP. Please try again.';
+/** post() status when the website gave no answer within TIMEOUT_MS */
+const TIMED_OUT = -1;
 
 type Fetch = typeof fetch;
 
@@ -54,7 +60,9 @@ export class ApiOtp {
     const { status, message } = await this.post(this.urls.send, {
       phone: normalizeIndianPhone(phone),
     });
-    if (status === 200) return;
+    // No answer in time: the website keeps the code once the request arrives, and the SMS may
+    // still come, so show the code screen (Resend opens after the cooldown) rather than an error
+    if (status === 200 || status === TIMED_OUT) return;
     if (status === 400) throw new LeadError('validation', message ?? GENERIC);
     if (status === 429) {
       const wait = Number(/(\d+)\s*s\b/.exec(message ?? '')?.[1] ?? 30);
@@ -73,6 +81,9 @@ export class ApiOtp {
       otp: code.trim(),
     });
     if (status === 200) return;
+    if (status === TIMED_OUT) {
+      throw new LeadError('network', 'Checking the code is taking too long. Please try again.');
+    }
     if (status === 400) {
       if (/too many/i.test(message)) throw new LeadError('too-many-attempts', message);
       if (/expired|not sent/i.test(message)) throw new LeadError('expired-code', message);
@@ -103,7 +114,12 @@ export class ApiOtp {
         redirect: 'error',
         signal: controller.signal,
       });
-    } catch {
+    } catch (error) {
+      if (controller.signal.aborted) return { status: TIMED_OUT };
+      // expo/fetch throws when the server answers with a redirect (redirect: 'error')
+      if (error instanceof Error && /redirect/i.test(error.message)) {
+        throw new LeadError('server', 'Something went wrong on our side. Please try again.');
+      }
       throw new LeadError('network', 'No internet connection. Please try again.');
     } finally {
       clearTimeout(timer);

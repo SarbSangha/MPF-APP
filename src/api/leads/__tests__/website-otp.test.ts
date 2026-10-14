@@ -102,6 +102,52 @@ describe('ApiOtp (the website lead OTP routes)', () => {
     await expect(outcome(otp.send('9811022233'))).resolves.toBe('network');
   });
 
+  it('a redirect (expo/fetch throws in redirect "error" mode) → server, not "no internet"', async () => {
+    const otp = new ApiOtp(
+      BASE,
+      jest.fn(() =>
+        Promise.reject(new Error("Redirect is not allowed when redirect mode is 'error'")),
+      ),
+    );
+    await expect(outcome(otp.send('9811022233'))).resolves.toBe('server');
+  });
+
+  describe('a slow website (the SMS is sent before it answers)', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    /** A fetch that never answers until aborted, like a request waiting on the SMS provider */
+    const hanging = () =>
+      jest.fn(
+        (_url: Parameters<typeof fetch>[0], init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+          }),
+      );
+
+    it('waits 30 s without giving up', async () => {
+      let settled = false;
+      void new ApiOtp(BASE, hanging())
+        .send('9811022233')
+        .finally(() => (settled = true))
+        .catch(() => undefined);
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(settled).toBe(false);
+    });
+
+    it('send: after 60 s, shows the code screen (the SMS may still come)', async () => {
+      const result = outcome(new ApiOtp(BASE, hanging()).send('9811022233'));
+      await jest.advanceTimersByTimeAsync(60_000);
+      await expect(result).resolves.toBe('ok');
+    });
+
+    it('verify: after 60 s, asks to try again', async () => {
+      const result = outcome(new ApiOtp(BASE, hanging()).verify('9811022233', '1234'));
+      await jest.advanceTimersByTimeAsync(60_000);
+      await expect(result).resolves.toBe('network');
+    });
+  });
+
   it('a redirected response is refused', async () => {
     const response = new Response(JSON.stringify({ success: true }), { status: 200 });
     Object.defineProperty(response, 'redirected', { value: true });

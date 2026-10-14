@@ -234,6 +234,11 @@ Read from the website source only (`app/api/lead/{send,verify}-otp/route.js`, `l
 | Proof                                           | Verify returns **no token**; `enquiry/post` doesn't ask for one. Verification only gates the form, exactly as on the website                                                                                                                                                                  |
 | Store                                           | In memory of one Next.js process (pm2, single instance, `ci-cd.yml`). Works as is; codes in flight are lost when the site is redeployed. If the site ever runs several instances, verify may hit a process that never sent the code                                                           |
 
+**Slow answers:** send-otp replies only after the SMS provider has answered, which took well over
+15 s on the first staging test (14 Oct 2026); the SMS arrived late. The app waits up to 60 s and,
+if there is still no answer, shows the code screen anyway (the code exists once the request
+arrived). Worth raising with the client: the website could answer first and send the SMS after.
+
 **A mobile app can call both routes as is.** No website change is needed. Worth raising with the
 client (not blocking): there is no per-IP or global rate limit, only 30 s per phone, so anyone can
 make the site text any number (SMS cost) — that is already true for the website.
