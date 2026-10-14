@@ -13,31 +13,14 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { SECRET_NAMES } from './secret-names.mjs';
+
 // fileURLToPath decodes spaces (%20) and Windows drive letters correctly
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** What ships in the app: source and every file that feeds the native/JS build config. */
 const SCAN = ['src', 'app.config.ts', 'eas.json', '.env.example', 'package.json', 'jest.env.ts'];
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.json', '']);
-
-/** Server-only variables from the website. They must never appear in the app. */
-const SECRET_NAMES = [
-  'BROKER_AUTH_INTERNAL_SECRET',
-  'X-Broker-Auth-Secret',
-  'SMS_API_URL',
-  'SMS_API_KEY',
-  'SMS_SENDER_ID',
-  'NEXTAUTH_SECRET',
-  'LOGIN_PROXY_URL',
-  'GOOGLE_CLIENT_SECRET',
-  'GOOGLE_MAPS_API_KEY',
-  'GOOGLE_MAPS_GEOCODING_API_KEY',
-  'MPF_CRM_WEBHOOK_KEY',
-  'CRM_RITZ_UID',
-  'CRM_RITZ_PWD',
-  'ONYX_GTAG_KEY',
-  'ELDECO_API_KEY',
-];
 
 /** Credential-shaped strings, whatever they're called. */
 const SECRET_PATTERNS = [

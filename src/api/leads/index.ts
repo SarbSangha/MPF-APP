@@ -1,23 +1,33 @@
-import { LEADS, type LeadServiceKind } from '@/config/leads';
+import { LEADS, type LeadOtpSource, type LeadServiceKind } from '@/config/leads';
 import { env } from '@/lib/env';
 
 import { ApiLeadService } from './api';
 import { MockLeadService } from './mock';
 import type { LeadService } from './types';
+import { ApiOtp, WebsiteOtpLeadService } from './website-otp';
 
 export * from './types';
 export { buildLeadPayload, EXPERT_ADVICE_EMAIL, leadMessage } from './payload';
 export { MockLeadService, type MockOutcome } from './mock';
 export { ApiLeadService } from './api';
+export { ApiOtp, WebsiteOtpLeadService, websiteOtpUrls } from './website-otp';
 
 /** The service for a configuration (src/config/leads.ts), chosen by config, not code edits. */
 export function createLeadService(
-  config: { service: LeadServiceKind; apiBaseUrl: string } = LEADS,
+  config: {
+    service: LeadServiceKind;
+    apiBaseUrl: string;
+    otp?: LeadOtpSource;
+    websiteOtpBaseUrl?: string;
+  } = LEADS,
   appEnv: 'development' | 'staging' | 'production' = env.appEnv,
 ): LeadService {
-  return config.service === 'api'
-    ? new ApiLeadService(config.apiBaseUrl)
-    : new MockLeadService({ appEnv });
+  if (config.service === 'api') return new ApiLeadService(config.apiBaseUrl);
+  const mock = new MockLeadService({ appEnv });
+  if (config.otp === 'website' && config.websiteOtpBaseUrl) {
+    return new WebsiteOtpLeadService(new ApiOtp(config.websiteOtpBaseUrl), mock, appEnv);
+  }
+  return mock;
 }
 
 let instance: LeadService | null = null;

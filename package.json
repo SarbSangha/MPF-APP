@@ -80,6 +80,7 @@
     "format:check": "prettier --check .",
     "prepare": "husky",
     "check:secrets": "node scripts/check-secrets.mjs",
+    "check:bundle": "expo export --platform android --output-dir dist --clear && node scripts/check-bundle-secrets.mjs dist",
     "parity": "jest --testMatch \"**/*.parity.ts\" --runInBand --testTimeout 180000"
   },
   "private": true,

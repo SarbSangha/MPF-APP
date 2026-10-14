@@ -2,6 +2,7 @@ import { LEADS } from '@/config/leads';
 
 import {
   ApiLeadService,
+  ApiOtp,
   buildLeadPayload,
   createLeadService,
   EXPERT_ADVICE_EMAIL,
@@ -198,6 +199,18 @@ describe('ApiLeadService (stub until the backend exists)', () => {
     // With the shipped config (mock service) the write guard itself refuses
     await expect(service.sendOtp('9811022233')).rejects.toBeInstanceOf(WriteBlockedError);
     await expect(service.verifyOtp('9811022233', '1234')).rejects.toBeInstanceOf(WriteBlockedError);
+  });
+});
+
+describe('website OTP (switched off in the shipped config)', () => {
+  it('the app uses mock codes and the guard refuses the website routes before any request', async () => {
+    expect(LEADS.otp).toBe('mock');
+    expect(createLeadService().otpSource).toBe('mock');
+    const fetch = jest.fn();
+    await expect(
+      new ApiOtp(LEADS.websiteOtpBaseUrl, fetch).send('9811022233'),
+    ).rejects.toBeInstanceOf(WriteBlockedError);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 

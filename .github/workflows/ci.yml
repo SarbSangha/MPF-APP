@@ -56,3 +56,10 @@ jobs:
 
       - name: Test
         run: npm test -- --ci
+
+      # The built bundle, not just the source: no SMS_API_URL / SMS_API_KEY / SMS_SENDER_ID or other
+      # server-only names, whatever code or dependency would bring them in
+      - name: Bundle secret check
+        run: npm run check:bundle
+        env:
+          APP_ENV: production

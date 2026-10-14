@@ -18,6 +18,7 @@ import { LeadError, type LeadPayload, type LeadService } from './types';
  */
 export class ApiLeadService implements LeadService {
   readonly kind = 'api' as const;
+  readonly otpSource = 'api' as const;
 
   constructor(private readonly apiBaseUrl: string) {}
 

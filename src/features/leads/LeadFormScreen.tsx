@@ -284,7 +284,7 @@ function LeadOtpStep({ flow }: { flow: LeadFlow }) {
       onResend={() => void flow.resend()}
       onChangeNumber={flow.edit}
       hint={
-        flow.serviceKind === 'mock' && env.appEnv !== 'production'
+        flow.otpSource === 'mock' && env.appEnv !== 'production'
           ? t('otp.mockHint', { code: LEADS.mockOtpCode })
           : undefined
       }

@@ -33,6 +33,7 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
  */
 export class MockLeadService implements LeadService {
   readonly kind = 'mock' as const;
+  readonly otpSource = 'mock' as const;
   /** Development only: what the next submit() does */
   nextOutcome: MockOutcome = 'success';
   readonly submitted: LeadPayload[] = [];
@@ -115,9 +116,17 @@ export class MockLeadService implements LeadService {
       throw new LeadError('invalid-code', 'Invalid code. Please try again.');
     }
     this.otps.delete(key);
-    const token = `mock-${key}-${this.now()}`;
+    return { token: this.issueToken(key) };
+  }
+
+  /**
+   * A token submit() accepts. Also used when another service verified the phone (the website's
+   * OTP routes), because the enquiry still goes to this mock.
+   */
+  issueToken(phone: string): string {
+    const token = `mock-${normalizeIndianPhone(phone)}-${this.now()}`;
     this.tokens.add(token);
-    return { token };
+    return token;
   }
 
   async submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {

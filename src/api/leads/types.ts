@@ -108,7 +108,10 @@ export const isLeadError = (error: unknown): error is LeadError => error instanc
  * real backend (ApiLeadService) replaces the mock without UI changes.
  */
 export interface LeadService {
+  /** Where submit() goes */
   readonly kind: 'mock' | 'api';
+  /** Where codes come from: "mock" codes are the fixed test code (shown as a hint outside production) */
+  readonly otpSource: 'mock' | 'website' | 'api';
   sendOtp(phone: string): Promise<void>;
   /** Returns a token proving the phone was verified; submit() requires it. */
   verifyOtp(phone: string, code: string): Promise<{ token: string }>;

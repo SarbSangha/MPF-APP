@@ -46,6 +46,9 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   `apis.mypropertyfact.in` — it creates real leads. `src/api/write-guard.ts` refuses every non-GET
   request to the API in the app and in Jest; leads go through `LeadService` (`src/api/leads`), the
   mock until `src/config/leads.ts` is switched to the backend's app endpoints (backend #3).
+  The only write exception: with `LEADS.otp: 'website'` (off; needs the user's approval) the guard
+  allows POST to exactly the website's `/api/lead/send-otp` and `/api/lead/verify-otp`, which
+  send real SMS. Never widen it. `npm run check:bundle` keeps `SMS_*` names out of the bundle.
 - **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
   `STATIC_CITIES`.
   Never call `blog/get-all` either (12 MB): blog search runs on the device over

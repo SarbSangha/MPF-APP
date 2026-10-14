@@ -141,6 +141,10 @@ node scripts/check-secrets.mjs --env-file ../my-property-fact/my-property-fact/.
 
 It prints variable names only, never values.
 
+The **built bundle** is checked too: `npm run check:bundle` exports the Android bundle to `dist/`
+and `scripts/check-bundle-secrets.mjs` fails if any of the same names (`scripts/secret-names.mjs`)
+is in it, whatever code or dependency put it there. It runs in CI after the tests.
+
 ### Running against a local backend (port 8005)
 
 The Android emulator can't reach your PC as `localhost` — inside the emulator, `localhost` is the

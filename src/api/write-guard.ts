@@ -1,4 +1,4 @@
-import { LEADS, type LeadServiceKind } from '@/config/leads';
+import { LEADS, type LeadOtpSource, type LeadServiceKind } from '@/config/leads';
 import { env } from '@/lib/env';
 
 /**
@@ -9,6 +9,8 @@ import { env } from '@/lib/env';
  *  1. assertWriteAllowed(): the gate for code that means to write (ApiLeadService). A write is
  *     allowed only when the lead service is "api", its base URL is configured, the URL is under
  *     that base, and the build is not a development build.
+ *     One narrow exception: while LEADS.otp is "website", a POST to exactly one of the website's
+ *     two lead OTP URLs (websiteOtpUrls) passes. Nothing else on the website or the API does.
  *  2. installWriteGuard(): wraps global fetch at start-up (app and Jest), so ANY non-GET request
  *     to the API host or mypropertyfact.in is refused unless the same rule allows it, including
  *     requests from code that never asked.
@@ -25,12 +27,27 @@ export interface WriteContext {
   service: LeadServiceKind;
   apiBaseUrl: string;
   appEnv: 'development' | 'staging' | 'production';
+  /** "website" allows POST to exactly the two website lead OTP URLs; off ("mock") by default */
+  otp?: LeadOtpSource;
+  websiteOtpBaseUrl?: string;
+}
+
+/** The exact URLs the OTP exception covers (the website's app/api/lead/*-otp routes). */
+export function websiteOtpRouteUrls(baseUrl: string): string[] {
+  const base = baseUrl.replace(/\/+$/, '');
+  return [`${base}/api/lead/send-otp`, `${base}/api/lead/verify-otp`];
 }
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export function defaultWriteContext(): WriteContext {
-  return { service: LEADS.service, apiBaseUrl: LEADS.apiBaseUrl, appEnv: env.appEnv };
+  return {
+    service: LEADS.service,
+    apiBaseUrl: LEADS.apiBaseUrl,
+    appEnv: env.appEnv,
+    otp: LEADS.otp,
+    websiteOtpBaseUrl: LEADS.websiteOtpBaseUrl,
+  };
 }
 
 /** Throws WriteBlockedError unless this request may be sent. Reads always pass. */
@@ -41,6 +58,14 @@ export function assertWriteAllowed(
 ): void {
   const verb = method.toUpperCase();
   if (READ_METHODS.has(verb)) return;
+  if (
+    verb === 'POST' &&
+    context.otp === 'website' &&
+    context.websiteOtpBaseUrl &&
+    websiteOtpRouteUrls(context.websiteOtpBaseUrl).includes(url)
+  ) {
+    return;
+  }
   if (context.service !== 'api') {
     throw new WriteBlockedError(verb, url, 'lead service is the mock (src/config/leads.ts)');
   }

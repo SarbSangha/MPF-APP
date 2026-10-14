@@ -332,6 +332,7 @@ export function useLeadFlow(options: LeadFlowOptions) {
       setFields((current) => ({ ...current, name: '', phone: '', email: '' }));
     },
     serviceKind: service.kind,
+    otpSource: service.otpSource,
   };
 }
 
