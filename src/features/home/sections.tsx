@@ -9,6 +9,7 @@ import { imageUrl } from '@/api/images';
 import type { ProjectSummary } from '@/api/schemas/project';
 import {
   Button,
+  ButtonRow,
   Card,
   Icon,
   Image,
@@ -465,26 +466,27 @@ export function ExpertBlock() {
             {SALES_PHONE.display}
           </Text>
         </View>
-        <View style={[styles.row, { gap: theme.spacing.sm }]}>
-          <View style={styles.flex}>
-            <Button
-              label={t('home.expert.call')}
-              icon="call"
-              variant="secondary"
-              onPress={call}
-              fullWidth
-            />
-          </View>
-          <View style={styles.flex}>
-            <Button
-              label={t('home.expert.whatsapp')}
-              icon="logo-whatsapp"
-              variant="secondary"
-              onPress={whatsapp}
-              fullWidth
-            />
-          </View>
-        </View>
+        <ButtonRow
+          items={[
+            {
+              key: 'call',
+              label: t('home.expert.call'),
+              icon: 'call',
+              variant: 'secondary',
+              onPress: call,
+            },
+            {
+              key: 'whatsapp',
+              label: t('home.expert.whatsapp'),
+              shortLabel: t('home.expert.whatsappShort'),
+              accessibilityLabel: t('home.expert.whatsappA11y'),
+              icon: 'logo-whatsapp',
+              variant: 'secondary',
+              onPress: whatsapp,
+            },
+          ]}
+          testID="home-expert-actions"
+        />
         <Button
           label={t('home.expert.enquire')}
           icon="chatbubble-ellipses"

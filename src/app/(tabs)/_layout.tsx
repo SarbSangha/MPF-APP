@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
+import { Text } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
@@ -42,8 +43,19 @@ export default function TabLayout() {
           backgroundColor: theme.colors.tabBar,
           borderTopColor: theme.colors.border,
         },
-        tabBarLabelStyle: theme.typography.caption,
-        tabBarAllowFontScaling: true,
+        // Whole labels at any font size: capped growth, and a slight shrink rather than "…"
+        tabBarLabel: ({ color, children }) => (
+          <Text
+            variant="caption"
+            style={{ color }}
+            numberOfLines={1}
+            maxFontSizeMultiplier={theme.layout.maxTabLabelScale}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
+            {children}
+          </Text>
+        ),
       }}
     >
       {TABS.map((tab) => (

@@ -15,6 +15,7 @@ import {
   Badge,
   BottomSheet,
   Button,
+  ButtonRow,
   ConfirmSheet,
   Card,
   Chip,
@@ -267,6 +268,27 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
             <Button label="Disabled" disabled onPress={() => {}} />
           </Row>
           <Button label="Delete account" variant="danger" icon="trash-outline" onPress={() => {}} />
+        </Section>
+
+        <Section title="Button row">
+          <Text variant="caption" color="textMuted">
+            Measures its labels: icon beside the label when it fits, icon above a short label when
+            it doesn’t, one per line as a last resort. Try a narrow screen or large text.
+          </Text>
+          <ButtonRow
+            items={[
+              { key: 'call', label: 'Call', icon: 'call', variant: 'secondary', onPress: () => {} },
+              {
+                key: 'whatsapp',
+                label: 'WhatsApp',
+                shortLabel: 'Chat',
+                accessibilityLabel: 'Chat on WhatsApp',
+                icon: 'logo-whatsapp',
+                variant: 'secondary',
+                onPress: () => {},
+              },
+            ]}
+          />
         </Section>
 
         <Section title="Badges">

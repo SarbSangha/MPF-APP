@@ -18,7 +18,14 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   loading?: boolean;
   fullWidth?: boolean;
   size?: 'md' | 'lg';
+  /** inline: icon beside the label · stacked: icon above it (narrow rows; see ButtonRow) */
+  layout?: 'inline' | 'stacked';
+  /** Smaller side padding, for buttons that share a row */
+  dense?: boolean;
 }
+
+/** Icon size and the spacing ButtonRow measures against */
+export const BUTTON_ICON_SIZE = 20;
 
 function palette(theme: Theme, variant: ButtonVariant, pressed: boolean) {
   const c = theme.colors;
@@ -44,6 +51,8 @@ export function Button({
   disabled = false,
   fullWidth = false,
   size = 'md',
+  layout = 'inline',
+  dense = false,
   accessibilityHint,
   ...rest
 }: ButtonProps) {
@@ -66,7 +75,8 @@ export function Button({
             backgroundColor: colors.bg,
             borderRadius: theme.radius.md,
             minHeight: size === 'lg' ? 56 : theme.layout.minTouch,
-            paddingHorizontal: theme.spacing.lg,
+            paddingHorizontal: dense ? theme.spacing.sm : theme.spacing.lg,
+            paddingVertical: layout === 'stacked' ? theme.spacing.xs : 0,
             opacity: disabled ? 0.45 : pressed && variant === 'danger' ? 0.85 : 1,
           },
           fullWidth && styles.fullWidth,
@@ -78,13 +88,20 @@ export function Button({
         const colors = palette(theme, variant, pressed);
         const fg = colors.fg;
         return (
-          <View style={[styles.content, { gap: theme.spacing.sm }]}>
+          <View
+            style={[
+              styles.content,
+              layout === 'stacked' ? styles.stacked : null,
+              { gap: layout === 'stacked' ? theme.spacing.xxs : theme.spacing.sm },
+            ]}
+          >
             {loading ? (
               <ActivityIndicator color={theme.colors[fg]} accessibilityElementsHidden />
             ) : icon ? (
-              <Icon name={icon} size={20} color={fg} />
+              <Icon name={icon} size={BUTTON_ICON_SIZE} color={fg} />
             ) : null}
-            <Text variant="button" color={fg} numberOfLines={1}>
+            {/* Shrinks (and in the worst case ellipsizes) inside the button, never past its edge */}
+            <Text variant="button" color={fg} numberOfLines={1} style={styles.label}>
               {label}
             </Text>
           </View>
@@ -97,5 +114,12 @@ export function Button({
 const styles = StyleSheet.create({
   base: { alignItems: 'center', justifyContent: 'center' },
   fullWidth: { alignSelf: 'stretch' },
-  content: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '100%',
+  },
+  stacked: { flexDirection: 'column' },
+  label: { flexShrink: 1 },
 });

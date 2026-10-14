@@ -11,7 +11,7 @@ import {
   type ListingForm,
   type ListingPhoto,
 } from '@/api/domain/post-property';
-import { Badge, Button, Card, Icon, Image, Text, type IconName } from '@/components/ui';
+import { Badge, Button, ButtonRow, Card, Icon, Image, Text, type IconName } from '@/components/ui';
 import { openAppSettings, pickPhotos, type PhotoSource } from '@/lib/photos';
 import { useTheme } from '@/theme';
 
@@ -101,32 +101,31 @@ export function PhotosStep() {
         {t('postProperty.photos.intro', { max: MAX_PHOTOS })}
       </Text>
 
-      <View style={[styles.row, { gap: theme.spacing.sm }]}>
-        <View style={styles.flex}>
-          <Button
-            variant="secondary"
-            icon="camera-outline"
-            label={t('postProperty.photos.camera')}
-            loading={busy === 'camera'}
-            disabled={remaining <= 0 || busy !== null}
-            onPress={() => void add('camera')}
-            fullWidth
-            testID="listing-photo-camera"
-          />
-        </View>
-        <View style={styles.flex}>
-          <Button
-            variant="secondary"
-            icon="images-outline"
-            label={t('postProperty.photos.gallery')}
-            loading={busy === 'library'}
-            disabled={remaining <= 0 || busy !== null}
-            onPress={() => void add('library')}
-            fullWidth
-            testID="listing-photo-gallery"
-          />
-        </View>
-      </View>
+      <ButtonRow
+        items={[
+          {
+            key: 'camera',
+            variant: 'secondary',
+            icon: 'camera-outline',
+            label: t('postProperty.photos.camera'),
+            shortLabel: t('postProperty.photos.cameraShort'),
+            loading: busy === 'camera',
+            disabled: remaining <= 0 || busy !== null,
+            onPress: () => void add('camera'),
+            testID: 'listing-photo-camera',
+          },
+          {
+            key: 'gallery',
+            variant: 'secondary',
+            icon: 'images-outline',
+            label: t('postProperty.photos.gallery'),
+            loading: busy === 'library',
+            disabled: remaining <= 0 || busy !== null,
+            onPress: () => void add('library'),
+            testID: 'listing-photo-gallery',
+          },
+        ]}
+      />
 
       {denied ? (
         <Card style={{ gap: theme.spacing.sm }} testID="listing-photo-denied">

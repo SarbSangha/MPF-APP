@@ -256,6 +256,7 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
           onExpertAdvice={() => actions.enquire('expert_advice')}
           onEnquire={() => actions.enquire()}
           expertAdviceLabel={t('project.expertAdvice')}
+          expertAdviceShortLabel={t('project.expertAdviceShort')}
           enquireLabel={t('project.enquire')}
         />
       ) : (
@@ -265,6 +266,8 @@ export function ProjectDetailScreen({ slug }: { slug: string }) {
           onEnquire={() => actions.enquire()}
           callLabel={t('project.call')}
           whatsAppLabel={t('project.whatsapp')}
+          whatsAppShortLabel={t('project.whatsappShort')}
+          whatsAppAccessibilityLabel={t('project.whatsappA11y')}
           enquireLabel={t('project.enquire')}
         />
       )}

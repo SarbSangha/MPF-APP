@@ -87,4 +87,9 @@ export const layout = {
   hairline: 1,
   /** Largest system font scale we lay out for; beyond it text stops growing */
   maxFontScale: 2,
+  /**
+   * Tab bar labels grow less (five tabs share 360 dp: about 72 dp each), like the system tab
+   * bars; at 2× they would be cut. Labels everywhere else still reach maxFontScale.
+   */
+  maxTabLabelScale: 1.3,
 } as const;
