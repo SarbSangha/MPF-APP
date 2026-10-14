@@ -15,7 +15,7 @@ Accounts, Post Property and push stay out of production until the backend suppor
 | Website OTP waits for the slow SMS answer                           | Done (`70e65d4`); not yet in a staging build                                           |
 | Accessibility pass (labels, 48 dp targets, 2× text, contrast tests) | Done — see below; TalkBack by ear on a real phone in release QA                        |
 | Release-build performance check (fresh emulator)                    | Done: 1.29 % janky vs 6.85 % system baseline (`docs/performance.md`); real phone in QA |
-| Store screenshots                                                   | To do — from a production-scope build                                                  |
+| Store screenshots                                                   | Draft done: `store/screenshots/phone/` (store-preview build `9a6a01cd`), for review    |
 | Production build (AAB) and internal testing track                   | To do — needs the accounts below                                                       |
 
 ## Accessibility pass (14 Oct 2026)
