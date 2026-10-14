@@ -1,3 +1,7 @@
+import { env } from '@/lib/env';
+
+import { WEB_ORIGIN } from './web';
+
 /**
  * Lead forms (Enquire, Get price, Request callback, Brochure, Expert Advice).
  *
@@ -17,14 +21,25 @@ export type LeadServiceKind = 'mock' | 'api';
  */
 export type LeadOtpSource = 'mock' | 'website';
 
+const OTP_BY_ENV: Record<typeof env.appEnv, LeadOtpSource> = {
+  development: 'mock',
+  staging: 'website',
+  production: 'mock',
+};
+
 export const LEADS = {
   service: 'mock' as LeadServiceKind,
   /** Base URL of the backend's app lead endpoints; empty = not configured */
   apiBaseUrl: '',
-  /** OFF: switching to "website" sends real SMS (client approval needed; docs/api-inventory.md) */
-  otp: 'mock' as LeadOtpSource,
-  /** The website origin serving /api/lead/*; no trailing slash, no redirect (confirm the host first) */
-  websiteOtpBaseUrl: 'https://www.mypropertyfact.in',
+  /**
+   * Per build variant. "website" sends real SMS, so it is on only in staging, and there only to
+   * the numbers in the EAS variable OTP_TEST_NUMBERS (lib/env.ts otpTestNumbers).
+   */
+  otpByEnv: OTP_BY_ENV,
+  /** This build's OTP source (from otpByEnv) */
+  otp: OTP_BY_ENV[env.appEnv],
+  /** The website origin serving /api/lead/* (the canonical host: www redirects, and a redirect fails) */
+  websiteOtpBaseUrl: WEB_ORIGIN,
   /** Website parity (popupform.js requires email). Client question 22: optional may convert better */
   emailRequired: true,
   /** The website's OTP length (hooks/useLeadOtp.js, 4-digit auto-verify) */

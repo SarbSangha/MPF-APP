@@ -202,7 +202,7 @@ describe('ApiLeadService (stub until the backend exists)', () => {
   });
 });
 
-describe('website OTP (switched off in the shipped config)', () => {
+describe('website OTP (off in this development/test build)', () => {
   it('the app uses mock codes and the guard refuses the website routes before any request', async () => {
     expect(LEADS.otp).toBe('mock');
     expect(createLeadService().otpSource).toBe('mock');

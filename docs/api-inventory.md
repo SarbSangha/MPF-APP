@@ -224,19 +224,36 @@ The mock accounts, their saved projects and their listings live on the device
 Read from the website source only (`app/api/lead/{send,verify}-otp/route.js`, `lib/leadOtpStore.js`,
 `lib/leadOtpSms.js`, `lib/leadOtpClient.js`, `middleware.js`, `next.config.js`); no request was made.
 
-|                                                 |                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Send                                            | `POST https://www.mypropertyfact.in/api/lead/send-otp`, JSON `{ "phone": "9811022233" }` (10 digits; the site normalises +91/0). 200 `{ success: true, message: "OTP sent successfully" }`; 400 phone rule; 429 "Please wait Ns before requesting another OTP"; 503 SMS not configured; 500 other |
-| Verify                                          | `POST https://www.mypropertyfact.in/api/lead/verify-otp`, JSON `{ "phone", "otp": "1234" }`. 200 `{ success: true, message: "OTP verified" }`; 400 "OTP expired or not sent" / "OTP has expired" / "Too many incorrect attempts" / "Invalid OTP" / "Please enter the OTP"                         |
-| Code                                            | 4 digits (`1000–9999`), single use (deleted when verified)                                                                                                                                                                                                                                        |
-| Expiry                                          | 5 minutes; resend cooldown 30 s per phone; 5 wrong attempts then a new code is needed                                                                                                                                                                                                             |
-| Origin/Referer, CSRF, captcha, cookies, session | **None.** The middleware matches `/api/*` but only rewrites invalid public paths and skips IP tracking for `/api/`; CORS/CSP headers don't apply to a native app                                                                                                                                  |
-| Proof                                           | Verify returns **no token**; `enquiry/post` doesn't ask for one. Verification only gates the form, exactly as on the website                                                                                                                                                                      |
-| Store                                           | In memory of one Next.js process (pm2, single instance, `ci-cd.yml`). Works as is; codes in flight are lost when the site is redeployed. If the site ever runs several instances, verify may hit a process that never sent the code                                                               |
+|                                                 |                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Send                                            | `POST https://mypropertyfact.in/api/lead/send-otp`, JSON `{ "phone": "9811022233" }` (10 digits; the site normalises +91/0). 200 `{ success: true, message: "OTP sent successfully" }`; 400 phone rule; 429 "Please wait Ns before requesting another OTP"; 503 SMS not configured; 500 other |
+| Verify                                          | `POST https://mypropertyfact.in/api/lead/verify-otp`, JSON `{ "phone", "otp": "1234" }`. 200 `{ success: true, message: "OTP verified" }`; 400 "OTP expired or not sent" / "OTP has expired" / "Too many incorrect attempts" / "Invalid OTP" / "Please enter the OTP"                         |
+| Code                                            | 4 digits (`1000–9999`), single use (deleted when verified)                                                                                                                                                                                                                                    |
+| Expiry                                          | 5 minutes; resend cooldown 30 s per phone; 5 wrong attempts then a new code is needed                                                                                                                                                                                                         |
+| Origin/Referer, CSRF, captcha, cookies, session | **None.** The middleware matches `/api/*` but only rewrites invalid public paths and skips IP tracking for `/api/`; CORS/CSP headers don't apply to a native app                                                                                                                              |
+| Proof                                           | Verify returns **no token**; `enquiry/post` doesn't ask for one. Verification only gates the form, exactly as on the website                                                                                                                                                                  |
+| Store                                           | In memory of one Next.js process (pm2, single instance, `ci-cd.yml`). Works as is; codes in flight are lost when the site is redeployed. If the site ever runs several instances, verify may hit a process that never sent the code                                                           |
 
 **A mobile app can call both routes as is.** No website change is needed. Worth raising with the
 client (not blocking): there is no per-IP or global rate limit, only 30 s per phone, so anyone can
 make the site text any number (SMS cost) — that is already true for the website.
+
+**Host: the bare domain.** `https://www.mypropertyfact.in/…` answers with a 301 to
+`https://mypropertyfact.in/…` (one HEAD, 14 Oct 2026); a POST must not go through it. HEAD on
+`https://mypropertyfact.in/api/lead/send-otp` → 405, no `Location` (the route exists, POST only).
+The app's canonical origin is `WEB_ORIGIN` in `src/config/web.ts`; share links may keep www.
+
+**On only in staging** (`LEADS.otpByEnv`), and there only for the numbers in the EAS variable
+`OTP_TEST_NUMBERS` (environment `preview`, visibility sensitive, comma-separated). Any other number
+gets "Test build: OTP disabled for this number" and no SMS. Development and production use mock
+codes. Set or change the numbers (never in a file — a phone number is personal data):
+
+```bash
+npx eas-cli@latest env:create --environment preview --name OTP_TEST_NUMBERS --value <numbers> --visibility sensitive
+npx eas-cli@latest env:update --environment preview --variable-name OTP_TEST_NUMBERS --value <numbers>
+```
+
+They end up in the staging APK (`extra.otpTestNumbers`), so share staging builds only with testers.
 
 In the app: `ApiOtp` / `WebsiteOtpLeadService` (`src/api/leads/website-otp.ts`) behind
 `LEADS.otp` (`"mock"` = off). When on, codes come from the website and the **enquiry still goes to

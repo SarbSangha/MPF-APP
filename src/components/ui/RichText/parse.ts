@@ -1,3 +1,4 @@
+import { WEB_ORIGIN } from '@/config/web';
 /**
  * A small, safe HTML reader for the CMS content the API returns (project descriptions, FAQ
  * answers, city guides, blog posts). The tag survey in docs/api-inventory.md → "HTML content"
@@ -238,8 +239,7 @@ export function safeHref(href: string | undefined): string | undefined {
   if (!value) return undefined;
   if (/^(https?:\/\/|mailto:|tel:)/i.test(value)) return value;
   // Site-relative links ("/flats-in-noida") belong to the website
-  if (value.startsWith('/') && !value.startsWith('//'))
-    return `https://www.mypropertyfact.in${value}`;
+  if (value.startsWith('/') && !value.startsWith('//')) return `${WEB_ORIGIN}${value}`;
   return undefined;
 }
 

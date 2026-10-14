@@ -7,8 +7,9 @@ email land on the right project.
 ## How it works
 
 1. **OS level** — `app.config.ts` declares the website domains:
-   - Android: an `intentFilter` for `https://www.mypropertyfact.in` and `https://mypropertyfact.in`
-     with `autoVerify: true`.
+   - Android: an `intentFilter` for `https://mypropertyfact.in` and `https://www.mypropertyfact.in`
+     with `autoVerify: true`. Keep both: links shared from the web use either host. The list lives
+     in `src/config/web.ts` (`WEB_HOSTS`) and is repeated in `app.config.ts`; a test keeps them equal.
    - iOS: `associatedDomains: applinks:www.mypropertyfact.in, applinks:mypropertyfact.in`.
 2. **Verification** — each OS checks a file on the website proving the site trusts the app (below).
    Until those files are live, Android shows an "Open with" chooser and iOS opens Safari.
@@ -49,6 +50,15 @@ strings (`?utm_source=…`) are ignored.
 Both files must be served over HTTPS **without redirects**, with `Content-Type: application/json`,
 on **both** `www.mypropertyfact.in` and `mypropertyfact.in`. In the Next.js site they go in
 `public/.well-known/` (the website team adds them — this repo never edits the website).
+
+> **The www redirect matters here.** `https://www.mypropertyfact.in/…` answers with a **301** to
+> `https://mypropertyfact.in/…` (Cloudflare; checked 14 Oct 2026). Android does **not** follow
+> redirects when it verifies App Links: if `www.mypropertyfact.in/.well-known/assetlinks.json`
+> redirects, verification fails for the www host, and on older Android versions for the whole
+> app. So `assetlinks.json` (and `apple-app-site-association`) must be served directly, with a
+> 200, on **both** `mypropertyfact.in` and `www.mypropertyfact.in`: exclude `/.well-known/*` from
+> the Cloudflare www → bare-domain redirect. Check both hosts with the Google statement list API
+> (bottom of this page).
 
 ### Android — `/.well-known/assetlinks.json`
 

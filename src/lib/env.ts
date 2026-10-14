@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import { z } from 'zod';
 
 const envSchema = z.object({
@@ -19,3 +20,19 @@ export const env: Env = envSchema.parse({
   webUrl: process.env.EXPO_PUBLIC_WEB_URL,
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
 });
+
+/**
+ * Staging builds only: the phone numbers (10 digits) that may receive a real lead OTP, from the
+ * EAS variable OTP_TEST_NUMBERS via app.config.ts → extra. Empty in every other build.
+ */
+export function parseOtpTestNumbers(raw: unknown): string[] {
+  if (typeof raw !== 'string') return [];
+  return raw
+    .split(/[,\s]+/)
+    .map((value) => value.replace(/\D/g, '').slice(-10))
+    .filter((value) => value.length === 10);
+}
+
+export const otpTestNumbers: readonly string[] = parseOtpTestNumbers(
+  (Constants.expoConfig?.extra as { otpTestNumbers?: unknown } | undefined)?.otpTestNumbers,
+);

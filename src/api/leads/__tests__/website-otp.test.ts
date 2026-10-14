@@ -1,4 +1,5 @@
 import { LEADS } from '@/config/leads';
+import { parseOtpTestNumbers } from '@/lib/env';
 
 import {
   createLeadService,
@@ -14,11 +15,11 @@ import { ApiOtp } from '../website-otp';
 // (The guard is loaded by jest.setup before any jest.mock here, so change the live config.)
 beforeEach(() => {
   jest.replaceProperty(LEADS, 'otp', 'website');
-  jest.replaceProperty(LEADS, 'websiteOtpBaseUrl', 'https://www.mypropertyfact.in');
+  jest.replaceProperty(LEADS, 'websiteOtpBaseUrl', 'https://mypropertyfact.in');
 });
 afterEach(() => jest.restoreAllMocks());
 
-const BASE = 'https://www.mypropertyfact.in';
+const BASE = 'https://mypropertyfact.in';
 const SEND = `${BASE}/api/lead/send-otp`;
 const VERIFY = `${BASE}/api/lead/verify-otp`;
 
@@ -111,10 +112,10 @@ describe('ApiOtp (the website lead OTP routes)', () => {
     await expect(outcome(otp.send('9811022233'))).resolves.toBe('server');
   });
 
-  it('a different website origin is not covered by the allowance', async () => {
+  it('the www host (it redirects) is not covered by the allowance', async () => {
     const fetch = website(200, { success: true });
     await expect(
-      new ApiOtp('https://mypropertyfact.in', fetch).send('9811022233'),
+      new ApiOtp('https://www.mypropertyfact.in', fetch).send('9811022233'),
     ).rejects.toBeInstanceOf(WriteBlockedError);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -160,5 +161,49 @@ describe('WebsiteOtpLeadService (website codes, mock enquiry)', () => {
     const { service } = build(fetch, 'production');
     await expect(outcome(service.sendOtp('9811022233'))).resolves.toBe('not-configured');
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('per build variant and test numbers', () => {
+  const ALLOWED = '9811022233';
+
+  it('website codes only in staging; development and production use the mock', () => {
+    expect(LEADS.otpByEnv).toEqual({ development: 'mock', staging: 'website', production: 'mock' });
+  });
+
+  it('staging: a number outside OTP_TEST_NUMBERS gets the test-build message and no SMS', async () => {
+    const fetch = website(200, { success: true });
+    const mock = new MockLeadService({ appEnv: 'staging', sleep: () => Promise.resolve() });
+    const service = new WebsiteOtpLeadService(new ApiOtp(BASE, fetch), mock, 'staging', [ALLOWED]);
+    await expect(service.sendOtp('9822033344')).rejects.toMatchObject({
+      kind: 'not-configured',
+      message: 'Test build: OTP disabled for this number. No SMS was sent.',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+    await service.sendOtp('+91 98110 22233');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('staging with no test numbers configured sends nothing', async () => {
+    const service = createLeadService(
+      { service: 'mock', apiBaseUrl: '', otp: 'website', websiteOtpBaseUrl: BASE },
+      'staging',
+      [],
+    );
+    const fetch = jest.spyOn(globalThis, 'fetch');
+    await expect(outcome(service.sendOtp(ALLOWED))).resolves.toBe('not-configured');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('parseOtpTestNumbers', () => {
+  it('reads 10-digit numbers, comma or space separated, +91 allowed; drops the rest', () => {
+    expect(parseOtpTestNumbers('+91 98110 22233')).toEqual([]);
+    expect(parseOtpTestNumbers('+919811022233, 9822033344 123')).toEqual([
+      '9811022233',
+      '9822033344',
+    ]);
+    expect(parseOtpTestNumbers(undefined)).toEqual([]);
+    expect(parseOtpTestNumbers('')).toEqual([]);
   });
 });

@@ -47,7 +47,7 @@ describe('assertWriteAllowed', () => {
 });
 
 describe('website lead OTP allowance', () => {
-  const SITE = 'https://www.mypropertyfact.in';
+  const SITE = 'https://mypropertyfact.in';
   const SEND = `${SITE}/api/lead/send-otp`;
   const VERIFY = `${SITE}/api/lead/verify-otp`;
   const off: WriteContext = { service: 'mock', apiBaseUrl: '', appEnv: 'staging' };
@@ -77,8 +77,8 @@ describe('website lead OTP allowance', () => {
     ['a query string', `${SEND}?x=1`],
     ['a trailing slash', `${SEND}/`],
     ['a path below it', `${SEND}/x`],
-    ['another host', 'https://mypropertyfact.in/api/lead/send-otp'],
-    ['plain http', 'http://www.mypropertyfact.in/api/lead/send-otp'],
+    ['the www host (it redirects)', 'https://www.mypropertyfact.in/api/lead/send-otp'],
+    ['plain http', 'http://mypropertyfact.in/api/lead/send-otp'],
     ['the API enquiry endpoint', `${LIVE}enquiry/post`],
   ])('still blocks %s', (_label, url) => {
     expect(() => assertWriteAllowed('POST', url, on)).toThrow(WriteBlockedError);

@@ -130,6 +130,8 @@ export class WebsiteOtpLeadService implements LeadService {
     private readonly otp: ApiOtp,
     private readonly submitter: MockLeadService,
     private readonly appEnv: 'development' | 'staging' | 'production',
+    /** Staging: only these numbers get a real SMS (OTP_TEST_NUMBERS). Undefined = no list */
+    private readonly allowedNumbers?: readonly string[],
   ) {}
 
   /** The mock can't take enquiries in production, so don't text a code for one */
@@ -146,6 +148,12 @@ export class WebsiteOtpLeadService implements LeadService {
     this.refuseInProduction();
     const error = validateLeadPhone(phone);
     if (error) throw new LeadError('validation', error);
+    if (this.allowedNumbers && !this.allowedNumbers.includes(normalizeIndianPhone(phone))) {
+      throw new LeadError(
+        'not-configured',
+        'Test build: OTP disabled for this number. No SMS was sent.',
+      );
+    }
     await this.otp.send(phone);
   }
 

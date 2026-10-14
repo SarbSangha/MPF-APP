@@ -1,5 +1,5 @@
 import { LEADS, type LeadOtpSource, type LeadServiceKind } from '@/config/leads';
-import { env } from '@/lib/env';
+import { env, otpTestNumbers } from '@/lib/env';
 
 import { ApiLeadService } from './api';
 import { MockLeadService } from './mock';
@@ -21,11 +21,14 @@ export function createLeadService(
     websiteOtpBaseUrl?: string;
   } = LEADS,
   appEnv: 'development' | 'staging' | 'production' = env.appEnv,
+  testNumbers: readonly string[] = otpTestNumbers,
 ): LeadService {
   if (config.service === 'api') return new ApiLeadService(config.apiBaseUrl);
   const mock = new MockLeadService({ appEnv });
   if (config.otp === 'website' && config.websiteOtpBaseUrl) {
-    return new WebsiteOtpLeadService(new ApiOtp(config.websiteOtpBaseUrl), mock, appEnv);
+    // Staging sends real SMS only to the test numbers (none configured = none allowed)
+    const allowed = appEnv === 'production' ? undefined : testNumbers;
+    return new WebsiteOtpLeadService(new ApiOtp(config.websiteOtpBaseUrl), mock, appEnv, allowed);
   }
   return mock;
 }

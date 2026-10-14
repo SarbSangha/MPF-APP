@@ -43,7 +43,8 @@ const APP_ID = `in.mypropertyfact.app${VARIANT.idSuffix}`;
  * URL to a screen in src/lib/deep-links.ts. Verification needs files on the website — see
  * docs/deep-links.md (assetlinks.json, apple-app-site-association).
  */
-const WEB_HOSTS = ['www.mypropertyfact.in', 'mypropertyfact.in'];
+// Both hosts (www 301-redirects to the bare domain). Same list as src/config/web.ts (a test checks)
+export const WEB_HOSTS = ['mypropertyfact.in', 'www.mypropertyfact.in'];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -138,6 +139,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   extra: {
     appEnv: APP_ENV,
+    // Staging only: the numbers allowed a real lead OTP (comma-separated). Personal data: it comes
+    // from the EAS "preview" environment (sensitive variable), never from the repo
+    otpTestNumbers: APP_ENV === 'staging' ? (process.env.OTP_TEST_NUMBERS ?? '') : '',
     eas: { projectId: 'a30ea3d2-081d-4028-982d-6dcfe2129dea' },
   },
 });

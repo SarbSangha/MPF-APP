@@ -1,5 +1,6 @@
 import { canonicalCitySlug, findCity } from '@/api/domain/cities';
 import { parseSeoListingSlug } from '@/api/domain/seo-listing';
+import { WEB_HOSTS as HOSTS } from '@/config/web';
 
 /**
  * Maps an incoming link to an app route. Handles:
@@ -11,7 +12,7 @@ import { parseSeoListingSlug } from '@/api/domain/seo-listing';
  * than an error screen.
  */
 
-const WEB_HOSTS = new Set(['www.mypropertyfact.in', 'mypropertyfact.in']);
+const WEB_HOSTS = new Set<string>(HOSTS);
 
 /** Website sections that have no app screen; links to them open Home. */
 const NO_APP_SCREEN = [

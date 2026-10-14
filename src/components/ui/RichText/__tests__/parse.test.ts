@@ -135,7 +135,7 @@ describe('htmlToBlocks', () => {
         kind: 'paragraph',
         inlines: [
           { text: 'bad ' },
-          { text: 'rel', href: 'https://www.mypropertyfact.in/flats-in-noida' },
+          { text: 'rel', href: 'https://mypropertyfact.in/flats-in-noida' },
           { text: ' ' },
           { text: 'call', href: 'tel:+911' },
           { text: ' none' },
@@ -150,7 +150,7 @@ describe('safeHref', () => {
     ['https://mypropertyfact.in/x', 'https://mypropertyfact.in/x'],
     ['  http://example.com ', 'http://example.com'],
     ['mailto:a@b.c', 'mailto:a@b.c'],
-    ['/city/noida', 'https://www.mypropertyfact.in/city/noida'],
+    ['/city/noida', 'https://mypropertyfact.in/city/noida'],
     ['//evil.com', undefined],
     ['javascript:void(0)', undefined],
     ['data:text/html,x', undefined],
