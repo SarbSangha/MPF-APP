@@ -8,6 +8,8 @@ const envSchema = z.object({
   webUrl: z.url(),
   /** Optional until the Sentry project exists; crash reporting stays off without it. */
   sentryDsn: z.url().optional(),
+  /** store-preview builds: show another variant's feature scope (src/config/features.ts) */
+  releaseScope: z.enum(['development', 'staging', 'production']).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -19,6 +21,7 @@ export const env: Env = envSchema.parse({
   imageUrl: process.env.EXPO_PUBLIC_IMAGE_URL,
   webUrl: process.env.EXPO_PUBLIC_WEB_URL,
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || undefined,
+  releaseScope: process.env.EXPO_PUBLIC_RELEASE_SCOPE || undefined,
 });
 
 /**

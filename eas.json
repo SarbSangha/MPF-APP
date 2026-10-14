@@ -38,6 +38,17 @@
         "EXPO_PUBLIC_WEB_URL": "https://www.mypropertyfact.in"
       }
     },
+    "store-preview": {
+      "extends": "staging",
+      "env": {
+        "APP_ENV": "staging",
+        "EXPO_PUBLIC_APP_ENV": "staging",
+        "EXPO_PUBLIC_API_URL": "https://apis.mypropertyfact.in/api/v1/",
+        "EXPO_PUBLIC_IMAGE_URL": "https://apis.mypropertyfact.in/api/v1/get/images/",
+        "EXPO_PUBLIC_WEB_URL": "https://www.mypropertyfact.in",
+        "EXPO_PUBLIC_RELEASE_SCOPE": "production"
+      }
+    },
     "staging-perf": {
       "extends": "base",
       "environment": "preview",

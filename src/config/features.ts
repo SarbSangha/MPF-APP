@@ -23,4 +23,9 @@ export const FEATURES_BY_ENV: Record<typeof env.appEnv, Features> = {
   production: { accounts: false, postProperty: false, push: false },
 };
 
-export const FEATURES: Features = FEATURES_BY_ENV[env.appEnv];
+/**
+ * This build's features. A store-preview build (eas.json) is the staging app showing the
+ * production scope (EXPO_PUBLIC_RELEASE_SCOPE=production), for store screenshots without
+ * creating production signing keys.
+ */
+export const FEATURES: Features = { ...FEATURES_BY_ENV[env.releaseScope ?? env.appEnv] };
