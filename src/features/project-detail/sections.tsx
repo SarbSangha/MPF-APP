@@ -86,7 +86,7 @@ export function KeyFacts({
                 <Pressable
                   accessibilityRole="link"
                   onPress={() => router.push(`/builder/${builder.slugURL}` as Href)}
-                  hitSlop={12}
+                  hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}
                 >
                   <Text variant="bodyStrong" color="primary" style={styles.underline}>
                     {builder.builderName}

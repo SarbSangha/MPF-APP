@@ -67,6 +67,6 @@ export const SearchField = forwardRef<TextInput, SearchFieldProps>(function Sear
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, paddingVertical: 8 },
+  input: { flex: 1, alignSelf: 'stretch', paddingVertical: 8 },
   clear: { alignItems: 'center', justifyContent: 'center' },
 });

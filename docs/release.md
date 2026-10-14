@@ -13,10 +13,21 @@ Accounts, Post Property and push stay out of production until the backend suppor
 | Unused Android permissions removed from production                  | Done (`e49ca37`)                                                            |
 | Action bar and large-text fixes (WhatsApp button, RERA, Home title) | Done (`5d7880e`, `ce77f14`)                                                 |
 | Website OTP waits for the slow SMS answer                           | Done (`70e65d4`); not yet in a staging build                                |
-| Accessibility pass (TalkBack, 2× text, contrast)                    | To do                                                                       |
+| Accessibility pass (labels, 48 dp targets, 2× text, contrast tests) | Done — see below; TalkBack by ear on a real phone in release QA             |
 | Release-build performance check (fresh emulator, then a real phone) | To do — measurement needs the user's go-ahead                               |
 | Store screenshots                                                   | To do — from a production-scope build                                       |
 | Production build (AAB) and internal testing track                   | To do — needs the accounts below                                            |
+
+## Accessibility pass (14 Oct 2026)
+
+Every v1.0 screen (Home, Search, listing, project, enquiry, calculator, Saved, More, Settings,
+blog, builders, city, contact) was dumped on the emulator and every tappable element checked for
+a spoken label and a 48 dp target. Fixed: text fields now fill their 48 dp box; the city picker,
+"Clear" and the builder link have 48 dp tap areas; the Privacy Policy link moved out of the
+consent checkbox (TalkBack can't open a link inside a checkbox label). Chips reach 48 dp through
+their tap slop; settings switches are labelled by their rows. Large text (2×, 360 dp) was checked
+with the action bar fixes. Colour pairs are covered by the WCAG AA tests. Left for release QA:
+listening through each screen with TalkBack on a real phone.
 
 ## Needed from the client (blocks submission)
 

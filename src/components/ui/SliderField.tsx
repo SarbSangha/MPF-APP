@@ -134,5 +134,5 @@ export function SliderField({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   flex: { flex: 1 },
-  input: { flex: 1, paddingVertical: 0, textAlign: 'right' },
+  input: { flex: 1, alignSelf: 'stretch', paddingVertical: 0, textAlign: 'right' },
 });

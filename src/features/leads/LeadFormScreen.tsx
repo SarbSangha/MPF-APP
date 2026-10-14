@@ -236,20 +236,20 @@ function FormStep({
         testID="lead-consent"
         label={
           <Text variant="label">
-            {t('leads.consent')}{' '}
-            <Text
-              variant="label"
-              color="primary"
-              style={styles.underline}
-              accessibilityRole="link"
-              onPress={() => router.push('/privacy')}
-            >
-              {t('leads.privacyPolicy')}
-            </Text>
-            .
+            {t('leads.consent')} {t('leads.privacyPolicy')}.
           </Text>
         }
       />
+      {/* Its own link: TalkBack can't open a link inside the checkbox's label */}
+      <View style={styles.policyLink}>
+        <Button
+          variant="ghost"
+          icon="shield-checkmark-outline"
+          label={t('leads.readPrivacy')}
+          onPress={() => router.push('/privacy')}
+          testID="lead-privacy"
+        />
+      </View>
 
       <Button
         label={expert ? t('leads.sendCode') : t('leads.submit')}
@@ -430,4 +430,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   actions: { alignSelf: 'stretch' },
   underline: { textDecorationLine: 'underline' },
+  policyLink: { alignItems: 'flex-start' },
 });

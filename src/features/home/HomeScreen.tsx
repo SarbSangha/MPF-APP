@@ -61,7 +61,8 @@ function HomeHeader({ onPickCity }: { onPickCity: () => void }) {
             accessibilityRole="button"
             accessibilityLabel={t('home.cityButton', { city: cityName ?? t('home.allCities') })}
             onPress={onPickCity}
-            hitSlop={12}
+            // 18 dp of text + 2 × 15 = 48 dp to tap
+            hitSlop={{ top: 15, bottom: 15, left: 12, right: 12 }}
             style={[styles.row, { gap: theme.spacing.xxs }]}
           >
             <Icon name="location" size={16} color="onHeaderMuted" />

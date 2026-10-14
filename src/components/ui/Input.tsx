@@ -103,5 +103,6 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1 },
+  // Fills the whole box (48 dp), so a tap anywhere on the field focuses it
+  input: { flex: 1, alignSelf: 'stretch' },
 });

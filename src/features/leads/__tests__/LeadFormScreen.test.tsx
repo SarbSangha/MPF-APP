@@ -112,6 +112,12 @@ describe('lead form', () => {
     });
   });
 
+  it('the Privacy Policy is its own link, outside the consent checkbox (TalkBack can open it)', async () => {
+    renderForm({});
+    fireEvent.press(await screen.findByRole('button', { name: 'Read the Privacy Policy' }));
+    expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+
   it('validates with the website rules and requires consent; nothing is sent', async () => {
     const send = jest.spyOn(service, 'sendOtp');
     renderForm();

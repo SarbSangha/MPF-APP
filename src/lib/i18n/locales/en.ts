@@ -549,6 +549,7 @@ export const en = {
     consent:
       'I agree to be contacted by My Property Fact about this enquiry by call, SMS or WhatsApp, and to the',
     privacyPolicy: 'Privacy Policy',
+    readPrivacy: 'Read the Privacy Policy',
     consentA11y:
       'I agree to be contacted by My Property Fact about this enquiry by call, SMS or WhatsApp, and to the Privacy Policy',
     footer: 'Ready to help — we usually respond within one business day.',

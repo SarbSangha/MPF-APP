@@ -117,7 +117,8 @@ export function RecentlyViewed() {
           accessibilityRole="button"
           accessibilityLabel={t('home.clearRecentLabel')}
           onPress={clear}
-          hitSlop={12}
+          // 20 dp of text + 2 × 14 = 48 dp to tap
+          hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}
         >
           <Text variant="button" color="primary">
             {t('home.clearRecent')}
