@@ -33,6 +33,40 @@ const sentryPlugin: [string, Record<string, string>][] =
       ]
     : [];
 
+/**
+ * Android permissions removed from the manifest (the stores ask why an app requests each one).
+ * The app never records audio. Production v1.0 also leaves out the camera/photos (Post Property)
+ * and notifications (push) because those features are hidden there (src/config/features.ts; a
+ * test keeps the two in step). Remove entries here when a feature is switched on in production.
+ */
+export const BLOCKED_PERMISSIONS = {
+  always: ['android.permission.RECORD_AUDIO'],
+  /** Only the development build's debug overlay uses it */
+  release: ['android.permission.SYSTEM_ALERT_WINDOW'],
+  postProperty: [
+    'android.permission.CAMERA',
+    'android.permission.READ_EXTERNAL_STORAGE',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+    'android.permission.READ_MEDIA_IMAGES',
+    'android.permission.READ_MEDIA_VIDEO',
+    'android.permission.READ_MEDIA_VISUAL_USER_SELECTED',
+  ],
+  push: ['android.permission.POST_NOTIFICATIONS'],
+} as const;
+
+/** Production v1.0 scope (same as FEATURES_BY_ENV.production in src/config/features.ts) */
+export const PRODUCTION_SCOPE = { postProperty: false, push: false } as const;
+
+export function blockedPermissions(appEnv: AppEnv): string[] {
+  const off = appEnv === 'production' ? PRODUCTION_SCOPE : { postProperty: true, push: true };
+  return [
+    ...BLOCKED_PERMISSIONS.always,
+    ...(appEnv === 'development' ? [] : BLOCKED_PERMISSIONS.release),
+    ...(off.postProperty ? [] : BLOCKED_PERMISSIONS.postProperty),
+    ...(off.push ? [] : BLOCKED_PERMISSIONS.push),
+  ];
+}
+
 const BRAND_GREEN = '#0D5834';
 /** The dark theme's background (src/theme/colors.ts), for the dark splash */
 const DARK_BACKGROUND = '#0B0F0E';
@@ -72,6 +106,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    blockedPermissions: blockedPermissions(APP_ENV),
     intentFilters: [
       {
         action: 'VIEW',

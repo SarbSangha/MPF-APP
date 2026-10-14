@@ -4,6 +4,7 @@ import LoginRoute from '@/app/login';
 import NotificationsRoute from '@/app/notifications';
 import PostListingRoute from '@/app/post-listing';
 import PostPropertyTab from '@/app/(tabs)/post-property';
+import { blockedPermissions, PRODUCTION_SCOPE } from '../../../app.config';
 import { ToastProvider } from '@/components/ui';
 import { FEATURES, FEATURES_BY_ENV } from '@/config/features';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
@@ -32,6 +33,24 @@ describe('release scope (v1.0 = browse + enquire)', () => {
     });
     expect(FEATURES_BY_ENV.staging).toEqual({ accounts: true, postProperty: true, push: true });
     expect(FEATURES_BY_ENV.development).toEqual({ accounts: true, postProperty: true, push: true });
+  });
+
+  it('app.config blocks the permissions of every feature production leaves out', () => {
+    expect(PRODUCTION_SCOPE).toEqual({
+      postProperty: FEATURES_BY_ENV.production.postProperty,
+      push: FEATURES_BY_ENV.production.push,
+    });
+    const production = blockedPermissions('production');
+    expect(production).toEqual(
+      expect.arrayContaining([
+        'android.permission.RECORD_AUDIO',
+        'android.permission.CAMERA',
+        'android.permission.READ_MEDIA_IMAGES',
+        'android.permission.POST_NOTIFICATIONS',
+      ]),
+    );
+    expect(blockedPermissions('staging')).not.toContain('android.permission.CAMERA');
+    expect(blockedPermissions('development')).toEqual(['android.permission.RECORD_AUDIO']);
   });
 
   describe('with the production scope', () => {
