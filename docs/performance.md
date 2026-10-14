@@ -4,6 +4,20 @@ Two sets of numbers: **Sprint 3 on a release build** (EAS `staging` profile, 12 
 Sprint 2 numbers on a development build. Re-measure after each sprint with the same method, and
 before store submission on a low-end physical phone.
 
+## v1.0 release check — listing scroll (release build, fresh emulator)
+
+Measured 14 Oct 2026 with `bash scripts/perf-fling.sh staging 1` (37 flings through `/projects/all`)
+on a **cold-booted** Pixel 8 emulator (default size and font), staging release build `943b8b87`
+(commit `850f991`). One run, as agreed for the release phase.
+
+| What                                  | Janky frames | 50th / 90th / 99th | Frames |
+| ------------------------------------- | ------------ | ------------------ | ------ |
+| App listing, cards 2 → 447            | **1.29 %**   | 24 / 30 / 42 ms    | 2,171  |
+| Baseline: Android Settings → All apps | 6.85 %       | 17 / 27 / 69 ms    | 1,110  |
+
+Still well under the system baseline and in line with Sprint 4 (0.76–0.94 %), so nothing was
+changed. The real-phone check stays in release QA.
+
 ## Sprint 4 — listing scroll re-check (release build, fresh emulator)
 
 Measured 12 Oct 2026 with `bash scripts/perf-fling.sh staging 3` (37 flings through `/projects/all`)

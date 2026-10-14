@@ -6,17 +6,17 @@ Accounts, Post Property and push stay out of production until the backend suppor
 
 ## Status
 
-| Item                                                                | State                                                                       |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Scope switches (production hides accounts, Post Property, push)     | Done (`7c8f9b4`)                                                            |
-| Real enquiries (website OTP → `enquiry/post`)                       | Built, **OFF** (`22c84a4`). Waits for the user: sales team must expect them |
-| Unused Android permissions removed from production                  | Done (`e49ca37`)                                                            |
-| Action bar and large-text fixes (WhatsApp button, RERA, Home title) | Done (`5d7880e`, `ce77f14`)                                                 |
-| Website OTP waits for the slow SMS answer                           | Done (`70e65d4`); not yet in a staging build                                |
-| Accessibility pass (labels, 48 dp targets, 2× text, contrast tests) | Done — see below; TalkBack by ear on a real phone in release QA             |
-| Release-build performance check (fresh emulator, then a real phone) | To do — measurement needs the user's go-ahead                               |
-| Store screenshots                                                   | To do — from a production-scope build                                       |
-| Production build (AAB) and internal testing track                   | To do — needs the accounts below                                            |
+| Item                                                                | State                                                                                  |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Scope switches (production hides accounts, Post Property, push)     | Done (`7c8f9b4`)                                                                       |
+| Real enquiries (website OTP → `enquiry/post`)                       | Built, **OFF** (`22c84a4`). Waits for the user: sales team must expect them            |
+| Unused Android permissions removed from production                  | Done (`e49ca37`)                                                                       |
+| Action bar and large-text fixes (WhatsApp button, RERA, Home title) | Done (`5d7880e`, `ce77f14`)                                                            |
+| Website OTP waits for the slow SMS answer                           | Done (`70e65d4`); not yet in a staging build                                           |
+| Accessibility pass (labels, 48 dp targets, 2× text, contrast tests) | Done — see below; TalkBack by ear on a real phone in release QA                        |
+| Release-build performance check (fresh emulator)                    | Done: 1.29 % janky vs 6.85 % system baseline (`docs/performance.md`); real phone in QA |
+| Store screenshots                                                   | To do — from a production-scope build                                                  |
+| Production build (AAB) and internal testing track                   | To do — needs the accounts below                                                       |
 
 ## Accessibility pass (14 Oct 2026)
 
