@@ -9,6 +9,8 @@ import { Text } from './Text';
 export type BadgeKind = keyof ColorTokens['badge'];
 
 export interface BadgeProps {
+  /** Show the whole label on several lines (e.g. a RERA number); one line otherwise */
+  wrap?: boolean;
   label: string;
   kind?: BadgeKind;
   icon?: IconName;
@@ -17,7 +19,13 @@ export interface BadgeProps {
 }
 
 /** Status and trust labels. Always text + colour, never colour alone. */
-export function Badge({ label, kind = 'neutral', icon, accessibilityLabel }: BadgeProps) {
+export function Badge({
+  label,
+  kind = 'neutral',
+  icon,
+  accessibilityLabel,
+  wrap = false,
+}: BadgeProps) {
   const theme = useTheme();
   const colors = theme.colors.badge[kind];
   return (
@@ -36,7 +44,12 @@ export function Badge({ label, kind = 'neutral', icon, accessibilityLabel }: Bad
       ]}
     >
       {icon ? <Icon name={icon} size={16} tint={colors.fg} /> : null}
-      <Text variant="label" style={{ color: colors.fg }} numberOfLines={1}>
+      {/* Never wider than its container: shrinks (one line, "…") or wraps (wrap) */}
+      <Text
+        variant="label"
+        style={[styles.label, { color: colors.fg }]}
+        numberOfLines={wrap ? undefined : 1}
+      >
         {label}
       </Text>
     </View>
@@ -75,6 +88,8 @@ export function ReraBadge({
       kind="rera"
       icon="shield-checkmark"
       label={showNumber ? `RERA: ${reraNo!.trim()}` : 'RERA registered'}
+      // A registration number must never be cut: it wraps at large text sizes
+      wrap={showNumber}
       accessibilityLabel={`RERA registered, number ${reraNo}`}
     />
   ) : (
@@ -83,5 +98,6 @@ export function ReraBadge({
 }
 
 const styles = StyleSheet.create({
-  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' },
+  badge: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%' },
+  label: { flexShrink: 1 },
 });

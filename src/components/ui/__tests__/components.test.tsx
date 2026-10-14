@@ -48,6 +48,15 @@ describe('Badge', () => {
     rerender(<ReraBadge reraNo={null} />);
     expect(screen.getByText('RERA: not available')).toBeOnTheScreen();
   });
+
+  it('the RERA number on project detail wraps instead of being cut; other badges stay one line', () => {
+    const { rerender } = renderWithProviders(
+      <ReraBadge reraNo="UPRERAPRJ677887/10/2024" showNumber />,
+    );
+    expect(screen.getByText('RERA: UPRERAPRJ677887/10/2024').props.numberOfLines).toBeUndefined();
+    rerender(<Badge label="Under Construction" kind="underConstruction" />);
+    expect(screen.getByText('Under Construction').props.numberOfLines).toBe(1);
+  });
 });
 
 describe('PriceTag', () => {

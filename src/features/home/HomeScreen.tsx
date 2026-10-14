@@ -53,7 +53,8 @@ function HomeHeader({ onPickCity }: { onPickCity: () => void }) {
           importantForAccessibility="no"
         />
         <View style={styles.flex}>
-          <Text variant="title3" color="onHeader" accessibilityRole="header" numberOfLines={1}>
+          {/* Two lines at large text sizes rather than "My Property F…" */}
+          <Text variant="title3" color="onHeader" accessibilityRole="header" numberOfLines={2}>
             {t('common.appName')}
           </Text>
           <Pressable
@@ -99,7 +100,7 @@ function HomeHeader({ onPickCity }: { onPickCity: () => void }) {
         ]}
       >
         <Icon name="search" size={20} color="textMuted" />
-        <Text variant="body" color="textSubtle" numberOfLines={1}>
+        <Text variant="body" color="textSubtle" style={styles.flex}>
           {t('home.searchBar')}
         </Text>
       </Pressable>
