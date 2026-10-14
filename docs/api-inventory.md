@@ -260,6 +260,12 @@ npx eas-cli@latest env:update --environment preview --variable-name OTP_TEST_NUM
 
 They end up in the staging APK (`extra.otpTestNumbers`), so share staging builds only with testers.
 
+**Real leads (v1.0, built OFF, 14 Oct 2026):** `EnquiryPostSubmitter`
+(`src/api/leads/enquiry-post.ts`) posts the website's enquiry body to `enquiry/post` after the
+website OTP, like the website. `LEADS.realEnquiriesByEnv` is false everywhere; the user switches
+production on once the sales team expects app leads. The guard then allows exactly
+`{apiUrl}enquiry/post` and nothing else on the API.
+
 In the app: `ApiOtp` / `WebsiteOtpLeadService` (`src/api/leads/website-otp.ts`) behind
 `LEADS.otp` (`"mock"` = off). When on, codes come from the website and the **enquiry still goes to
 the mock**. The write guard lets through POST to exactly those two URLs, only while `LEADS.otp` is

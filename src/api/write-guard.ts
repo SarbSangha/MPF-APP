@@ -9,8 +9,10 @@ import { env } from '@/lib/env';
  *  1. assertWriteAllowed(): the gate for code that means to write (ApiLeadService). A write is
  *     allowed only when the lead service is "api", its base URL is configured, the URL is under
  *     that base, and the build is not a development build.
- *     One narrow exception: while LEADS.otp is "website", a POST to exactly one of the website's
- *     two lead OTP URLs (websiteOtpUrls) passes. Nothing else on the website or the API does.
+ *     Two narrow exceptions: while LEADS.otp is "website" (or real leads are on), a POST to
+ *     exactly one of the website's two lead OTP URLs passes; while LEADS.realEnquiries is on
+ *     (off until the user approves real leads), a POST to exactly {apiUrl}enquiry/post passes.
+ *     Nothing else on the website or the API does.
  *  2. installWriteGuard(): wraps global fetch at start-up (app and Jest), so ANY non-GET request
  *     to the API host or mypropertyfact.in is refused unless the same rule allows it, including
  *     requests from code that never asked.
@@ -30,7 +32,13 @@ export interface WriteContext {
   /** "website" allows POST to exactly the two website lead OTP URLs; off ("mock") by default */
   otp?: LeadOtpSource;
   websiteOtpBaseUrl?: string;
+  /** Real leads: allows POST to exactly enquiryUrl. Off by default */
+  realEnquiries?: boolean;
+  enquiryUrl?: string;
 }
+
+/** The one API URL real leads go to (the website's enquiry/post) */
+export const enquiryPostUrl = (apiUrl: string) => `${apiUrl.replace(/\/?$/, '/')}enquiry/post`;
 
 /** The exact URLs the OTP exception covers (the website's app/api/lead/*-otp routes). */
 export function websiteOtpRouteUrls(baseUrl: string): string[] {
@@ -47,6 +55,8 @@ export function defaultWriteContext(): WriteContext {
     appEnv: env.appEnv,
     otp: LEADS.otp,
     websiteOtpBaseUrl: LEADS.websiteOtpBaseUrl,
+    realEnquiries: LEADS.realEnquiries,
+    enquiryUrl: enquiryPostUrl(env.apiUrl),
   };
 }
 
@@ -60,9 +70,17 @@ export function assertWriteAllowed(
   if (READ_METHODS.has(verb)) return;
   if (
     verb === 'POST' &&
-    context.otp === 'website' &&
+    (context.otp === 'website' || context.realEnquiries) &&
     context.websiteOtpBaseUrl &&
     websiteOtpRouteUrls(context.websiteOtpBaseUrl).includes(url)
+  ) {
+    return;
+  }
+  if (
+    verb === 'POST' &&
+    context.realEnquiries &&
+    context.enquiryUrl &&
+    url === context.enquiryUrl
   ) {
     return;
   }

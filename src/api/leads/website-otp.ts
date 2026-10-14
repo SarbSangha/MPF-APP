@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { normalizeIndianPhone, validateLeadPhone } from '../domain/lead-validation';
 import { assertWriteAllowed, websiteOtpRouteUrls } from '../write-guard';
 import { LeadError, type LeadPayload, type LeadService } from './types';
+import { EnquiryPostSubmitter } from './enquiry-post';
 import type { MockLeadService } from './mock';
 
 /**
@@ -135,24 +136,28 @@ export class ApiOtp {
 }
 
 /**
- * Codes from the website's OTP routes; the enquiry still goes to the mock (nothing reaches the
- * CRM). A verified phone gets a mock token, so submit() works as before.
+ * Codes from the website's OTP routes. The enquiry goes to the mock (staging tests: nothing
+ * reaches the CRM) or, once real leads are approved, to enquiry/post (EnquiryPostSubmitter).
+ * submit() needs a token from verifyOtp(), so an unverified phone can't send a lead.
  */
 export class WebsiteOtpLeadService implements LeadService {
-  readonly kind = 'mock' as const;
+  readonly kind: 'mock' | 'api';
   readonly otpSource = 'website' as const;
+  private readonly tokens = new Set<string>();
 
   constructor(
     private readonly otp: ApiOtp,
-    private readonly submitter: MockLeadService,
+    private readonly submitter: MockLeadService | EnquiryPostSubmitter,
     private readonly appEnv: 'development' | 'staging' | 'production',
     /** Staging: only these numbers get a real SMS (OTP_TEST_NUMBERS). Undefined = no list */
     private readonly allowedNumbers?: readonly string[],
-  ) {}
+  ) {
+    this.kind = submitter instanceof EnquiryPostSubmitter ? 'api' : 'mock';
+  }
 
   /** The mock can't take enquiries in production, so don't text a code for one */
   private refuseInProduction() {
-    if (this.appEnv === 'production') {
+    if (this.appEnv === 'production' && this.kind === 'mock') {
       throw new LeadError(
         'not-configured',
         'Enquiries are not available yet. Please call us instead.',
@@ -176,10 +181,24 @@ export class WebsiteOtpLeadService implements LeadService {
   async verifyOtp(phone: string, code: string): Promise<{ token: string }> {
     this.refuseInProduction();
     await this.otp.verify(phone, code);
+    if (this.submitter instanceof EnquiryPostSubmitter) {
+      const token = `verified-${normalizeIndianPhone(phone)}-${Date.now()}`;
+      this.tokens.add(token);
+      return { token };
+    }
     return { token: this.submitter.issueToken(phone) };
   }
 
-  submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {
-    return this.submitter.submit(payload, token);
+  async submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {
+    if (!(this.submitter instanceof EnquiryPostSubmitter)) {
+      return this.submitter.submit(payload, token);
+    }
+    if (!this.tokens.has(token)) {
+      throw new LeadError('validation', 'Please verify your mobile number first.');
+    }
+    const result = await this.submitter.submit(payload);
+    // One verification, one lead (a retry after a failure keeps the token)
+    this.tokens.delete(token);
+    return result;
   }
 }

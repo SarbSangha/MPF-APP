@@ -21,6 +21,17 @@ export type LeadServiceKind = 'mock' | 'api';
  */
 export type LeadOtpSource = 'mock' | 'website';
 
+/**
+ * REAL LEADS: enquiries to the API's enquiry/post (the client's CRM), with the website's OTP
+ * first. OFF everywhere until the user confirms the sales team expects them (14 Oct 2026).
+ * Production v1.0 needs production: true; nothing else changes.
+ */
+const REAL_ENQUIRIES_BY_ENV: Record<typeof env.appEnv, boolean> = {
+  development: false,
+  staging: false,
+  production: false,
+};
+
 const OTP_BY_ENV: Record<typeof env.appEnv, LeadOtpSource> = {
   development: 'mock',
   staging: 'website',
@@ -36,6 +47,9 @@ export const LEADS = {
    * the numbers in the EAS variable OTP_TEST_NUMBERS (lib/env.ts otpTestNumbers).
    */
   otpByEnv: OTP_BY_ENV,
+  realEnquiriesByEnv: REAL_ENQUIRIES_BY_ENV,
+  /** This build sends real leads (from realEnquiriesByEnv) */
+  realEnquiries: REAL_ENQUIRIES_BY_ENV[env.appEnv],
   /** This build's OTP source (from otpByEnv) */
   otp: OTP_BY_ENV[env.appEnv],
   /** The website origin serving /api/lead/* (the canonical host: www redirects, and a redirect fails) */
