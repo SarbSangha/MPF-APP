@@ -97,6 +97,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: APP_ID,
     supportsTablet: true,
     associatedDomains: WEB_HOSTS.map((host) => `applinks:${host}`),
+    // Only the system's own encryption (HTTPS, Keychain): exempt from export documentation, so
+    // App Store Connect / TestFlight don't stop each upload to ask
+    infoPlist: { ITSAppUsesNonExemptEncryption: false },
   },
   android: {
     package: APP_ID,
