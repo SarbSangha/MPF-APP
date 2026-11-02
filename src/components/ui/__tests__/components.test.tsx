@@ -70,6 +70,16 @@ describe('PriceTag', () => {
     renderWithProviders(<PriceTag price="Price on request" />);
     expect(screen.getByText('Price on Request')).toBeOnTheScreen();
   });
+
+  it('sets "Price on Request" as text that may wrap, so narrow cards don’t cut it off', () => {
+    const { rerender } = renderWithProviders(<PriceTag price="Price on request" />);
+    expect(screen.getByText('Price on Request').props.numberOfLines).toBe(2);
+    rerender(<PriceTag price="1.88" />);
+    expect(screen.getByText('₹ 1.88 Cr').props.numberOfLines).toBe(1);
+    // The project hero's large price keeps its own font and one line
+    rerender(<PriceTag price="Price on request" size="lg" />);
+    expect(screen.getByText('Price on Request').props.numberOfLines).toBe(1);
+  });
 });
 
 describe('Chip', () => {
@@ -162,6 +172,15 @@ describe('ProjectCard', () => {
     rerender(<ProjectCard project={project} onPress={jest.fn()} onToggleSave={onToggleSave} />);
     fireEvent.press(screen.getByRole('button', { name: 'Save project' }));
     expect(onToggleSave).toHaveBeenCalled();
+  });
+
+  it('fills its row’s height in carousels, so cards line up', () => {
+    const { rerender } = renderWithProviders(
+      <ProjectCard project={project} onPress={jest.fn()} testID="card" />,
+    );
+    expect(screen.getByTestId('card')).not.toHaveStyle({ flex: 1 });
+    rerender(<ProjectCard project={project} onPress={jest.fn()} testID="card" fill />);
+    expect(screen.getByTestId('card')).toHaveStyle({ flex: 1 });
   });
 
   it('renders in dark mode', () => {

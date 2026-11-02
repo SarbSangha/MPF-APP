@@ -21,6 +21,11 @@ export interface ProjectCardProps {
   saved?: boolean;
   /** Omit to hide the save button (e.g. before login exists) */
   onToggleSave?: () => void;
+  /**
+   * Fill the parent's height. Carousels set it so every card in the row is as tall as the tallest
+   * (names wrap to 1 or 2 lines); the chips then line up along the bottom.
+   */
+  fill?: boolean;
   /** For end-to-end tests */
   testID?: string;
 }
@@ -37,6 +42,7 @@ export function ProjectCard({
   onPress,
   saved = false,
   onToggleSave,
+  fill = false,
   testID,
 }: ProjectCardProps) {
   const theme = useTheme();
@@ -60,13 +66,13 @@ export function ProjectCard({
     .join('. ');
 
   return (
-    <View>
+    <View style={fill ? styles.flex : undefined}>
       <Card
         onPress={onPress}
         accessibilityLabel={summary}
         accessibilityHint="Opens project details"
         testID={testID}
-        style={{ padding: theme.spacing.md }}
+        style={[{ padding: theme.spacing.md }, fill && styles.flex]}
       >
         <View>
           <Image
@@ -81,7 +87,9 @@ export function ProjectCard({
           ) : null}
         </View>
 
-        <View style={{ paddingTop: theme.spacing.md, gap: theme.spacing.xs }}>
+        <View
+          style={[{ paddingTop: theme.spacing.md, gap: theme.spacing.xs }, fill && styles.flex]}
+        >
           <View style={[styles.row, { gap: theme.spacing.md }]}>
             <Text variant="title3" numberOfLines={2} style={styles.flex}>
               {project.projectName}
@@ -93,7 +101,13 @@ export function ProjectCard({
             {project.builderName ? ` · by ${project.builderName}` : ''}
           </Text>
           {chips.length ? (
-            <View style={[styles.chips, { gap: theme.spacing.sm, paddingTop: theme.spacing.xs }]}>
+            <View
+              style={[
+                styles.chips,
+                { gap: theme.spacing.sm, paddingTop: theme.spacing.xs },
+                fill && styles.bottom,
+              ]}
+            >
               {chips.map((chip) => (
                 <Chip key={chip} label={chip} />
               ))}
@@ -136,4 +150,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   flex: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap' },
+  bottom: { marginTop: 'auto' },
 });

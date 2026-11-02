@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { formatPrice, formatPriceForA11y } from '@/api/domain/price';
+import { formatPrice, formatPriceForA11y, PRICE_ON_REQUEST } from '@/api/domain/price';
 
 import { Text, type TextColor } from './Text';
 
@@ -14,11 +14,16 @@ export interface PriceTagProps {
   onPhoto?: boolean;
 }
 
-/** ₹ 85 L · ₹ 1.88 Cr · Price on Request. Read as words by screen readers. */
+/**
+ * ₹ 85 L · ₹ 1.88 Cr · Price on Request. Read as words by screen readers. At the regular size
+ * "Price on Request" is body text (up to 2 lines): in the price font it didn't fit narrow cards.
+ */
 export function PriceTag({ price, size = 'md', label, onPhoto = false }: PriceTagProps) {
   const amountColor: TextColor = onPhoto ? 'onPhotoPrice' : 'price';
   const labelColor: TextColor = onPhoto ? 'onPhoto' : 'textMuted';
   const spoken = formatPriceForA11y(price);
+  const shown = formatPrice(price);
+  const asText = size === 'md' && shown === PRICE_ON_REQUEST;
   return (
     <View accessible accessibilityLabel={label ? `${label}, ${spoken}` : spoken}>
       {label ? (
@@ -26,8 +31,12 @@ export function PriceTag({ price, size = 'md', label, onPhoto = false }: PriceTa
           {label}
         </Text>
       ) : null}
-      <Text variant={size === 'lg' ? 'priceLarge' : 'price'} color={amountColor} numberOfLines={1}>
-        {formatPrice(price)}
+      <Text
+        variant={asText ? 'bodyStrong' : size === 'lg' ? 'priceLarge' : 'price'}
+        color={amountColor}
+        numberOfLines={asText ? 2 : 1}
+      >
+        {shown}
       </Text>
     </View>
   );

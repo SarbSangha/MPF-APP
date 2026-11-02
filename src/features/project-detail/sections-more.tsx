@@ -399,6 +399,7 @@ export function ProjectCarousel({
             <ProjectCard
               project={project}
               testID={`${testID}-card-${index}`}
+              fill
               onPress={() => onOpen(project, index)}
             />
           </View>
