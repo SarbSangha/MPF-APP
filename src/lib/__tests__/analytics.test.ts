@@ -52,6 +52,7 @@ const EXAMPLES = {
     params: { listingType: 'Residential', subType: 'Apartment', city: 'Noida', photoCount: 3 },
   },
   calculator_use: { name: 'calculator_use', params: { calculator: 'emi', source: 'project' } },
+  video_start: { name: 'video_start', params: { videoId: 'eden', source: 'home' } },
   notification_open: { name: 'notification_open', params: { topic: 'priceUpdates' } },
   delete_account: { name: 'delete_account', params: {} },
 } satisfies { [Name in AnalyticsEvent['name']]: Extract<AnalyticsEvent, { name: Name }> };

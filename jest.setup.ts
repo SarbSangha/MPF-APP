@@ -90,6 +90,34 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponse: jest.fn(() => null),
 }));
 
+// expo-video plays through a native player. Tests get a stand-in player (one per source) whose
+// starting status a test can set: jest.requireMock('expo-video').mockPlayer.status = 'error'
+jest.mock('expo-video', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const mockPlayer = { status: 'loading', last: null as unknown };
+  const useVideoPlayer = (source: unknown, setup?: (player: unknown) => void) => {
+    // Like the real hook: one player per source, set up as it is created
+    return React.useMemo(() => {
+      const player = {
+        source,
+        status: mockPlayer.status,
+        playing: false,
+        loop: false,
+        play: jest.fn(),
+        pause: jest.fn(),
+        replaceAsync: jest.fn(() => Promise.resolve()),
+        addListener: jest.fn(() => ({ remove: jest.fn() })),
+      };
+      setup?.(player);
+      mockPlayer.last = player;
+      return player;
+    }, [source]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
+  const VideoView = (props: Record<string, unknown>) => React.createElement(View, props);
+  return { mockPlayer, useVideoPlayer, VideoView };
+});
+
 // @react-native-community/slider is a native view; tests get a plain view with the same props
 jest.mock('@react-native-community/slider', () => {
   const React = require('react');

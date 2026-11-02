@@ -33,8 +33,8 @@ Backend dependencies per sprint: `docs/api-inventory.md` → "Missing for the ap
 
 TypeScript strict · React Native 0.86 / Expo SDK 57 · Expo Router (typed routes) · TanStack Query
 (server data, persisted to MMKV) · Zustand (client state) · React Hook Form + Zod (forms) · Zod
-(API validation) · FlashList · expo-image · Reanimated 4 · @gorhom/bottom-sheet · react-native-mmkv
-· expo-secure-store · i18next · Sentry · Firebase (Sprint 5; no-op wrappers now) · Jest + React
+(API validation) · FlashList · expo-image · expo-video (ADR 0006) · Reanimated 4 ·
+@gorhom/bottom-sheet · react-native-mmkv · expo-secure-store · i18next · Sentry · Firebase (Sprint 5; no-op wrappers now) · Jest + React
 Native Testing Library 13 · Maestro · ESLint + Prettier · EAS Build/Submit/Update · GitHub Actions.
 
 Install with `npx expo install <pkg>` (SDK-compatible versions). Version pins that differ from latest

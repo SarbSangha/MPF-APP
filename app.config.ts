@@ -166,6 +166,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-localization',
+    // MPF social videos (src/config/social.ts). Playback only while the player is open: no
+    // background playback or picture-in-picture, so no foreground service or extra permission.
+    ['expo-video', { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
     ...sentryPlugin,
   ],
   experiments: {

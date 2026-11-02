@@ -140,6 +140,20 @@ export function ProfileScreen() {
     />
   );
 
+  // Calculators and Blog: shown in every variant (the website's header links its blog)
+  const toolsRows = (
+    <>
+      {calculatorsRow}
+      <Divider />
+      <Row
+        icon="newspaper-outline"
+        label={t('profile.blog')}
+        onPress={() => router.push('/blog' as Href)}
+        testID="profile-blog"
+      />
+    </>
+  );
+
   const header = <Header title={t('profile.title')} />;
 
   // Builds without accounts (production v1.0): the "More" tab, no login
@@ -158,7 +172,7 @@ export function ProfileScreen() {
             <Divider />
             {enquiriesRow}
             <Divider />
-            {calculatorsRow}
+            {toolsRows}
             <Divider />
             <Row
               icon="settings-outline"
@@ -228,7 +242,7 @@ export function ProfileScreen() {
           <Card padded={false}>
             {enquiriesRow}
             <Divider />
-            {calculatorsRow}
+            {toolsRows}
             <Divider />
             <Row
               icon="settings-outline"
@@ -303,7 +317,7 @@ export function ProfileScreen() {
         </Card>
 
         <Card padded={false}>
-          {calculatorsRow}
+          {toolsRows}
           <Divider />
           <Row
             icon="settings-outline"

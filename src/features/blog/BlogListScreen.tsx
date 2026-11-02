@@ -17,8 +17,11 @@ import {
   Skeleton,
   SkeletonGroup,
   Text,
+  VideoReels,
+  VideoViewer,
 } from '@/components/ui';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useSocialVideos } from '@/hooks/useSocialVideos';
 import { analytics } from '@/lib/analytics';
 import { useTheme } from '@/theme';
 
@@ -26,6 +29,12 @@ import { BlogCard } from './BlogCard';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const openBlog = (slug: string) => router.push(`/blog/${slug}` as Href);
+
+/** The website's blog page shows 3 posts, then its social videos: here they follow post 3 */
+export const SOCIAL_AFTER_POSTS = 3;
+const SOCIAL_ROW = { kind: 'social' } as const;
+type Row = BlogSummary | typeof SOCIAL_ROW;
+const isSocial = (row: Row): row is typeof SOCIAL_ROW => row === SOCIAL_ROW;
 
 function Separator() {
   const theme = useTheme();
@@ -74,7 +83,16 @@ export function BlogListScreen() {
     () => (searching && summaries.data ? searchBlogs(summaries.data, term) : []),
     [searching, summaries.data, term],
   );
-  const data = searching ? matches : posts;
+  const data: Row[] = useMemo(
+    () =>
+      searching
+        ? matches
+        : posts.length
+          ? [...posts.slice(0, SOCIAL_AFTER_POSTS), SOCIAL_ROW, ...posts.slice(SOCIAL_AFTER_POSTS)]
+          : [],
+    [searching, matches, posts],
+  );
+  const social = useSocialVideos('blog');
 
   const [refreshing, setRefreshing] = useState(false);
   const refetch = active.refetch;
@@ -84,10 +102,23 @@ export function BlogListScreen() {
   }, [refetch]);
 
   const renderItem = useCallback(
-    ({ item, index }: { item: BlogSummary; index: number }) => (
-      <BlogCard blog={item} testID={`blog-card-${index}`} onPress={() => openBlog(item.slugUrl)} />
-    ),
-    [],
+    ({ item, index }: { item: Row; index: number }) =>
+      isSocial(item) ? (
+        <View style={{ gap: theme.spacing.md, paddingVertical: theme.spacing.sm }}>
+          <Text variant="title2" accessibilityRole="header">
+            {social.title}
+          </Text>
+          <VideoReels {...social.reels} edge="bleed" />
+        </View>
+      ) : (
+        <BlogCard
+          blog={item}
+          // Numbered by post, not by row (the social row doesn't count)
+          testID={`blog-card-${index > SOCIAL_AFTER_POSTS && !searching ? index - 1 : index}`}
+          onPress={() => openBlog(item.slugUrl)}
+        />
+      ),
+    [theme.spacing, social.title, social.reels, searching],
   );
 
   const empty = active.isPending ? (
@@ -113,7 +144,8 @@ export function BlogListScreen() {
       <Header title={t('blog.title')} onBack={back} />
       <FlashList
         data={data}
-        keyExtractor={(item) => item.slugUrl}
+        keyExtractor={(item) => (isSocial(item) ? 'social' : item.slugUrl)}
+        getItemType={(item) => (isSocial(item) ? 'social' : 'post')}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
         // When a refresh brings a newer post, show it at the top instead of holding the old
@@ -188,6 +220,7 @@ export function BlogListScreen() {
         }
         testID="blog-list"
       />
+      <VideoViewer {...social.viewer} />
     </View>
   );
 }

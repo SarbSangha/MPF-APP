@@ -17,9 +17,10 @@ import {
   screen,
   settleQueries,
   waitFor,
+  within,
 } from '@/test-utils/render';
 
-import { BlogListScreen } from '../BlogListScreen';
+import { BlogListScreen, SOCIAL_AFTER_POSTS } from '../BlogListScreen';
 import { BlogPostScreen } from '../BlogPostScreen';
 
 jest.mock('@/api/endpoints/content', () => ({
@@ -76,6 +77,28 @@ describe('blog list', () => {
     fireEvent.press(screen.getByTestId('blog-card-0'));
     expect(mockPush).toHaveBeenCalledWith(`/blog/${first.slugUrl}`);
     expect(getAllBlogSummaries).not.toHaveBeenCalled();
+  });
+
+  it('shows MPF’s social videos after the first posts, like the website’s page', async () => {
+    const content = Array.from({ length: 5 }, (_, i) => ({ ...first, slugUrl: `post-${i}` }));
+    (getBlogPage as jest.Mock).mockResolvedValue({ ...page, content, last: true });
+    render(<BlogListScreen />);
+    const social = await screen.findByTestId('social-blog');
+    expect(screen.getByText('Social Feeds from MPF on Instagram')).toBeOnTheScreen();
+    // Posts keep their own numbering around the social row
+    expect(screen.getAllByTestId(/^blog-card-\d+$/)).toHaveLength(content.length);
+    fireEvent.press(screen.getByTestId(`blog-card-${SOCIAL_AFTER_POSTS}`));
+    expect(mockPush).toHaveBeenCalledWith(`/blog/post-${SOCIAL_AFTER_POSTS}`);
+    fireEvent.press(within(social).getAllByRole('button')[0]!);
+    expect(screen.getByTestId('video-player')).toBeOnTheScreen();
+  });
+
+  it('hides the social videos while searching', async () => {
+    render(<BlogListScreen />);
+    await screen.findByTestId('social-blog');
+    fireEvent.changeText(screen.getByTestId('blog-search'), blogTitle(first.blogTitle));
+    expect(await screen.findByText(/^\d+ articles?$/)).toBeOnTheScreen();
+    expect(screen.queryByTestId('social-blog')).toBeNull();
   });
 
   it('shows the end of the list on the last page', async () => {

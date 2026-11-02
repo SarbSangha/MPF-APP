@@ -19,10 +19,13 @@ import {
   Skeleton,
   SkeletonGroup,
   Text,
+  VideoReels,
+  VideoViewer,
   type IconName,
 } from '@/components/ui';
 import { SALES_PHONE, TOP_DEVELOPERS } from '@/config/home';
 import { useOpenProject } from '@/hooks/useOpenProject';
+import { useSocialVideos } from '@/hooks/useSocialVideos';
 import { analytics } from '@/lib/analytics';
 import { perf } from '@/lib/perf';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
@@ -152,15 +155,19 @@ export function RecentlyViewed() {
 // ---------- Category quick links ----------
 
 const QUICK_LINKS: {
-  key: 'buy' | 'newLaunch' | 'commercial' | 'plots' | 'all';
+  key: 'buy' | 'newLaunch' | 'commercial' | 'plots' | 'all' | 'blog';
   icon: IconName;
   path: string;
+  /** Listings open filtered to the chosen city; the blog has no city */
+  byCity: boolean;
 }[] = [
-  { key: 'buy', icon: 'home-outline', path: '/projects/residential' },
-  { key: 'newLaunch', icon: 'sparkles-outline', path: '/projects/new-launches' },
-  { key: 'commercial', icon: 'storefront-outline', path: '/projects/commercial' },
-  { key: 'plots', icon: 'map-outline', path: '/projects/plots' },
-  { key: 'all', icon: 'grid-outline', path: '/projects/all' },
+  { key: 'buy', icon: 'home-outline', path: '/projects/residential', byCity: true },
+  { key: 'newLaunch', icon: 'sparkles-outline', path: '/projects/new-launches', byCity: true },
+  { key: 'commercial', icon: 'storefront-outline', path: '/projects/commercial', byCity: true },
+  { key: 'plots', icon: 'map-outline', path: '/projects/plots', byCity: true },
+  { key: 'all', icon: 'grid-outline', path: '/projects/all', byCity: true },
+  // The website's header links its blog; here it was only at the bottom of Home
+  { key: 'blog', icon: 'newspaper-outline', path: '/blog', byCity: false },
 ];
 
 export function QuickLinks({ city }: { city: string | null }) {
@@ -174,13 +181,14 @@ export function QuickLinks({ city }: { city: string | null }) {
         paddingHorizontal: theme.layout.screenPadding,
         gap: theme.spacing.sm,
       }}
+      testID="home-quick-links"
     >
       {QUICK_LINKS.map((link) => (
         <Pressable
           key={link.key}
           accessibilityRole="link"
           accessibilityLabel={t(`home.quickLinks.${link.key}`)}
-          onPress={() => router.push(withCity(link.path, city))}
+          onPress={() => router.push(withCity(link.path, link.byCity ? city : null))}
           style={({ pressed }) => [
             styles.quickLink,
             {
@@ -248,6 +256,7 @@ export function FeaturedLaunches({ city }: { city: string | null }) {
             <ProjectCard
               project={project}
               testID={`featured-card-${index}`}
+              fill
               onPress={() => openProject(project, 'home_featured', index)}
             />
           </View>
@@ -287,6 +296,7 @@ export function TopPicks() {
             <View key={project.slugURL} style={{ width: CARD_WIDTH }}>
               <ProjectCard
                 project={project}
+                fill
                 onPress={() => openProject(project, 'home_top_picks', index)}
               />
             </View>
@@ -435,6 +445,19 @@ export function LatestArticles() {
           );
         })}
       </Carousel>
+    </HomeSection>
+  );
+}
+
+// ---------- MPF social videos ----------
+
+/** The website Home's "Social Feeds from MPF on Instagram" (after its blog strip). */
+export function SocialVideos() {
+  const social = useSocialVideos('home');
+  return (
+    <HomeSection testID="home-social" title={social.title}>
+      <VideoReels {...social.reels} edge="inset" />
+      <VideoViewer {...social.viewer} />
     </HomeSection>
   );
 }

@@ -61,7 +61,7 @@ describe('release scope (v1.0 = browse + enquire)', () => {
       mockRedirect.mockReset();
     });
 
-    it('the Profile tab is "More": saved, enquiries, calculators, settings; no login', () => {
+    it('the Profile tab is "More": saved, enquiries, calculators, blog, settings; no login', () => {
       act(() => useAuthStore.setState({ status: 'signedOut', user: null }));
       renderWithProviders(
         <ToastProvider>
@@ -74,6 +74,7 @@ describe('release scope (v1.0 = browse + enquire)', () => {
         'profile-saved',
         'profile-enquiries',
         'profile-calculators',
+        'profile-blog',
         'profile-settings',
       ]) {
         expect(screen.getByTestId(id)).toBeOnTheScreen();

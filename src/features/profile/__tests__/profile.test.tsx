@@ -47,7 +47,7 @@ describe('profile', () => {
     expect(screen.queryByTestId('profile-user')).toBeNull();
   });
 
-  it('signed out: benefits, Login and Settings', async () => {
+  it('signed out: benefits, Login, Blog and Settings', async () => {
     await act(async () => void (await auth.restore()));
     render(<ProfileScreen />);
     expect(screen.getByText('Sign in to My Property Fact')).toBeOnTheScreen();
@@ -56,6 +56,8 @@ describe('profile', () => {
     expect(mockPush).toHaveBeenCalledWith('/login');
     fireEvent.press(screen.getByTestId('profile-settings'));
     expect(mockPush).toHaveBeenCalledWith('/settings');
+    fireEvent.press(screen.getByTestId('profile-blog'));
+    expect(mockPush).toHaveBeenCalledWith('/blog');
     expect(screen.queryByTestId('profile-logout')).toBeNull();
     expect(screen.queryByTestId('profile-delete')).toBeNull();
   });
@@ -80,6 +82,8 @@ describe('profile', () => {
     expect(mockPush).toHaveBeenCalledWith('/saved');
     fireEvent.press(screen.getByTestId('profile-listings'));
     expect(mockPush).toHaveBeenCalledWith('/post-property');
+    fireEvent.press(screen.getByTestId('profile-blog'));
+    expect(mockPush).toHaveBeenCalledWith('/blog');
     // Delete account is one tap from Profile (two taps from anywhere with the tab bar)
     fireEvent.press(screen.getByTestId('profile-delete'));
     expect(mockPush).toHaveBeenCalledWith('/delete-account');

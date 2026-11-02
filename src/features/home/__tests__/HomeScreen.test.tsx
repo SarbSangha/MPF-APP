@@ -9,6 +9,8 @@ import { getProjectListing } from '@/api/endpoints/projects';
 import { ApiError } from '@/api/errors';
 import { blogPageSchema } from '@/api/schemas/content';
 import { projectListingPageSchema } from '@/api/schemas/project';
+import { SOCIAL_VIDEOS } from '@/config/social';
+import { analytics } from '@/lib/analytics';
 import { useCityStore } from '@/stores/city-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import {
@@ -133,6 +135,35 @@ describe('HomeScreen', () => {
     await renderHome();
     fireEvent.press(screen.getByRole('link', { name: 'Commercial' }));
     expect(mockPush).toHaveBeenCalledWith('/projects/commercial?city=noida');
+  });
+
+  it('the Blog quick link opens the blog (no city filter)', async () => {
+    useCityStore.setState({ citySlug: 'noida' });
+    listing.mockResolvedValue(page);
+    await renderHome();
+    const links = within(screen.getByTestId('home-quick-links'));
+    fireEvent.press(links.getByRole('link', { name: 'Blog' }));
+    expect(mockPush).toHaveBeenCalledWith('/blog');
+  });
+
+  it('social videos: the website’s reels; a tap opens the player and is tracked', async () => {
+    const track = jest.spyOn(analytics, 'track');
+    listing.mockResolvedValue(page);
+    await renderHome();
+    const section = within(screen.getByTestId('home-social'));
+    expect(section.getByText('Social Feeds from MPF on Instagram')).toBeOnTheScreen();
+    expect(screen.queryByTestId('video-player')).toBeNull();
+
+    const eden = SOCIAL_VIDEOS[0]!;
+    fireEvent.press(section.getByRole('button', { name: eden.caption }));
+    expect(track).toHaveBeenCalledWith({
+      name: 'video_start',
+      params: { videoId: eden.id, source: 'home' },
+    });
+    expect(screen.getByTestId('video-player')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'Close video' }));
+    expect(screen.queryByTestId('video-player')).toBeNull();
+    track.mockRestore();
   });
 
   it('the search bar opens the Search tab', async () => {

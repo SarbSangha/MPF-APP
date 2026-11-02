@@ -66,6 +66,8 @@ export type AnalyticsEvent =
       params: { listingType: string; subType: string; city: string; photoCount: number };
     }
   | { name: 'calculator_use'; params: { calculator: 'emi' | 'eligibility'; source: string } }
+  /** An MPF social video opened (src/config/social.ts); GA4's video_start */
+  | { name: 'video_start'; params: { videoId: string; source: string } }
   | { name: 'notification_open'; params: { topic: string } }
   | { name: 'delete_account'; params: Record<string, never> };
 

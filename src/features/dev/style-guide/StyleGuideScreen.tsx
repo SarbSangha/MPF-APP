@@ -40,8 +40,11 @@ import {
   type BottomSheetHandle,
   type ConfirmSheetHandle,
   RichText,
+  VideoReels,
+  VideoViewer,
 } from '@/components/ui';
 import { PROJECT_CARD_IMAGE_HEIGHT } from '@/components/ui/ProjectCard';
+import { SOCIAL_VIDEOS } from '@/config/social';
 import { lightColors, typography, useTheme, useThemePreference, type ColorTokens } from '@/theme';
 
 const RICH_TEXT_SAMPLE =
@@ -67,6 +70,31 @@ function StyleGuideLeadParts() {
         accessibilityLabel="Verification code, 4 digits"
       />
     </View>
+  );
+}
+
+/** Cards and the full-screen player (plays a real video: uses data) */
+function StyleGuideVideos() {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <>
+      <VideoReels
+        videos={SOCIAL_VIDEOS}
+        onOpen={setOpen}
+        edge="bleed"
+        label="Sample videos"
+        more={{
+          label: 'Follow on Instagram',
+          hint: 'Sample link',
+          icon: 'logo-instagram',
+          onPress: () => {},
+        }}
+      />
+      <VideoViewer
+        video={open === null ? null : (SOCIAL_VIDEOS[open] ?? null)}
+        onClose={() => setOpen(null)}
+      />
+    </>
   );
 }
 
@@ -436,6 +464,10 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
             onPress={() => {}}
             action={{ icon: 'heart', accessibilityLabel: 'Remove from saved', onPress: () => {} }}
           />
+        </Section>
+
+        <Section title="Video reels (tap to play full screen)">
+          <StyleGuideVideos />
         </Section>
 
         <Section title="Lead form parts">

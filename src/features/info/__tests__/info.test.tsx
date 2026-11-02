@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 import { APP_LINKS } from '@/config/app-links';
 import { CAREERS_EMAIL } from '@/config/contact';
 import { INFO_CONTENT } from '@/config/info-content.generated';
+import { INSTAGRAM_URL, SOCIAL_VIDEOS } from '@/config/social';
 import { analytics } from '@/lib/analytics';
 import { mapIncomingLink } from '@/lib/deep-links';
 import { openExternal } from '@/lib/links';
@@ -59,6 +60,20 @@ describe('about', () => {
     expect(screen.getByText(about.why[0].title)).toBeOnTheScreen();
     expect(screen.getByText(about.timeline[0].year)).toBeOnTheScreen();
     expect(screen.getByText(about.timeline.at(-1)!.text)).toBeOnTheScreen();
+  });
+
+  it('ends with MPF’s social videos, like the website', () => {
+    const track = jest.spyOn(analytics, 'track');
+    renderWithProviders(<AboutScreen />);
+    expect(screen.getByText('Social Feeds from MPF on Instagram')).toBeOnTheScreen();
+    const video = SOCIAL_VIDEOS[2]!;
+    fireEvent.press(screen.getByRole('button', { name: video.caption }));
+    expect(track).toHaveBeenCalledWith({
+      name: 'video_start',
+      params: { videoId: video.id, source: 'about' },
+    });
+    expect(screen.getByTestId('video-player')).toBeOnTheScreen();
+    track.mockRestore();
   });
 });
 
@@ -129,6 +144,13 @@ describe('contact', () => {
     renderWithProviders(<ContactScreen />);
     fireEvent.press(screen.getByTestId('contact-enquire'));
     expect(mockPush).toHaveBeenCalledWith('/enquiry?source=contact');
+  });
+
+  it('ends with MPF’s social videos and a link to its Instagram', () => {
+    renderWithProviders(<ContactScreen />);
+    expect(screen.getByTestId('social-contact')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('link', { name: 'Follow on Instagram' }));
+    expect(open).toHaveBeenCalledWith(INSTAGRAM_URL);
   });
 });
 

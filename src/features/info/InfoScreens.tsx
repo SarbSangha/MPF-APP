@@ -15,11 +15,14 @@ import {
   RichText,
   Screen,
   Text,
+  VideoReels,
+  VideoViewer,
   type IconName,
 } from '@/components/ui';
 import { APP_LINKS } from '@/config/app-links';
 import { CAREERS_EMAIL, WHATSAPP_E164 } from '@/config/contact';
 import { INFO_CONTENT } from '@/config/info-content.generated';
+import { useSocialVideos } from '@/hooks/useSocialVideos';
 import { analytics } from '@/lib/analytics';
 import { openExternal } from '@/lib/links';
 import { useTheme } from '@/theme';
@@ -32,6 +35,19 @@ function Heading({ children }: { children: string }) {
     <Text variant="title2" accessibilityRole="header">
       {children}
     </Text>
+  );
+}
+
+/** The website's About and Contact pages end with MPF's social videos */
+function SocialVideosSection({ source }: { source: 'about' | 'contact' }) {
+  const theme = useTheme();
+  const social = useSocialVideos(source);
+  return (
+    <View style={{ gap: theme.spacing.md }}>
+      <Heading>{social.title}</Heading>
+      <VideoReels {...social.reels} edge="bleed" />
+      <VideoViewer {...social.viewer} />
+    </View>
   );
 }
 
@@ -102,6 +118,8 @@ export function AboutScreen() {
             </View>
           ))}
         </View>
+
+        <SocialVideosSection source="about" />
       </View>
     </Screen>
   );
@@ -317,6 +335,9 @@ export function ContactScreen() {
             testID="contact-enquire"
           />
         </Card>
+        <View style={{ marginTop: theme.spacing.lg }}>
+          <SocialVideosSection source="contact" />
+        </View>
       </View>
     </Screen>
   );

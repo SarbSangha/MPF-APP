@@ -72,6 +72,7 @@ export const en = {
     enquiriesWaiting_other: '{{count}} waiting to send',
     listings: 'My listings',
     settings: 'Settings',
+    blog: 'Blog',
     deleteAccount: 'Delete account',
     logout: 'Log out',
     logoutTitle: 'Log out?',
@@ -400,6 +401,18 @@ export const en = {
     enquire: 'Enquire now',
     homeTitle: 'Latest articles',
   },
+  video: {
+    close: 'Close video',
+    loading: 'Loading video',
+    error: 'The video couldn’t load. Check your connection and try again.',
+    play: 'Plays the video',
+  },
+  social: {
+    title: 'Social Feeds from MPF on Instagram',
+    videos: 'MPF videos',
+    follow: 'Follow on Instagram',
+    followHint: 'Opens MPF’s Instagram page',
+  },
   listing: {
     titles: {
       all: 'All projects',
@@ -639,6 +652,7 @@ export const en = {
       commercial: 'Commercial',
       plots: 'Plots / Land',
       all: 'All Projects',
+      blog: 'Blog',
     },
     sections: {
       featured: 'Featured new launches',

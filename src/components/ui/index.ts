@@ -35,3 +35,5 @@ export { StickyActionBar, type StickyActionBarProps } from './StickyActionBar';
 export { Text, type TextColor, type TextProps } from './Text';
 export { ToggleRow, type ToggleRowProps } from './ToggleRow';
 export { ToastProvider, useToast, type ToastKind, type ToastOptions } from './Toast';
+export { REEL_CARD_WIDTH, VideoReels, type ReelItem, type VideoReelsProps } from './VideoReels';
+export { VideoViewer, type VideoViewerProps, type ViewerVideo } from './VideoViewer';

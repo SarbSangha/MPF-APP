@@ -19,6 +19,7 @@ import {
   FeaturedLaunches,
   QuickLinks,
   RecentlyViewed,
+  SocialVideos,
   LatestArticles,
   Testimonials,
   TopDevelopers,
@@ -147,6 +148,7 @@ export function HomeScreen() {
         <TopDevelopers />
         <Testimonials />
         <LatestArticles />
+        <SocialVideos />
         <ExpertBlock />
         {__DEV__ ? (
           <View style={{ paddingHorizontal: theme.layout.screenPadding }}>

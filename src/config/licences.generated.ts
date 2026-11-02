@@ -40,6 +40,7 @@ export const LICENCES: readonly Licence[] = [
   { name: "expo-status-bar", version: "57.0.1", licence: "MIT", url: "https://docs.expo.dev/versions/latest/sdk/status-bar/" },
   { name: "expo-symbols", version: "57.0.3", licence: "MIT", url: "https://docs.expo.dev/versions/latest/sdk/symbols/" },
   { name: "expo-system-ui", version: "57.0.4", licence: "MIT", url: "https://docs.expo.dev/versions/latest/sdk/system-ui" },
+  { name: "expo-video", version: "57.0.5", licence: "MIT", url: "https://docs.expo.dev/versions/latest/sdk/video/" },
   { name: "expo-web-browser", version: "57.0.3", licence: "MIT", url: "https://docs.expo.dev/versions/latest/sdk/webbrowser/" },
   { name: "i18next", version: "26.4.3", licence: "MIT", url: "https://www.i18next.com" },
   { name: "react", version: "19.2.3", licence: "MIT", url: "https://react.dev/" },
