@@ -9,7 +9,7 @@ Accounts, Post Property and push stay out of production until the backend suppor
 | Item                                                                | State                                                                                  |
 | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Scope switches (production hides accounts, Post Property, push)     | Done (`7c8f9b4`)                                                                       |
-| Real enquiries (website OTP → `enquiry/post`)                       | Built, **OFF** (`22c84a4`). Waits for the user: sales team must expect them            |
+| Real enquiries (website OTP → `enquiry/post`)                       | **ON** in staging and production (approved 1 Dec 2026); test lead on staging pending   |
 | Unused Android permissions removed from production                  | Done (`e49ca37`)                                                                       |
 | Action bar and large-text fixes (WhatsApp button, RERA, Home title) | Done (`5d7880e`, `ce77f14`)                                                            |
 | Website OTP waits for the slow SMS answer                           | Done (`70e65d4`); not yet in a staging build                                           |
@@ -35,7 +35,8 @@ listening through each screen with TalkBack on a real phone.
    for the release manager.
 2. **Expo project on the team account** (it is on a personal account today: `owner` in
    `app.config.ts`).
-3. **Approval for real leads** and a sales-team contact who confirms the first test lead.
+3. ~~Approval for real leads~~ (given 1 Dec 2026). Still needed: a sales-team contact who
+   confirms the first test lead.
 4. **Privacy policy URL** that covers the app (client questions 24 and 28): what the enquiry
    form collects, who receives it, how to ask for deletion. The website's policy is shown in
    the app today.

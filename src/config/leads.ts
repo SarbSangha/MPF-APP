@@ -23,19 +23,20 @@ export type LeadOtpSource = 'mock' | 'website';
 
 /**
  * REAL LEADS: enquiries to the API's enquiry/post (the client's CRM), with the website's OTP
- * first. OFF everywhere until the user confirms the sales team expects them (14 Oct 2026).
- * Production v1.0 needs production: true; nothing else changes.
+ * first. ON in staging and production since 1 Dec 2026 (the user confirmed the sales team expects
+ * app leads). Staging still texts only the OTP_TEST_NUMBERS, so its leads come from testers;
+ * development stays on the mock and never sends anything.
  */
 const REAL_ENQUIRIES_BY_ENV: Record<typeof env.appEnv, boolean> = {
   development: false,
-  staging: false,
-  production: false,
+  staging: true,
+  production: true,
 };
 
 const OTP_BY_ENV: Record<typeof env.appEnv, LeadOtpSource> = {
   development: 'mock',
   staging: 'website',
-  production: 'mock',
+  production: 'website',
 };
 
 export const LEADS = {

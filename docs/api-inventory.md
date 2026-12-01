@@ -262,8 +262,8 @@ They end up in the staging APK (`extra.otpTestNumbers`), so share staging builds
 
 **Real leads (v1.0, built OFF, 14 Oct 2026):** `EnquiryPostSubmitter`
 (`src/api/leads/enquiry-post.ts`) posts the website's enquiry body to `enquiry/post` after the
-website OTP, like the website. `LEADS.realEnquiriesByEnv` is false everywhere; the user switches
-production on once the sales team expects app leads. The guard then allows exactly
+website OTP, like the website. `LEADS.realEnquiriesByEnv`: ON in staging and production since
+1 Dec 2026 (the user confirmed the sales team expects app leads), off in development. The guard then allows exactly
 `{apiUrl}enquiry/post` and nothing else on the API.
 
 In the app: `ApiOtp` / `WebsiteOtpLeadService` (`src/api/leads/website-otp.ts`) behind

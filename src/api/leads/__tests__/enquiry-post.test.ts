@@ -41,13 +41,14 @@ const outcome = (promise: Promise<unknown>) =>
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('real enquiries are OFF', () => {
-  it('in every build variant until the user approves real leads', () => {
+describe('real enquiries', () => {
+  it('are on in staging and production (approved 1 Dec 2026), never in development', () => {
     expect(LEADS.realEnquiriesByEnv).toEqual({
       development: false,
-      staging: false,
-      production: false,
+      staging: true,
+      production: true,
     });
+    // Jest runs as a development build
     expect(LEADS.realEnquiries).toBe(false);
   });
 

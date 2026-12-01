@@ -213,8 +213,12 @@ describe('WebsiteOtpLeadService (website codes, mock enquiry)', () => {
 describe('per build variant and test numbers', () => {
   const ALLOWED = '9811022233';
 
-  it('website codes only in staging; development and production use the mock', () => {
-    expect(LEADS.otpByEnv).toEqual({ development: 'mock', staging: 'website', production: 'mock' });
+  it('website codes in staging and production; development uses the mock', () => {
+    expect(LEADS.otpByEnv).toEqual({
+      development: 'mock',
+      staging: 'website',
+      production: 'website',
+    });
   });
 
   it('staging: a number outside OTP_TEST_NUMBERS gets the test-build message and no SMS', async () => {

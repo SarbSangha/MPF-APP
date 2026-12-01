@@ -46,15 +46,15 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   `apis.mypropertyfact.in` — it creates real leads. `src/api/write-guard.ts` refuses every non-GET
   request to the API in the app and in Jest; leads go through `LeadService` (`src/api/leads`), the
   mock until `src/config/leads.ts` is switched to the backend's app endpoints (backend #3).
-  The only write exception: where `LEADS.otpByEnv` is `'website'` (staging only, numbers in the
-  EAS variable `OTP_TEST_NUMBERS`) the guard allows POST to exactly
-  `https://mypropertyfact.in/api/lead/send-otp` and `/verify-otp`, which send real SMS. Never widen
-  it or turn it on for production without the user's approval. Anything the app POSTs to or
-  verifies uses `WEB_ORIGIN` (`src/config/web.ts`, bare domain: www 301-redirects).
-  Real leads (`POST {apiUrl}enquiry/post`, `src/api/leads/enquiry-post.ts`) are built but OFF in
-  every variant (`LEADS.realEnquiriesByEnv`); the guard allows that one URL only when it is on.
-  Never switch it on, and never send a test enquiry, until the user confirms the sales team
-  expects it.
+  The only write exceptions are the real lead flow, approved by the user on 1 Dec 2026 (the
+  sales team expects app leads) and ON in staging and production, OFF in development
+  (`LEADS.otpByEnv`, `LEADS.realEnquiriesByEnv` in `src/config/leads.ts`): POST to exactly
+  `https://mypropertyfact.in/api/lead/send-otp` and `/verify-otp` (real SMS) and to exactly
+  `{apiUrl}enquiry/post` (`src/api/leads/enquiry-post.ts`: a real lead in the CRM). Staging texts
+  only the numbers in the EAS variable `OTP_TEST_NUMBERS`. Never widen the guard, turn real leads
+  on in development, or send a test enquiry without telling the user first (each one reaches the
+  sales team). Anything the app POSTs to or verifies uses `WEB_ORIGIN` (`src/config/web.ts`,
+  bare domain: www 301-redirects).
 - v1.0 release scope ("browse + enquire") is `src/config/features.ts`: production hides
   accounts, Post Property and push (still on mocks); development and staging keep everything. `npm run check:bundle` keeps `SMS_*` names out of the bundle.
 - **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
