@@ -23,6 +23,19 @@
         "EXPO_PUBLIC_WEB_URL": "https://www.mypropertyfact.in"
       }
     },
+    "development-simulator": {
+      "extends": "development",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_ENV": "development",
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "https://apis.mypropertyfact.in/api/v1/",
+        "EXPO_PUBLIC_IMAGE_URL": "https://apis.mypropertyfact.in/api/v1/get/images/",
+        "EXPO_PUBLIC_WEB_URL": "https://www.mypropertyfact.in"
+      }
+    },
     "staging": {
       "extends": "base",
       "environment": "preview",
@@ -69,6 +82,20 @@
       "extends": "base",
       "environment": "production",
       "autoIncrement": true,
+      "env": {
+        "APP_ENV": "production",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_API_URL": "https://apis.mypropertyfact.in/api/v1/",
+        "EXPO_PUBLIC_IMAGE_URL": "https://apis.mypropertyfact.in/api/v1/get/images/",
+        "EXPO_PUBLIC_WEB_URL": "https://www.mypropertyfact.in"
+      }
+    },
+    "production-apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "APP_ENV": "production",
         "EXPO_PUBLIC_APP_ENV": "production",
