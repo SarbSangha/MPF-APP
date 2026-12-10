@@ -3,6 +3,8 @@ import { LEADS } from '@/config/leads';
 import {
   ApiLeadService,
   ApiOtp,
+  buildContactLeadPayload,
+  buildAccountDeletionPayload,
   buildLeadPayload,
   createLeadService,
   EXPERT_ADVICE_EMAIL,
@@ -100,6 +102,46 @@ describe('lead payload (website enquiry/post fields)', () => {
     expect(payload).not.toHaveProperty('propertyId');
   });
 
+  it('an owner / broker listing: named, linked to its website page, no project id for the CRM', () => {
+    const payload = buildLeadPayload(
+      {
+        ...enquiry,
+        plan: undefined,
+        project: {
+          id: 0,
+          slug: 'properties/2-bhk-apartment-in-noida-177',
+          name: '2 BHK Apartment in Noida',
+          city: 'Noida',
+          locality: 'Sector 16',
+          builder: null,
+        },
+      },
+      context,
+    );
+    expect(payload).toMatchObject({
+      enquiryFrom: '2 BHK Apartment in Noida',
+      projectLink: 'https://www.mypropertyfact.in/properties/2-bhk-apartment-in-noida-177',
+    });
+    expect(payload).not.toHaveProperty('propertyId');
+  });
+
+  it('account deletion request: says what to delete, reaches the team as an app lead', () => {
+    const payload = buildAccountDeletionPayload(
+      { phone: '+91 98110 22233', name: 'Asha Rao', email: 'asha@gmail.com', userType: 'OWNER' },
+      context,
+    );
+    expect(payload).toMatchObject({
+      name: 'Asha Rao',
+      email: 'asha@gmail.com',
+      phone: '9811022233',
+      enquiryFrom: 'App - Account deletion request',
+      pageName: 'Delete account',
+    });
+    expect(payload.message).toMatch(
+      /delete the owner \/ broker account \(Asha Rao, asha@gmail.com, \+91 9811022233, OWNER\)/,
+    );
+  });
+
   it('message without purpose or plan is just the message', () => {
     expect(leadMessage({ message: '  Hi  ' })).toBe('Hi');
     expect(leadMessage({ message: '', purpose: 'brochure' })).toBe('Purpose: Ask For a Brochure.');
@@ -107,6 +149,47 @@ describe('lead payload (website enquiry/post fields)', () => {
 
   it('refuses an invalid phone', () => {
     expect(() => buildLeadPayload({ ...enquiry, phone: '12345' }, context)).toThrow();
+  });
+});
+
+describe('Call / WhatsApp lead (verified number, user decision 3 Dec 2026)', () => {
+  const project = {
+    id: 7,
+    slug: 'ace-hanei',
+    name: 'ACE Hanei',
+    city: 'Noida',
+    locality: 'Sector 12',
+    builder: 'ACE',
+  };
+
+  it('a phone-only lead like the website’s Expert Advice, naming the channel and project', () => {
+    const payload = buildContactLeadPayload('call', '+91 98110 22233', project, context);
+    expect(payload).toMatchObject({
+      name: 'App Call',
+      email: EXPERT_ADVICE_EMAIL,
+      phone: '9811022233',
+      enquiryFrom: 'App Call - ACE Hanei',
+      projectLink: 'https://www.mypropertyfact.in/ace-hanei',
+      pageName: 'Project Detail',
+      propertyId: 7,
+      status: 'PENDING',
+    });
+    expect(payload.whatsapp).toBeUndefined();
+    expect(JSON.parse(payload.metadataJson)).toMatchObject({
+      source: 'app',
+      property: { project: 'ACE Hanei', city: 'Noida' },
+    });
+  });
+
+  it('WhatsApp carries the number as the WhatsApp contact; without a project it’s a Home lead', () => {
+    const payload = buildContactLeadPayload('whatsapp', '9811022233', undefined, context);
+    expect(payload).toMatchObject({
+      name: 'App WhatsApp',
+      whatsapp: '9811022233',
+      enquiryFrom: 'App WhatsApp - My Property Fact',
+      pageName: 'Home',
+      projectLink: 'https://www.mypropertyfact.in',
+    });
   });
 });
 

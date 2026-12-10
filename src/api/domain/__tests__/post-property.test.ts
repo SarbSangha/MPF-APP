@@ -1,18 +1,23 @@
+import detail from '../../__fixtures__/public-property-detail.json';
+import { propertyListingSchema } from '../../schemas/property-listing';
 import {
   acceptPhotos,
   EMPTY_LISTING,
   fieldVisibility,
   firstInvalidStep,
+  formFromListing,
   listingPayload,
   listingTitle,
   makeCover,
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
   movePhoto,
+  parkingSlots,
   PHOTO_MAX_SIDE,
   photoRatioError,
   photoTargetSize,
   stepErrors,
+  toggleParking,
   withTypeChange,
   type ListingForm,
   type ListingPhoto,
@@ -268,7 +273,7 @@ describe('request body (website preparePropertyData)', () => {
     expect(listingTitle(EMPTY_LISTING)).toBe('Property Listing');
   });
 
-  it('maps fields, converts numbers and submits for moderation', () => {
+  it('maps fields and converts numbers (the service adds DRAFT / PENDING)', () => {
     const payload = listingPayload(
       { ...valid, floor: '12', totalFloors: '20', facing: 'East', amenityIds: [3, 7] },
       42,
@@ -293,8 +298,6 @@ describe('request body (website preparePropertyData)', () => {
       contactPreference: 'Phone',
       contactPhone: '9811022233',
       cityId: 42,
-      approvalStatus: 'PENDING',
-      isUserSubmitted: true,
       truthfulDeclaration: true,
       dpdpConsent: true,
     });
@@ -307,5 +310,99 @@ describe('request body (website preparePropertyData)', () => {
     );
     expect(office).toMatchObject({ bedrooms: null, balconies: null, facing: null, cityId: null });
     expect(listingPayload({ ...valid, subType: 'Studio', bedrooms: '1RK' }, null).bedrooms).toBe(1);
+    expect(listingPayload(valid, null)).not.toHaveProperty('approvalStatus');
+  });
+
+  it('the website fields the app had missed: parking, features, nearby places, RERA, notes, video', () => {
+    const payload = listingPayload(
+      {
+        ...valid,
+        noticePeriod: '30',
+        builderName: ' ACE Group ',
+        ageOfConstruction: '1 to 5',
+        parking: ['1 Covered', '2 Open'],
+        featureIds: [29],
+        nearbyBenefits: [{ id: 21, distance: '1.5' }],
+        virtualTour: 'https://youtu.be/x',
+        preferredTime: 'Any Time',
+        ownershipType: 'Freehold',
+        reraId: 'UPRERAPRJ1',
+        reraState: 'Uttar Pradesh',
+        additionalNotes: 'Corner unit',
+      },
+      null,
+    );
+    expect(payload).toMatchObject({
+      noticePeriod: 30,
+      builderName: 'ACE Group',
+      ageOfConstruction: '1 to 5',
+      carParkingSlots: 3,
+      parkingType: '1 Covered + 2 Open',
+      featureIds: [29],
+      nearbyBenefits: [{ id: 21, distance: 1.5 }],
+      videoUrl: 'https://youtu.be/x',
+      preferredTime: 'Any Time',
+      ownershipType: 'Freehold',
+      reraId: 'UPRERAPRJ1',
+      reraState: 'Uttar Pradesh',
+      additionalNotes: 'Corner unit',
+      renovationHistory: 'Corner unit',
+    });
+    expect(listingPayload(valid, null)).toMatchObject({ carParkingSlots: null, parkingType: null });
+  });
+
+  it('parking: "No Parking" stands alone; slots are the digits', () => {
+    expect(toggleParking(['1 Covered'], 'No Parking')).toEqual(['No Parking']);
+    expect(toggleParking(['No Parking'], '2 Open')).toEqual(['2 Open']);
+    expect(toggleParking(['2 Open'], '2 Open')).toEqual([]);
+    expect(parkingSlots(['No Parking'])).toBe(0);
+    expect(parkingSlots(['Multiple', '1 Open'])).toBe(1);
+  });
+
+  it('validates nearby distances and the video link (the website’s rules)', () => {
+    expect(stepErrors(5, { ...valid, nearbyBenefits: [{ id: 1, distance: '' }] })).toHaveProperty(
+      'nearbyBenefits',
+    );
+    expect(stepErrors(5, { ...valid, nearbyBenefits: [{ id: 1, distance: '0.5' }] })).toEqual({});
+    expect(stepErrors(4, { ...valid, virtualTour: 'not a link' })).toHaveProperty('virtualTour');
+    expect(stepErrors(4, { ...valid, virtualTour: 'https://www.youtube.com/watch?v=1' })).toEqual(
+      {},
+    );
+    // A long non-link answers at once (the website's pattern could hang on it)
+    const started = Date.now();
+    stepErrors(4, { ...valid, virtualTour: `${'a'.repeat(60)}!` });
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+});
+
+describe('editing a saved listing', () => {
+  it('formFromListing reads the backend’s spellings; saved photos are remote; consents again', () => {
+    const listing = propertyListingSchema.parse(detail.property);
+    const form = formFromListing(listing, (path) => `https://img/${path}`);
+    expect(form).toMatchObject({
+      listingType: 'Residential',
+      subType: 'Apartment',
+      projectName: 'Ratan pearls',
+      pincode: '201300',
+      floor: '18',
+      maintenanceCharges: '3100',
+      furnished: 'Semi Furnished',
+      parking: ['1 Covered'],
+      amenityIds: [94, 120, 23, 93],
+      featureIds: [29],
+      bedrooms: '2',
+      truthfulDeclaration: false,
+      dpdpConsent: false,
+    });
+    expect(form.photos).toEqual([
+      {
+        uri: 'https://img/property-listings/177/1789723371256_0.jpeg',
+        width: 0,
+        height: 0,
+        size: null,
+        remote: true,
+      },
+    ]);
+    expect(form.nearbyBenefits[0]).toMatchObject({ id: 21 });
   });
 });

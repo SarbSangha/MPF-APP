@@ -27,10 +27,10 @@ export function mockBackend(): MockBackend {
 
 /** The service for a configuration (src/config/auth.ts), chosen by config, not code edits. */
 export function createAuthService(
-  config: { service: AuthServiceKind; apiBaseUrl: string } = AUTH,
+  config: { service: AuthServiceKind; apiBaseUrl: string; webOrigin: string } = AUTH,
   appEnv: 'development' | 'staging' | 'production' = env.appEnv,
 ): AuthService {
   return config.service === 'api'
-    ? new ApiAuthService(config.apiBaseUrl)
+    ? new ApiAuthService(config.apiBaseUrl, config.webOrigin)
     : new MockAuthService({ appEnv, backend: mockBackend() });
 }

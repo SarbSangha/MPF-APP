@@ -41,4 +41,9 @@ export class ApiLeadService implements LeadService {
   submit(_payload: LeadPayload, _token: string): Promise<{ reference: string }> {
     return Promise.resolve().then(() => this.notConfigured('enquiries'));
   }
+
+  /** The backend's own session will prove the phone; until then there is nothing to trust */
+  tokenForVerifiedPhone(_phone: string): { token: string } {
+    throw new LeadError('not-configured', 'Please verify your mobile number again.');
+  }
 }

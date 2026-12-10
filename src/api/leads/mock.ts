@@ -129,6 +129,12 @@ export class MockLeadService implements LeadService {
     return token;
   }
 
+  tokenForVerifiedPhone(phone: string): { token: string } {
+    const error = validateLeadPhone(phone);
+    if (error) throw new LeadError('validation', error);
+    return { token: this.issueToken(phone) };
+  }
+
   async submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {
     await this.sleep(this.latencyMs);
     if (this.appEnv === 'production') {

@@ -6,7 +6,13 @@ import {
   WriteBlockedError,
   type WriteContext,
 } from '../../write-guard';
-import { buildLeadPayload, createLeadService, isLeadError, WebsiteOtpLeadService } from '..';
+import {
+  buildLeadPayload,
+  createLeadService,
+  isLeadError,
+  LeadError,
+  WebsiteOtpLeadService,
+} from '..';
 import { EnquiryPostSubmitter } from '../enquiry-post';
 import { ApiOtp } from '../website-otp';
 
@@ -162,6 +168,27 @@ describe('website OTP + real enquiry', () => {
     ]);
     await expect(outcome(service.submit(payload, token))).resolves.toBe('validation');
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('a number this phone verified earlier: no new code, one lead per token (Call / WhatsApp)', async () => {
+    const fetch = api(200, { isSuccess: 1 });
+    const service = build(fetch);
+    const { token } = service.tokenForVerifiedPhone('9811022233');
+    await service.submit(payload, token);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([ENQUIRY]);
+    await expect(outcome(service.submit(payload, token))).resolves.toBe('validation');
+    expect(() => service.tokenForVerifiedPhone('12345')).toThrow(LeadError);
+  });
+
+  it('staging: a Call / WhatsApp lead only from the test numbers', () => {
+    const staging = new WebsiteOtpLeadService(
+      new ApiOtp(SITE, api(200, {})),
+      new EnquiryPostSubmitter(API, api(200, { isSuccess: 1 })),
+      'staging',
+      ['9811022233'],
+    );
+    expect(staging.tokenForVerifiedPhone('9811022233').token).toBeTruthy();
+    expect(() => staging.tokenForVerifiedPhone('9876543210')).toThrow(LeadError);
   });
 
   it('without a verified phone nothing is posted', async () => {

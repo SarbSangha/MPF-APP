@@ -62,107 +62,125 @@ async function token(auth: MockAuthService, phone = '9811022233') {
   return (await auth.verifyOtp(phone, '2468')).tokens.accessToken;
 }
 
-describe('MockListingService', () => {
-  it('stores a submitted listing as PENDING and lists it for that account only', async () => {
+describe('MockListingService (development: the website flow on the phone)', () => {
+  it('submit stores a PENDING listing for that account only', async () => {
     const { auth, listings } = setup();
     const access = await token(auth);
-    const created = await listings.submit(access, payload, [photo('file:///a.jpg'), photo('b')]);
+    const created = await listings.save(access, payload, [photo('file:///a.jpg'), photo('b')], {
+      submit: true,
+    });
     expect(created).toMatchObject({
       title: '3 BHK Apartment in Sector 150 Noida',
       status: 'PENDING',
-      cover: 'file:///a.jpg',
       photoCount: 2,
+      cover: 'file:///a.jpg',
       totalPrice: 12500000,
-      city: 'Noida',
     });
     expect(await listings.list(access)).toEqual([created]);
-    const other = await token(auth, '9811044556');
-    expect(await listings.list(other)).toEqual([]);
+    expect(await listings.list(await token(auth, '9811055566'))).toEqual([]);
   });
 
-  it('newest first', async () => {
+  it('a draft needs nothing; saving it again updates it; submitting it adds photos and sends it', async () => {
     const { auth, listings, clock } = setup();
     const access = await token(auth);
-    const first = await listings.submit(access, payload, [photo('a')]);
-    clock.now += 1000;
-    const second = await listings.submit(access, payload, [photo('b')]);
-    expect((await listings.list(access)).map((item) => item.id)).toEqual([second.id, first.id]);
+    const draft = await listings.save(access, listingPayload(EMPTY_LISTING, null), [], {
+      submit: false,
+    });
+    expect(draft).toMatchObject({ status: 'DRAFT', photoCount: 0 });
+    clock.now += 60_000;
+    const first = await listings.save(access, payload, [photo('file:///a')], {
+      submit: false,
+      id: draft.id,
+    });
+    expect(first).toMatchObject({ id: draft.id, status: 'DRAFT', photoCount: 1 });
+    const sent = await listings.save(access, payload, [photo('file:///b')], {
+      submit: true,
+      id: draft.id,
+    });
+    // Saved photos stay, new ones are added (the website's PUT)
+    expect(sent).toMatchObject({
+      id: draft.id,
+      status: 'PENDING',
+      photoCount: 2,
+      cover: 'file:///a',
+    });
+    expect(await listings.list(access)).toHaveLength(1);
   });
 
-  it('rejects no photos, too many photos, an oversized photo and missing details', async () => {
+  it('get returns every field (to edit); remove deletes it', async () => {
+    const { auth, listings } = setup();
+    const access = await token(auth);
+    const created = await listings.save(access, payload, [photo('a')], { submit: true });
+    const listing = await listings.get(access, created.id);
+    expect(listing).toMatchObject({ projectName: 'ACE Golfshire', bedrooms: 3, city: 'Noida' });
+    await listings.remove(access, created.id);
+    expect(await listings.list(access)).toEqual([]);
+    await expect(listings.get(access, created.id)).rejects.toMatchObject({ kind: 'validation' });
+  });
+
+  it('submitting checks photos and the required details; drafts don’t', async () => {
     const { auth, listings } = setup();
     const access = await token(auth);
     const validation = { kind: 'validation' };
-    await expect(listings.submit(access, payload, [])).rejects.toMatchObject(validation);
+    await expect(listings.save(access, payload, [], { submit: true })).rejects.toMatchObject(
+      validation,
+    );
     await expect(
-      listings.submit(
-        access,
-        payload,
-        Array.from({ length: 16 }, (_, i) => photo(`p${i}`)),
-      ),
+      listings.save(access, payload, [photo('big', MAX_PHOTO_BYTES + 1)], { submit: false }),
     ).rejects.toMatchObject(validation);
     await expect(
-      listings.submit(access, payload, [photo('big', MAX_PHOTO_BYTES + 1)]),
+      listings.save(access, { ...payload, contactPhone: null }, [photo('a')], { submit: true }),
     ).rejects.toMatchObject(validation);
     await expect(
-      listings.submit(access, { ...payload, contactPhone: null }, [photo('a')]),
-    ).rejects.toMatchObject(validation);
-    expect(await listings.list(access)).toEqual([]);
+      listings.save(access, { ...payload, contactPhone: null }, [], { submit: false }),
+    ).resolves.toMatchObject({ status: 'DRAFT' });
   });
 
   it('can simulate a server error and no connection without storing anything', async () => {
     const { auth, listings } = setup();
     const access = await token(auth);
     listings.nextOutcome = 'server-error';
-    await expect(listings.submit(access, payload, [photo('a')])).rejects.toMatchObject({
+    await expect(
+      listings.save(access, payload, [photo('a')], { submit: true }),
+    ).rejects.toMatchObject({
       kind: 'server',
     });
     listings.nextOutcome = 'offline';
-    await expect(listings.submit(access, payload, [photo('a')])).rejects.toMatchObject({
+    await expect(
+      listings.save(access, payload, [photo('a')], { submit: true }),
+    ).rejects.toMatchObject({
       kind: 'network',
     });
     expect(await listings.list(access)).toEqual([]);
-    await expect(listings.submit(access, payload, [photo('a')])).resolves.toBeDefined();
   });
 
-  it('needs a valid session', async () => {
+  it('needs a valid session, and can never be used in a production build', async () => {
     const { listings } = setup();
-    await expect(listings.list('nope')).rejects.toMatchObject({ kind: 'unauthorized' });
-    await expect(listings.submit('nope', payload, [photo('a')])).rejects.toMatchObject({
+    await expect(
+      listings.save('nope', payload, [photo('a')], { submit: true }),
+    ).rejects.toMatchObject({
       kind: 'unauthorized',
     });
-  });
-
-  it('can never be used in a production build', async () => {
-    const dev = setup();
-    const access = await token(dev.auth);
-    const production = new MockListingService({
-      appEnv: 'production',
-      backend: dev.backend,
-      auth: dev.auth,
-      sleep: () => Promise.resolve(),
-    });
-    await expect(production.submit(access, payload, [photo('a')])).rejects.toMatchObject({
-      kind: 'not-configured',
-    });
-    await expect(production.list(access)).rejects.toMatchObject({ kind: 'not-configured' });
+    const production = setup('production');
+    const access = await token(production.auth);
+    await expect(
+      production.listings.save(access, payload, [photo('a')], { submit: true }),
+    ).rejects.toMatchObject({ kind: 'not-configured' });
   });
 });
 
-describe('the API stub', () => {
-  it('sends nothing', async () => {
+describe('ApiListingService', () => {
+  it('is chosen by config; a development build never writes', async () => {
+    expect(
+      createListingService({ listings: 'api', apiBaseUrl: 'https://x/' }, 'staging').kind,
+    ).toBe('api');
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
     const api = new ApiListingService('https://apis.mypropertyfact.in/api/v1/');
-    await expect(api.submit('t', payload, [photo('a')])).rejects.toBeInstanceOf(WriteBlockedError);
-    await expect(api.list('t')).rejects.toMatchObject({ kind: 'not-configured' });
+    await expect(api.save('t', payload, [photo('a')], { submit: true })).rejects.toBeInstanceOf(
+      WriteBlockedError,
+    );
+    await expect(api.remove('t', '42')).rejects.toBeInstanceOf(WriteBlockedError);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
-  });
-
-  it('is chosen by config', () => {
-    expect(createListingService({ listings: 'mock', apiBaseUrl: '' }, 'development').kind).toBe(
-      'mock',
-    );
-    expect(createListingService({ listings: 'api', apiBaseUrl: 'https://x/' }).kind).toBe('api');
   });
 });

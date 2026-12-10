@@ -71,6 +71,41 @@ export function searchBlogs(blogs: readonly BlogSummary[], query: string): BlogS
   );
 }
 
+/** A post's category as the API sends it, without the stray spaces ("Informative "). */
+export function blogCategory(blog: Pick<BlogSummary, 'blogCategory'>): string | undefined {
+  const name = (blog.blogCategory ?? '').replace(/\s+/g, ' ').trim();
+  return name || undefined;
+}
+
+/**
+ * The categories posts use, most posts first, for the list's category tabs. Categories differing
+ * only in spacing or case are one category, named as most of its posts spell it.
+ */
+export function blogCategories(blogs: readonly BlogSummary[]): { name: string; count: number }[] {
+  const groups = new Map<string, { names: Map<string, number>; count: number }>();
+  for (const blog of blogs) {
+    const name = blogCategory(blog);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const group = groups.get(key) ?? { names: new Map(), count: 0 };
+    group.count += 1;
+    group.names.set(name, (group.names.get(name) ?? 0) + 1);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((group) => ({
+      name: [...group.names.entries()].sort((a, b) => b[1] - a[1])[0]![0],
+      count: group.count,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+/** Posts in one category (case and spacing ignored), in the API's order. */
+export function blogsInCategory(blogs: readonly BlogSummary[], category: string): BlogSummary[] {
+  const key = category.toLowerCase();
+  return blogs.filter((blog) => blogCategory(blog)?.toLowerCase() === key);
+}
+
 /** "Categories" under a post are its comma-separated keywords (blogpage.js). */
 export function blogKeywords(keywords: string | null | undefined): string[] {
   return (keywords ?? '')
@@ -134,6 +169,42 @@ export function blogToc(sections: readonly BlogSection[]): { index: number; text
   return sections.flatMap((section, index) =>
     section.title ? [{ index, text: section.title }] : [],
   );
+}
+
+export interface BlogFaq {
+  title: string;
+  /** Anything between the section heading and the first question */
+  introHtml: string;
+  items: { question: string; answerHtml: string }[];
+}
+
+/**
+ * A "Frequently asked questions" / "FAQs" section, split into its questions (H3) and answers (what
+ * follows each H3) so the app can show them as an accordion. Null for any other section, or one
+ * without questions; the text is shown exactly as written.
+ */
+export function blogFaq(section: BlogSection): BlogFaq | null {
+  if (!section.title || !/^(frequently asked questions|faqs?)\b/i.test(section.title)) return null;
+  const body = section.html.replace(/^<h2\b[^>]*>[\s\S]*?<\/h2>/i, '').trim();
+  const parts = body.split(/(?=<h3\b)/i);
+  // split() gives no empty first piece when the section opens with a question
+  const intro = /^<h3\b/i.test(parts[0] ?? '') ? '' : (parts.shift() ?? '');
+  const items = parts.flatMap((part) => {
+    const heading = /^<h3\b[^>]*>([\s\S]*?)<\/h3>/i.exec(part);
+    const question = heading ? headingText(heading[1] ?? '') : '';
+    const answerHtml = heading ? part.slice(heading[0].length).trim() : '';
+    return question ? [{ question, answerHtml }] : [];
+  });
+  return items.length ? { title: section.title, introHtml: intro.trim(), items } : null;
+}
+
+/** Reading time as most sites count it: words ÷ 200 a minute, at least 1 minute. */
+export const WORDS_PER_MINUTE = 200;
+export function blogReadMinutes(html: string | null | undefined): number {
+  const words = headingText(html ?? '')
+    .split(' ')
+    .filter(Boolean).length;
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;

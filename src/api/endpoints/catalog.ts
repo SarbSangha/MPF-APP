@@ -3,6 +3,7 @@ import { canonicalCitySlug, legacySlugsFor } from '../domain/cities';
 import { isHiddenBuilder, withoutHiddenProjects } from '../domain/hidden';
 import {
   amenitiesSchema,
+  featuresSchema,
   builderDetailSchema,
   builderListSchema,
   cityDetailSchema,
@@ -72,6 +73,9 @@ export const getProjectStatuses = (signal?: AbortSignal) =>
 
 export const getAmenities = (signal?: AbortSignal) =>
   api.get('amenity/get-all', { schema: amenitiesSchema, signal });
+
+export const getFeatures = (signal?: AbortSignal) =>
+  api.get('feature/get-all', { schema: featuresSchema, signal });
 
 export const getNearbyBenefits = (signal?: AbortSignal) =>
   api.get('nearby-benefit/get-all', { schema: nearbyBenefitsSchema, signal });

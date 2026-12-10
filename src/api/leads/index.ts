@@ -8,7 +8,13 @@ import type { LeadService } from './types';
 import { ApiOtp, WebsiteOtpLeadService } from './website-otp';
 
 export * from './types';
-export { buildLeadPayload, EXPERT_ADVICE_EMAIL, leadMessage } from './payload';
+export {
+  buildAccountDeletionPayload,
+  buildContactLeadPayload,
+  buildLeadPayload,
+  EXPERT_ADVICE_EMAIL,
+  leadMessage,
+} from './payload';
 export { MockLeadService, type MockOutcome } from './mock';
 export { ApiLeadService } from './api';
 export { ENQUIRY_POST_PATH, EnquiryPostSubmitter } from './enquiry-post';

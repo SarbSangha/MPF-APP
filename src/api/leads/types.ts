@@ -116,4 +116,9 @@ export interface LeadService {
   /** Returns a token proving the phone was verified; submit() requires it. */
   verifyOtp(phone: string, code: string): Promise<{ token: string }>;
   submit(payload: LeadPayload, token: string): Promise<{ reference: string }>;
+  /**
+   * A token for a phone this device verified earlier (the verified-phone store), so a Call or
+   * Chat lead doesn't need a fresh code each time. One token, one lead.
+   */
+  tokenForVerifiedPhone(phone: string): { token: string };
 }

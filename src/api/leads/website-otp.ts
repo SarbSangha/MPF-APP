@@ -189,6 +189,22 @@ export class WebsiteOtpLeadService implements LeadService {
     return { token: this.submitter.issueToken(phone) };
   }
 
+  tokenForVerifiedPhone(phone: string): { token: string } {
+    this.refuseInProduction();
+    const error = validateLeadPhone(phone);
+    if (error) throw new LeadError('validation', error);
+    // Staging: a number verified by the test account login must still be a test number
+    if (this.allowedNumbers && !this.allowedNumbers.includes(normalizeIndianPhone(phone))) {
+      throw new LeadError('not-configured', 'Test build: leads only from the test numbers.');
+    }
+    if (this.submitter instanceof EnquiryPostSubmitter) {
+      const token = `device-verified-${normalizeIndianPhone(phone)}-${Date.now()}`;
+      this.tokens.add(token);
+      return { token };
+    }
+    return { token: this.submitter.issueToken(phone) };
+  }
+
   async submit(payload: LeadPayload, token: string): Promise<{ reference: string }> {
     if (!(this.submitter instanceof EnquiryPostSubmitter)) {
       return this.submitter.submit(payload, token);

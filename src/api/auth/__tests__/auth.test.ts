@@ -202,27 +202,35 @@ describe('MockAuthService', () => {
   });
 });
 
-describe('service selection and the API stub', () => {
+describe('service selection and the real service in a development build', () => {
   it('is chosen by config', () => {
-    expect(createAuthService({ service: 'mock', apiBaseUrl: '' }, 'development').kind).toBe('mock');
-    expect(createAuthService({ service: 'api', apiBaseUrl: 'https://x/' }, 'staging').kind).toBe(
-      'api',
-    );
+    const web = 'https://mypropertyfact.in';
+    expect(
+      createAuthService({ service: 'mock', apiBaseUrl: '', webOrigin: web }, 'development').kind,
+    ).toBe('mock');
+    expect(
+      createAuthService({ service: 'api', apiBaseUrl: 'https://x/', webOrigin: web }, 'staging')
+        .kind,
+    ).toBe('api');
+    // Jest runs as a development build: owner accounts stay on the mock
     expect(AUTH.service).toBe('mock');
   });
 
-  it('the API stub sends nothing: writes are blocked, reads are not configured', async () => {
+  it('a development build never reaches the website or the API: every write is blocked', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
-    const api = new ApiAuthService('https://apis.mypropertyfact.in/api/v1/app/');
+    const api = new ApiAuthService(
+      'https://apis.mypropertyfact.in/api/v1/',
+      'https://mypropertyfact.in',
+    );
     await expect(api.sendOtp(PHONE)).rejects.toBeInstanceOf(WriteBlockedError);
     await expect(api.verifyOtp(PHONE, '1234')).rejects.toBeInstanceOf(WriteBlockedError);
-    await expect(api.refresh('r')).rejects.toBeInstanceOf(WriteBlockedError);
-    await expect(api.updateProfile('a', { name: 'A B', email: '' })).rejects.toBeInstanceOf(
-      WriteBlockedError,
-    );
-    await expect(api.logout('r')).rejects.toBeInstanceOf(WriteBlockedError);
-    await expect(api.deleteAccount('a', '1234')).rejects.toBeInstanceOf(WriteBlockedError);
-    await expect(api.getProfile('a')).rejects.toMatchObject({ kind: 'not-configured' });
+    await expect(
+      api.register(PHONE, '1234', {
+        fullName: 'Asha Rao',
+        email: 'asha@gmail.com',
+        userType: 'OWNER',
+      }),
+    ).rejects.toBeInstanceOf(WriteBlockedError);
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
   });

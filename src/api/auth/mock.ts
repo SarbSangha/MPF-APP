@@ -16,6 +16,7 @@ import {
   type AuthTokens,
   type AuthUser,
   type ProfileChanges,
+  type RegisterDetails,
 } from './types';
 
 export interface MockAuthServiceOptions {
@@ -39,6 +40,7 @@ const toUser = (account: MockAccount): AuthUser => ({
   phone: account.phone,
   name: account.name,
   email: account.email,
+  userType: account.userType ?? null,
 });
 
 /**
@@ -127,6 +129,31 @@ export class MockAuthService implements AuthService {
     if (result !== 'ok') throw new AuthError(result, OTP_MESSAGES[result]);
     const { account, created } = this.backend.upsertAccount(key);
     return { user: toUser(account), tokens: this.issueTokens(account), isNewUser: created };
+  }
+
+  /** The website's sign-up: the code, then the account with the name, email and persona. */
+  async register(
+    phone: string,
+    code: string,
+    details: RegisterDetails,
+  ): Promise<AuthSession & { isNewUser: boolean }> {
+    await this.begin(0.5);
+    const invalid =
+      validateLeadName(details.fullName) ||
+      validateLeadEmail(details.email) ||
+      validateLeadPhone(phone);
+    if (invalid) throw new AuthError('validation', invalid);
+    const key = normalizeIndianPhone(phone);
+    const result = this.otps.check(key, code);
+    if (result !== 'ok') throw new AuthError(result, OTP_MESSAGES[result]);
+    const { account, created } = this.backend.upsertAccount(key);
+    const updated =
+      this.backend.update(account.phone, (item) => {
+        item.name = details.fullName.trim();
+        item.email = details.email.trim().toLowerCase();
+        item.userType = details.userType;
+      }) ?? account;
+    return { user: toUser(updated), tokens: this.issueTokens(updated), isNewUser: created };
   }
 
   async refresh(refreshToken: string): Promise<AuthTokens> {

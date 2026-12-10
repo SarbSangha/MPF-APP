@@ -10,18 +10,19 @@ import {
   type ListingPhoto,
 } from '../domain/post-property';
 import type { MockBackend } from '../mock-backend';
-import type { ListingService, MyListing } from './types';
+import { propertyListingSchema, type PropertyListing } from '../schemas/property-listing';
+import { toMyListing, type ListingService, type MyListing, type SaveListingOptions } from './types';
 
 const DATA_KEY = 'listings';
 
-/** Outcome of the next submit, for trying the error and offline states (development only). */
+/** Outcome of the next save, for trying the error and offline states (development only). */
 export type MockListingOutcome = 'success' | 'server-error' | 'offline';
 
 /**
- * Stand-in for `POST user/property-listings` until the app has an authenticated endpoint
- * (the website's needs its cookie session). Nothing is uploaded: the listing is stored on the
- * mock account with the photos' local URIs, status PENDING as the website sets on submit.
- * Development and staging only; production builds refuse.
+ * Stand-in for the website's `user/property-listings` endpoints in development builds. Nothing
+ * is uploaded: listings live on the mock account with the photos' local URIs, as the backend
+ * would keep them (drafts, PENDING on submit, photos added on edit, delete). Production builds
+ * refuse it.
  */
 export class MockListingService implements ListingService {
   readonly kind = 'mock' as const;
@@ -47,24 +48,41 @@ export class MockListingService implements ListingService {
     return auth.accountFor(accessToken).phone;
   }
 
-  private read(phone: string): MyListing[] {
+  private read(phone: string): PropertyListing[] {
     const stored = this.options.backend.account(phone)?.data[DATA_KEY];
-    return Array.isArray(stored) ? (stored as MyListing[]) : [];
+    if (!Array.isArray(stored)) return [];
+    return stored.flatMap((item) => {
+      const parsed = propertyListingSchema.safeParse(item);
+      return parsed.success ? [parsed.data] : [];
+    });
   }
 
-  async submit(
+  private write(phone: string, listings: PropertyListing[]) {
+    this.options.backend.update(phone, (account) => {
+      account.data[DATA_KEY] = listings;
+    });
+  }
+
+  async save(
     accessToken: string,
     payload: ListingPayload,
     photos: ListingPhoto[],
+    { submit, id }: SaveListingOptions,
   ): Promise<MyListing> {
     const phone = await this.begin(accessToken);
-    if (photos.length < MIN_PHOTOS || photos.length > MAX_PHOTOS) {
-      throw new AuthError('validation', 'Add between 1 and 15 photos.');
+    const existing = this.read(phone);
+    const previous = id ? existing.find((listing) => listing.id === id) : undefined;
+    if (id && !previous) {
+      throw new AuthError('validation', 'This listing was not found in your account.');
+    }
+    const photoCount = (previous?.imageUrls.length ?? 0) + photos.length;
+    if (submit && (photoCount < MIN_PHOTOS || photoCount > MAX_PHOTOS)) {
+      throw new AuthError('validation', `Add between ${MIN_PHOTOS} and ${MAX_PHOTOS} photos.`);
     }
     if (photos.some((photo) => photo.size !== null && photo.size > MAX_PHOTO_BYTES)) {
       throw new AuthError('validation', 'Each photo must be under 5 MB.');
     }
-    if (!payload.contactPhone || !payload.projectName || !payload.city) {
+    if (submit && (!payload.contactPhone || !payload.projectName || !payload.city)) {
       throw new AuthError('validation', 'Some details are missing. Please check the form.');
     }
     const outcome = this.nextOutcome;
@@ -75,27 +93,37 @@ export class MockListingService implements ListingService {
     if (outcome === 'server-error') {
       throw new AuthError('server', 'Something went wrong on our side. Please try again.');
     }
-    const existing = this.read(phone);
-    const now = (this.options.now ?? Date.now)();
-    const listing: MyListing = {
-      id: `mock-listing-${now}-${existing.length + 1}`,
-      title: payload.title,
-      locality: payload.locality,
-      city: payload.city,
-      totalPrice: payload.totalPrice,
-      cover: photos[0]?.uri ?? null,
-      photoCount: photos.length,
-      status: payload.approvalStatus,
-      submittedAt: now,
-    };
-    this.options.backend.update(phone, (account) => {
-      account.data[DATA_KEY] = [listing, ...existing];
+    const now = new Date((this.options.now ?? Date.now)()).toISOString();
+    const listing = propertyListingSchema.parse({
+      ...payload,
+      id: previous?.id ?? `${Date.parse(now)}${existing.length + 1}`,
+      imageUrls: [...(previous?.imageUrls ?? []), ...photos.map((photo) => photo.uri)],
+      approvalStatus: submit ? 'PENDING' : 'DRAFT',
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
     });
-    logger.debug('[listings:mock] listing (not sent anywhere)', payload);
-    return listing;
+    this.write(phone, [listing, ...existing.filter((item) => item.id !== listing.id)]);
+    logger.debug('[listings:mock] listing saved on the phone (not sent anywhere)', payload);
+    return toMyListing(listing);
   }
 
   async list(accessToken: string): Promise<MyListing[]> {
-    return this.read(await this.begin(accessToken));
+    return this.read(await this.begin(accessToken))
+      .map(toMyListing)
+      .sort((a, b) => b.submittedAt - a.submittedAt);
+  }
+
+  async get(accessToken: string, id: string): Promise<PropertyListing> {
+    const listing = this.read(await this.begin(accessToken)).find((item) => item.id === id);
+    if (!listing) throw new AuthError('validation', 'This listing was not found in your account.');
+    return listing;
+  }
+
+  async remove(accessToken: string, id: string): Promise<void> {
+    const phone = await this.begin(accessToken);
+    this.write(
+      phone,
+      this.read(phone).filter((item) => item.id !== id),
+    );
   }
 }

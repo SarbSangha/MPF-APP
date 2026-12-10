@@ -8,6 +8,7 @@ import type { ProjectDetail } from '../schemas/project';
  */
 
 type MediaSource = Pick<ProjectDetail, 'slugURL' | 'desktopImages' | 'galleryImages'>;
+type HeroSource = MediaSource & Pick<ProjectDetail, 'mobileImages'>;
 
 export interface ProjectPhoto {
   url: string;
@@ -15,8 +16,8 @@ export interface ProjectPhoto {
 }
 
 /**
- * Hero and full-screen gallery: desktop banners, then gallery photos (website allImagesForHero).
- * The API's mobile banners are not used by the website's hero either.
+ * Full-screen gallery: desktop banners, then gallery photos (website allImagesForHero). The hero
+ * shows the same list with the mobile banners in the desktop ones' places (heroPhotos).
  */
 export function projectPhotos(project: MediaSource): ProjectPhoto[] {
   const photo = (file: string | null | undefined, alt: string | null | undefined) => {
@@ -27,6 +28,29 @@ export function projectPhotos(project: MediaSource): ProjectPhoto[] {
     ...project.desktopImages.map((image) => photo(image.desktopImage, image.desktopAltTag)),
     ...project.galleryImages.map((image) => photo(image.imageName, image.altTag)),
   ].filter((value): value is ProjectPhoto => value !== null);
+}
+
+/**
+ * The photo strip at the top of the project page. On a phone the desktop banners (2:1, 2507 ×
+ * 1200) lost almost half their width in the near-square hero; the API's mobile banners (square,
+ * 600 px, ~80 KB) are the same pictures made for phones, so they take the banners' places. The
+ * website's hero doesn't use them (an app-only improvement, Dec 2026).
+ * Same order and count as projectPhotos, so slide N opens photo N in the full-screen viewer,
+ * which keeps the wide originals. Only when every desktop banner has a mobile one.
+ */
+export function heroPhotos(project: HeroSource): ProjectPhoto[] {
+  const all = projectPhotos(project);
+  const desktop = all.length - projectPhotos({ ...project, desktopImages: [] }).length;
+  const mobile = project.mobileImages.flatMap((image) => {
+    const url = imageUrl({
+      type: 'project',
+      projectSlug: project.slugURL,
+      file: image.mobileImage,
+    });
+    return url ? [{ url, alt: image.mobileAltTag ?? null }] : [];
+  });
+  if (!desktop || mobile.length !== desktop) return all;
+  return [...mobile, ...all.slice(desktop)];
 }
 
 /**

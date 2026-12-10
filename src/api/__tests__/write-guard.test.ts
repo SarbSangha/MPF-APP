@@ -89,6 +89,66 @@ describe('website lead OTP allowance', () => {
   });
 });
 
+describe('owner / broker allowance (user decision, 4 Dec 2026)', () => {
+  const WEB = 'https://mypropertyfact.in';
+  const owner: WriteContext = {
+    service: 'mock',
+    apiBaseUrl: '',
+    appEnv: 'production',
+    ownerAccounts: 'api',
+    ownerApiUrl: LIVE,
+    ownerWebOrigin: WEB,
+  };
+  const listings = `${LIVE}user/property-listings`;
+
+  it.each([
+    ['POST', `${WEB}/api/broker/send-otp`],
+    ['POST', `${WEB}/api/broker/verify-otp`],
+    ['POST', `${WEB}/api/broker/login-otp`],
+    ['POST', listings],
+    ['PUT', `${listings}/42`],
+    ['PATCH', `${listings}/42`],
+    ['DELETE', `${listings}/42`],
+    ['PUT', `${LIVE}users/me`],
+    ['PUT', `${LIVE}enquiry/update-status/77`],
+  ])('allows %s %s', (method, url) => {
+    expect(() => assertWriteAllowed(method, url, owner)).not.toThrow();
+    expect(() => assertWriteAllowed(method, url, { ...owner, appEnv: 'staging' })).not.toThrow();
+  });
+
+  it.each([
+    ['DELETE', listings],
+    ['POST', `${listings}/42`],
+    ['PUT', `${listings}/42/images`],
+    ['DELETE', `${listings}/abc`],
+    ['POST', `${WEB}/api/broker/send-otp?x=1`],
+    ['POST', 'https://www.mypropertyfact.in/api/broker/send-otp'],
+    ['POST', `${LIVE}app/auth/phone/send-otp`],
+    ['PUT', `${LIVE}users/me/persona`],
+    ['DELETE', `${LIVE}users/me`],
+    ['POST', `${LIVE}users/me`],
+    ['PUT', `${LIVE}enquiry/update-status/77/x`],
+    ['PUT', `${LIVE}enquiry/update-status/`],
+    ['POST', `${LIVE}enquiry/update-status/77`],
+    ['POST', `${LIVE}public/properties/lead`],
+    ['POST', `${LIVE}user/property-listings-admin`],
+  ])('still refuses %s %s', (method, url) => {
+    expect(() => assertWriteAllowed(method, url, owner)).toThrow(WriteBlockedError);
+  });
+
+  it('never in development builds, and not while owner accounts are the mock', () => {
+    for (const context of [
+      { ...owner, appEnv: 'development' as const },
+      { ...owner, ownerAccounts: 'mock' as const },
+    ]) {
+      expect(() => assertWriteAllowed('POST', listings, context)).toThrow(WriteBlockedError);
+      expect(() => assertWriteAllowed('POST', `${WEB}/api/broker/send-otp`, context)).toThrow(
+        WriteBlockedError,
+      );
+    }
+  });
+});
+
 describe('isProtectedUrl', () => {
   it.each([
     [`${LIVE}enquiry/post`, true],

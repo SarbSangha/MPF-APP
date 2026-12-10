@@ -3,10 +3,13 @@ import blogPage from '../__fixtures__/blog-page.json';
 import builderDetail from '../__fixtures__/builder-detail.json';
 import builderList from '../__fixtures__/builder-list.json';
 import cityDetail from '../__fixtures__/city-detail.json';
+import features from '../__fixtures__/features.json';
 import projectDetail from '../__fixtures__/project-detail.json';
 import projectListingPage from '../__fixtures__/project-listing-page.json';
 import projectStatus from '../__fixtures__/project-status.json';
 import projectTypes from '../__fixtures__/project-types.json';
+import publicProperties from '../__fixtures__/public-properties.json';
+import publicPropertyDetail from '../__fixtures__/public-property-detail.json';
 import testimonials from '../__fixtures__/testimonials.json';
 import {
   builderDetailSchema,
@@ -14,10 +17,15 @@ import {
   cityDetailSchema,
   projectStatusesSchema,
   projectTypesSchema,
+  featuresSchema,
   testimonialsSchema,
 } from '../schemas/catalog';
 import { blogDetailSchema, blogPageSchema } from '../schemas/content';
 import { projectDetailSchema, projectListingPageSchema } from '../schemas/project';
+import {
+  propertyListingResponseSchema,
+  propertyListingsResponseSchema,
+} from '../schemas/property-listing';
 
 // Fixtures are trimmed copies of real production responses captured on 2026-10-10.
 describe('schemas accept real API responses', () => {
@@ -32,6 +40,9 @@ describe('schemas accept real API responses', () => {
     ['project statuses', projectStatusesSchema, projectStatus],
     ['project types', projectTypesSchema, projectTypes],
     ['testimonials', testimonialsSchema, testimonials],
+    ['features', featuresSchema, features],
+    ['owner listings (public)', propertyListingsResponseSchema, publicProperties],
+    ['owner listing detail (public)', propertyListingResponseSchema, publicPropertyDetail],
   ])('%s', (_name, schema, fixture) => {
     const result = schema.safeParse(fixture);
     if (!result.success) throw new Error(JSON.stringify(result.error.issues, null, 2));

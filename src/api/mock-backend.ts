@@ -17,6 +17,8 @@ export interface MockAccount {
   phone: string;
   name: string;
   email: string;
+  /** The portal persona chosen at sign-up */
+  userType?: 'OWNER' | 'BROKER';
   /** A refresh token is valid only while it carries this value (rotated on refresh and logout) */
   refreshNonce: number;
   /** Per-feature account data (saved projects, listings), keyed by feature */

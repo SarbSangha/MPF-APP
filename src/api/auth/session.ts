@@ -8,6 +8,7 @@ import {
   type AuthTokens,
   type AuthUser,
   type ProfileChanges,
+  type RegisterDetails,
 } from './types';
 
 /** Where the session is kept between launches: the Keychain / Keystore, never MMKV. */
@@ -107,7 +108,22 @@ export class AuthSessionManager {
 
   /** Verifies the login code, stores the session and signs in. */
   async signIn(phone: string, code: string): Promise<{ user: AuthUser; isNewUser: boolean }> {
-    const { isNewUser, ...session } = await this.service.verifyOtp(phone, code);
+    return this.start(await this.service.verifyOtp(phone, code));
+  }
+
+  /** Verifies the code, creates the owner / broker account and signs in. */
+  async register(
+    phone: string,
+    code: string,
+    details: RegisterDetails,
+  ): Promise<{ user: AuthUser; isNewUser: boolean }> {
+    return this.start(await this.service.register(phone, code, details));
+  }
+
+  private async start({
+    isNewUser,
+    ...session
+  }: AuthSession & { isNewUser: boolean }): Promise<{ user: AuthUser; isNewUser: boolean }> {
     this.session = session;
     await this.storage.save(session);
     this.setState({ status: 'signedIn', user: session.user });
@@ -184,8 +200,10 @@ export class AuthSessionManager {
     return user;
   }
 
-  private async setUser(user: AuthUser) {
+  private async setUser(fresh: AuthUser) {
     if (!this.session) return;
+    // users/me has no owner / broker persona: keep the one the sign-in gave
+    const user = { ...fresh, userType: fresh.userType ?? this.session.user.userType ?? null };
     this.session = { user, tokens: this.session.tokens };
     await this.storage.save(this.session);
     this.setState({ status: 'signedIn', user });

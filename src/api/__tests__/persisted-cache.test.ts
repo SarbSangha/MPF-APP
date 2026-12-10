@@ -161,7 +161,7 @@ describe('cache schema version', () => {
    * bump CACHE_SCHEMA_VERSION in persisted-cache.ts (so data saved by older builds is discarded)
    * and update both values below.
    */
-  const RECORDED = { version: 3, fingerprint: '242c579858589e53' };
+  const RECORDED = { version: 5, fingerprint: '6ee3c896e3222221' };
 
   it('schemas did not change without a version bump', () => {
     const dir = join(__dirname, '..', 'schemas');

@@ -1,6 +1,7 @@
 import projectDetail from '../../__fixtures__/project-detail.json';
 import { projectDetailSchema } from '../../schemas/project';
 import {
+  heroPhotos,
   floorPlanArea,
   floorPlanGroupLabel,
   floorPlanGroups,
@@ -84,5 +85,24 @@ describe('floor plan image and price (shown only when the API sends them)', () =
     [null, null],
   ])('price %s → %s', (price, expected) => {
     expect(floorPlanPrice({ price })).toBe(expected);
+  });
+});
+
+describe('heroPhotos (the photo strip on a phone)', () => {
+  // Fixture: 2 desktop banners, 2 mobile banners, 3 gallery photos
+  it('mobile banners in the desktop ones’ places; same count and gallery as the viewer', () => {
+    const hero = heroPhotos(detail);
+    const viewer = projectPhotos(detail);
+    expect(hero).toHaveLength(viewer.length);
+    expect(hero[0]!.url).toContain(encodeURIComponent(detail.mobileImages[0]!.mobileImage!));
+    expect(hero[1]!.url).toContain(encodeURIComponent(detail.mobileImages[1]!.mobileImage!));
+    expect(hero.slice(2)).toEqual(viewer.slice(2));
+  });
+
+  it('keeps the desktop banners unless every one has a mobile banner', () => {
+    expect(heroPhotos({ ...detail, mobileImages: detail.mobileImages.slice(0, 1) })).toEqual(
+      projectPhotos(detail),
+    );
+    expect(heroPhotos({ ...detail, mobileImages: [] })).toEqual(projectPhotos(detail));
   });
 });

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { PropertyListing } from '../schemas/property-listing';
+
 import { validateLeadEmail, validateLeadName, validateLeadPhone } from './lead-validation';
 
 /**
@@ -61,6 +63,28 @@ export const BALCONIES = [
   { value: '4', label: '4+ Balconies' },
 ] as const;
 export const FURNISHING = ['Fully Furnished', 'Semi Furnished', 'Unfurnished'] as const;
+/** The website's parking choices (lib/utils.js PARKING_OPTIONS); "No Parking" stands alone */
+export const NO_PARKING = 'No Parking';
+export const PARKING_OPTIONS = [
+  NO_PARKING,
+  '1 Covered',
+  '1 Open',
+  '2 Covered',
+  '2 Open',
+  'Multiple',
+] as const;
+export const PREFERRED_TIMES = [
+  'Morning (9 AM - 12 PM)',
+  'Afternoon (12 PM - 5 PM)',
+  'Evening (5 PM - 8 PM)',
+  'Any Time',
+] as const;
+/**
+ * The website's virtual tour link check, with two fixes: no nested repeat (the website's
+ * `([/\w .-]*)*` can hang on a long non-link) and query strings allowed (the website rejects
+ * ordinary video links such as youtube.com/watch?v=…, which the backend accepts).
+ */
+const URL_PATTERN = /^(https?:\/\/)?[\da-z.-]+\.[a-z.]{2,6}([/?#][\w .\-/?=&%#:+~@!$,;]*)?$/i;
 export const CONTACT_PREFERENCES = ['Phone', 'Email', 'Any'] as const;
 
 export const DESCRIPTION_MIN = 50;
@@ -83,6 +107,8 @@ export interface ListingPhoto {
   height: number;
   /** Bytes, when the file system reports it */
   size: number | null;
+  /** Already uploaded with the listing (editing): shown, never sent again */
+  remote?: boolean;
 }
 
 /**
@@ -156,9 +182,11 @@ export interface ListingForm {
   status: string;
   possession: string;
   occupancy: string;
+  noticePeriod: string;
   description: string;
   // Step 2: location and area
   projectName: string;
+  builderName: string;
   address: string;
   locality: string;
   city: string;
@@ -175,18 +203,30 @@ export interface ListingForm {
   floor: string;
   totalFloors: string;
   facing: string;
+  ageOfConstruction: string;
+  /** PARKING_OPTIONS picked */
+  parking: string[];
   totalPrice: string;
   pricePerSqFt: string;
   maintenanceCharges: string;
   bookingAmount: string;
   // Step 4: photos
   photos: ListingPhoto[];
+  virtualTour: string;
   // Step 5: amenities and contact
   amenityIds: number[];
+  featureIds: number[];
+  /** Nearby places with the distance in km the owner typed */
+  nearbyBenefits: { id: number; distance: string }[];
   contactName: string;
   contactPhone: string;
   contactEmail: string;
   contactPreference: string;
+  preferredTime: string;
+  ownershipType: string;
+  reraId: string;
+  reraState: string;
+  additionalNotes: string;
   truthfulDeclaration: boolean;
   dpdpConsent: boolean;
 }
@@ -197,8 +237,10 @@ export const EMPTY_LISTING: ListingForm = {
   status: '',
   possession: '',
   occupancy: '',
+  noticePeriod: '',
   description: '',
   projectName: '',
+  builderName: '',
   address: '',
   locality: '',
   city: '',
@@ -214,16 +256,26 @@ export const EMPTY_LISTING: ListingForm = {
   floor: '',
   totalFloors: '',
   facing: '',
+  ageOfConstruction: '',
+  parking: [],
   totalPrice: '',
   pricePerSqFt: '',
   maintenanceCharges: '',
   bookingAmount: '',
   photos: [],
+  virtualTour: '',
   amenityIds: [],
+  featureIds: [],
+  nearbyBenefits: [],
   contactName: '',
   contactPhone: '',
   contactEmail: '',
   contactPreference: 'Phone',
+  preferredTime: '',
+  ownershipType: '',
+  reraId: '',
+  reraState: '',
+  additionalNotes: '',
   truthfulDeclaration: false,
   dpdpConsent: false,
 };
@@ -233,9 +285,10 @@ export type ListingStep = 1 | 2 | 3 | 4 | 5 | 6;
 
 /** Which fields each step owns (step 6 is the review). */
 export const STEP_FIELDS: Record<ListingStep, readonly (keyof ListingForm)[]> = {
-  1: ['listingType', 'subType', 'status', 'possession', 'occupancy', 'description'],
+  1: ['listingType', 'subType', 'status', 'possession', 'occupancy', 'noticePeriod', 'description'],
   2: [
     'projectName',
+    'builderName',
     'address',
     'locality',
     'city',
@@ -253,18 +306,27 @@ export const STEP_FIELDS: Record<ListingStep, readonly (keyof ListingForm)[]> = 
     'floor',
     'totalFloors',
     'facing',
+    'ageOfConstruction',
+    'parking',
     'totalPrice',
     'pricePerSqFt',
     'maintenanceCharges',
     'bookingAmount',
   ],
-  4: ['photos'],
+  4: ['photos', 'virtualTour'],
   5: [
     'amenityIds',
+    'featureIds',
+    'nearbyBenefits',
     'contactName',
     'contactPhone',
     'contactEmail',
     'contactPreference',
+    'preferredTime',
+    'ownershipType',
+    'reraId',
+    'reraState',
+    'additionalNotes',
     'truthfulDeclaration',
     'dpdpConsent',
   ],
@@ -290,6 +352,7 @@ export function fieldVisibility(form: Pick<ListingForm, 'listingType' | 'subType
     // Required when shown, except for studios (website rule)
     possession: underConstruction && residential,
     occupancy: readyToMove && residential,
+    noticePeriod: readyToMove && (residential || commercial),
     plotArea: plot || villa || house,
     carpetArea: !plot && (residential || commercial),
     builtUpArea: !plot && (residential || commercial),
@@ -300,6 +363,8 @@ export function fieldVisibility(form: Pick<ListingForm, 'listingType' | 'subType
     floor: !plot,
     totalFloors: !plot,
     facing: residential && (apartment || villa || house),
+    ageOfConstruction: readyToMove && !plot,
+    parking: !plot,
     bedrooms: residential && !plot,
     bathrooms: !plot && (residential || commercial),
     balconies: residential && (apartment || villa),
@@ -321,8 +386,10 @@ export const listingSchema = z
     status: z.string(),
     possession: z.string(),
     occupancy: z.string(),
+    noticePeriod: z.string(),
     description: z.string(),
     projectName: z.string(),
+    builderName: z.string(),
     address: z.string(),
     locality: z.string(),
     city: z.string(),
@@ -338,6 +405,8 @@ export const listingSchema = z
     floor: z.string(),
     totalFloors: z.string(),
     facing: z.string(),
+    ageOfConstruction: z.string(),
+    parking: z.array(z.string()),
     totalPrice: z.string(),
     pricePerSqFt: z.string(),
     maintenanceCharges: z.string(),
@@ -348,13 +417,22 @@ export const listingSchema = z
         width: z.number(),
         height: z.number(),
         size: z.number().nullable(),
+        remote: z.boolean().optional(),
       }),
     ),
+    virtualTour: z.string(),
     amenityIds: z.array(z.number()),
+    featureIds: z.array(z.number()),
+    nearbyBenefits: z.array(z.object({ id: z.number(), distance: z.string() })),
     contactName: z.string(),
     contactPhone: z.string(),
     contactEmail: z.string(),
     contactPreference: z.string(),
+    preferredTime: z.string(),
+    ownershipType: z.string(),
+    reraId: z.string(),
+    reraState: z.string(),
+    additionalNotes: z.string(),
     truthfulDeclaration: z.boolean(),
     dpdpConsent: z.boolean(),
   })
@@ -374,6 +452,9 @@ export const listingSchema = z
     }
     if (shows.possession && form.subType !== 'Studio' && !form.possession.trim()) {
       fail('possession', 'Possession date is required');
+    }
+    if (shows.noticePeriod && form.noticePeriod.trim() && !isWhole(form.noticePeriod)) {
+      fail('noticePeriod', 'Enter the notice period in days, numbers only');
     }
     const description = form.description.trim().length;
     if (description < DESCRIPTION_MIN || description > DESCRIPTION_MAX) {
@@ -424,7 +505,14 @@ export const listingSchema = z
       fail('photos', `You can add up to ${MAX_PHOTOS} photos`);
     }
 
+    if (form.virtualTour.trim() && !URL_PATTERN.test(form.virtualTour.trim())) {
+      fail('virtualTour', 'Please enter a valid URL (e.g., https://example.com)');
+    }
+
     // Step 5
+    if (form.nearbyBenefits.some((benefit) => !isNumber(benefit.distance))) {
+      fail('nearbyBenefits', 'Enter the distance in km for each nearby place (a positive number)');
+    }
     const name = validateLeadName(form.contactName);
     if (name) fail('contactName', form.contactName.trim() ? name : 'Contact name is required');
     if (validateLeadPhone(form.contactPhone)) {
@@ -473,7 +561,9 @@ export function withTypeChange(form: ListingForm, change: Partial<ListingForm>):
   }
   const shows = fieldVisibility(next);
   for (const field of Object.keys(shows) as (keyof typeof shows)[]) {
-    if (!shows[field]) next[field] = '';
+    if (shows[field]) continue;
+    if (field === 'parking') next.parking = [];
+    else next[field] = '';
   }
   if (next.bedrooms === BEDROOM_RK.value && next.subType !== 'Studio') next.bedrooms = '';
   return next;
@@ -504,6 +594,18 @@ export function listingTitle(form: ListingForm): string {
 }
 
 const text = (value: string) => value.trim() || null;
+
+/** The website's car parking count: the digits in the chosen options ("No Parking" = 0) */
+export function parkingSlots(parking: readonly string[]): number {
+  return parking.reduce((sum, option) => sum + (Number(/\d+/.exec(option)?.[0]) || 0), 0);
+}
+
+/** Picking a parking option: "No Parking" clears the others and the others clear it */
+export function toggleParking(parking: readonly string[], option: string): string[] {
+  if (parking.includes(option)) return parking.filter((item) => item !== option);
+  if (option === NO_PARKING) return [NO_PARKING];
+  return [...parking.filter((item) => item !== NO_PARKING), option];
+}
 const decimal = (value: string) => (isNumber(value) ? Number(value) : null);
 const whole = (value: string) => (isWhole(value) ? Number(value) : null);
 
@@ -522,7 +624,9 @@ export function listingPayload(form: ListingForm, cityId: number | null) {
     status: text(form.status),
     possession: text(form.possession),
     occupancy: text(form.occupancy),
+    noticePeriod: whole(form.noticePeriod),
     projectName: text(form.projectName),
+    builderName: text(form.builderName),
     address: text(form.address),
     locality: text(form.locality),
     city: text(form.city),
@@ -539,22 +643,110 @@ export function listingPayload(form: ListingForm, cityId: number | null) {
     totalFloors: whole(form.totalFloors),
     facing: residential ? text(form.facing) : null,
     unitFacing: residential ? text(form.facing) : null,
+    ageOfConstruction: text(form.ageOfConstruction),
+    carParkingSlots: form.parking.length ? parkingSlots(form.parking) : null,
+    parkingType: form.parking.length ? form.parking.join(' + ') : null,
     bedrooms: residential ? (form.bedrooms === '1RK' ? 1 : whole(form.bedrooms)) : null,
     bathrooms: whole(form.bathrooms),
     balconies: residential ? whole(form.balconies) : null,
     furnishingLevel: text(form.furnished),
     amenityIds: form.amenityIds,
-    featureIds: [] as number[],
-    nearbyBenefits: [] as { id: number; distance: string }[],
+    featureIds: form.featureIds,
+    nearbyBenefits: form.nearbyBenefits.map((benefit) => ({
+      id: benefit.id,
+      distance: Number(benefit.distance),
+    })),
+    videoUrl: text(form.virtualTour),
+    ownershipType: text(form.ownershipType),
+    reraId: text(form.reraId),
+    reraState: text(form.reraState),
     contactPreference: text(form.contactPreference) ?? 'Phone',
     contactName: text(form.contactName),
     contactPhone: text(form.contactPhone),
     contactEmail: text(form.contactEmail),
+    preferredTime: text(form.preferredTime),
+    // The website sends the notes as both fields
+    additionalNotes: text(form.additionalNotes),
+    renovationHistory: text(form.additionalNotes),
     truthfulDeclaration: form.truthfulDeclaration,
     dpdpConsent: form.dpdpConsent,
     cityId,
-    approvalStatus: 'PENDING' as const,
-    isUserSubmitted: true,
   };
 }
 export type ListingPayload = ReturnType<typeof listingPayload>;
+
+// ---------- Editing ----------
+
+const field = (value: string | number | null | undefined) =>
+  value === null || value === undefined ? '' : String(value);
+
+/**
+ * A saved listing back in the form (Edit on My listings), reading both spellings the backend
+ * answers with. Its photos are already uploaded: shown as `remote`, never sent again (the
+ * website adds new photos on edit and can't remove saved ones).
+ */
+export function formFromListing(
+  listing: PropertyListing,
+  photoUrl: (path: string) => string | null,
+): ListingForm {
+  const bedrooms = listing.bedrooms;
+  const parking = (listing.parkingType ?? listing.parking ?? '')
+    .split('+')
+    .map((option) => option.trim())
+    .filter((option) => (PARKING_OPTIONS as readonly string[]).includes(option));
+  return {
+    ...EMPTY_LISTING,
+    listingType: field(listing.listingType),
+    subType: field(listing.subType),
+    status: field(listing.status),
+    possession: field(listing.possession),
+    occupancy: field(listing.occupancy),
+    noticePeriod: field(listing.noticePeriod),
+    description: field(listing.description),
+    projectName: field(listing.projectName),
+    builderName: field(listing.builderName),
+    address: field(listing.address),
+    locality: field(listing.locality).trim(),
+    city: field(listing.city),
+    pincode: field(listing.pinCode ?? listing.pincode),
+    carpetArea: field(listing.carpetArea),
+    builtUpArea: field(listing.builtUpArea),
+    superBuiltUpArea: field(listing.superBuiltUpArea),
+    plotArea: field(listing.plotArea),
+    bedrooms: bedrooms === 1 && listing.subType === 'Studio' ? BEDROOM_RK.value : field(bedrooms),
+    bathrooms: field(listing.bathrooms),
+    balconies: field(listing.balconies),
+    furnished: field(listing.furnishingLevel ?? listing.furnished),
+    floor: field(listing.floorNo ?? listing.floorNumber),
+    totalFloors: field(listing.totalFloors),
+    facing: field(listing.facing),
+    ageOfConstruction: field(listing.ageOfConstruction),
+    parking,
+    totalPrice: field(listing.totalPrice),
+    pricePerSqFt: field(listing.pricePerSqft),
+    maintenanceCharges: field(listing.maintenanceCam ?? listing.maintenanceCharges),
+    bookingAmount: field(listing.bookingAmount),
+    photos: listing.imageUrls.flatMap((path) => {
+      const uri = photoUrl(path);
+      return uri ? [{ uri, width: 0, height: 0, size: null, remote: true }] : [];
+    }),
+    virtualTour: field(listing.videoUrl ?? listing.virtualTour),
+    amenityIds: listing.amenityIds,
+    featureIds: listing.featureIds,
+    nearbyBenefits: listing.nearbyBenefits.flatMap((benefit) =>
+      typeof benefit.id === 'number' ? [{ id: benefit.id, distance: field(benefit.distance) }] : [],
+    ),
+    contactName: field(listing.contactName),
+    contactPhone: field(listing.contactPhone),
+    contactEmail: field(listing.contactEmail),
+    contactPreference: field(listing.contactPreference) || 'Phone',
+    preferredTime: field(listing.preferredTime),
+    ownershipType: field(listing.ownershipType),
+    reraId: field(listing.reraId),
+    reraState: field(listing.reraState),
+    additionalNotes: field(listing.additionalNotes),
+    // The owner confirms these again before sending changes
+    truthfulDeclaration: false,
+    dpdpConsent: false,
+  };
+}

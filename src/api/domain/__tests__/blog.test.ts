@@ -3,6 +3,11 @@ import blogPage from '../../__fixtures__/blog-page.json';
 import { blogDetailSchema, blogPageSchema } from '../../schemas/content';
 import {
   blogAuthor,
+  blogCategories,
+  blogCategory,
+  blogFaq,
+  blogReadMinutes,
+  blogsInCategory,
   blogExcerpt,
   blogKeywords,
   blogSections,
@@ -123,5 +128,94 @@ describe('Latest Property rotation (getWeeklyProject)', () => {
 
   it('has no pick when there are no residential projects', () => {
     expect(latestPropertyIndex(0, TEN_DAYS)).toBeNull();
+  });
+});
+
+describe('blog categories (list tabs)', () => {
+  const post = (blogCategory: string | null, slugUrl = 'p') => ({
+    ...posts[0]!,
+    slugUrl,
+    blogCategory,
+    blogFaq,
+    blogReadMinutes,
+  });
+
+  it('cleans the API’s spacing: "Informative " → Informative; blank is none', () => {
+    expect(blogCategory(post('Informative '))).toBe('Informative');
+    expect(blogCategory(post('  Home   Buying Tips'))).toBe('Home Buying Tips');
+    expect(blogCategory(post('  '))).toBeUndefined();
+    expect(blogCategory(post(null))).toBeUndefined();
+  });
+
+  it('lists categories most posts first, merging spelling variants', () => {
+    const list = [
+      post('Informative '),
+      post('Informative'),
+      post('informative'),
+      post('Government Policies'),
+      post('Home Buying Tips'),
+      post('Home Buying Tips'),
+      post(null),
+    ];
+    expect(blogCategories(list)).toEqual([
+      { name: 'Informative', count: 3 },
+      { name: 'Home Buying Tips', count: 2 },
+      { name: 'Government Policies', count: 1 },
+    ]);
+  });
+
+  it('filters one category, keeping the API’s order', () => {
+    const list = [
+      post('Informative ', 'a'),
+      post('Home Buying Tips', 'b'),
+      post('informative', 'c'),
+    ];
+    expect(blogsInCategory(list, 'Informative').map((b) => b.slugUrl)).toEqual(['a', 'c']);
+  });
+});
+
+describe('blogFaq', () => {
+  // As the CMS writes it (live post best-sectors-in-gurugram-to-buy-3-bhk-flat)
+  const faqHtml =
+    '<h2><a id="_u"></a>Frequently asked questions</h2>' +
+    '<h3><a id="_d"></a>Which is the best sector in Gurgaon?</h3><p>It depends.</p><p>More.</p>' +
+    '<h3>Old or new Gurgaon?</h3><ul><li>Old</li></ul>';
+
+  it('splits the FAQ section into questions and their answers', () => {
+    const [section] = blogSections(faqHtml);
+    expect(blogFaq(section!)).toEqual({
+      title: 'Frequently asked questions',
+      introHtml: '',
+      items: [
+        {
+          question: 'Which is the best sector in Gurgaon?',
+          answerHtml: '<p>It depends.</p><p>More.</p>',
+        },
+        { question: 'Old or new Gurgaon?', answerHtml: '<ul><li>Old</li></ul>' },
+      ],
+    });
+  });
+
+  it('also "FAQs"; keeps text before the first question', () => {
+    const [section] = blogSections('<h2>FAQs</h2><p>Quick answers.</p><h3>Q?</h3><p>A.</p>');
+    expect(blogFaq(section!)).toMatchObject({
+      introHtml: '<p>Quick answers.</p>',
+      items: [{ question: 'Q?' }],
+    });
+  });
+
+  it('other sections, and an FAQ heading without questions, stay ordinary text', () => {
+    const [plain] = blogSections('<h2>Best sectors</h2><h3>Sector 56</h3><p>Schools.</p>');
+    expect(blogFaq(plain!)).toBeNull();
+    const [empty] = blogSections('<h2>Frequently asked questions</h2><p>None yet.</p>');
+    expect(blogFaq(empty!)).toBeNull();
+  });
+});
+
+describe('blogReadMinutes', () => {
+  it('counts words at 200 a minute, at least one minute', () => {
+    expect(blogReadMinutes(`<p>${'word '.repeat(1000)}</p>`)).toBe(5);
+    expect(blogReadMinutes('<p>Short.</p>')).toBe(1);
+    expect(blogReadMinutes(null)).toBe(1);
   });
 });
