@@ -154,16 +154,4 @@ export function buildSuggestions(
   }));
 }
 
-/** NCR first, then the largest markets — shortcut chips when the search box is empty. */
-export const POPULAR_CITY_SLUGS = [
-  'noida',
-  'gurugram',
-  'greater-noida',
-  'noida-extension',
-  'ghaziabad',
-  'delhi',
-  'faridabad',
-  'mumbai',
-  'pune',
-  'bangalore',
-] as const;
+export { POPULAR_CITY_SLUGS } from '@/config/popular-cities';

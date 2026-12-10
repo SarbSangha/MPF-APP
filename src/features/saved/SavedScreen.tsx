@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState, Header, ProjectMiniCard, Text, useToast } from '@/components/ui';
+import { useBackfillSnapshots } from '@/hooks/useBackfillSnapshots';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { useIsSignedIn } from '@/stores/auth-store';
@@ -19,6 +20,7 @@ export function SavedScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
   const toast = useToast();
+  useBackfillSnapshots();
   const projects = useSavedStore((state) => state.projects);
   const signedIn = useIsSignedIn();
   const remove = useSavedStore((state) => state.remove);
@@ -65,6 +67,8 @@ export function SavedScreen() {
             image={item.image}
             locality={item.locality}
             price={item.price}
+            builder={item.builder}
+            status={item.status}
             onPress={() => openProject(item.slug)}
             action={{
               icon: 'heart',

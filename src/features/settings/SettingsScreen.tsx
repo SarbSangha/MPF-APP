@@ -18,6 +18,7 @@ import {
   ToggleRow,
   useToast,
   type ConfirmSheetHandle,
+  type IconName,
 } from '@/components/ui';
 import { APP_LINKS } from '@/config/app-links';
 import { usePushPermission } from '@/hooks/usePushPermission';
@@ -31,6 +32,11 @@ import { useTheme, useThemePreference, type SchemePreference } from '@/theme';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 const THEMES: readonly SchemePreference[] = ['system', 'light', 'dark'];
+const THEME_ICONS: Record<SchemePreference, IconName> = {
+  system: 'phone-portrait-outline',
+  light: 'sunny-outline',
+  dark: 'moon-outline',
+};
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const theme = useTheme();
@@ -87,10 +93,15 @@ export function SettingsScreen() {
     <Screen header={<Header title={t('settings.title')} onBack={back} />} testID="settings">
       <View style={{ gap: theme.spacing.xl, paddingTop: theme.spacing.lg }}>
         <Section title={t('settings.appearance')}>
-          <Card padded={false} style={{ paddingHorizontal: theme.spacing.lg }}>
+          {/* Same inset on every side: the selected row's highlight sits evenly in the card */}
+          <Card padded={false} style={{ padding: theme.spacing.sm }}>
             <RadioList
               accessibilityLabel={t('settings.appearance')}
-              options={THEMES.map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+              options={THEMES.map((value) => ({
+                value,
+                label: t(`settings.theme.${value}`),
+                icon: THEME_ICONS[value],
+              }))}
               value={preference}
               onChange={setPreference}
             />

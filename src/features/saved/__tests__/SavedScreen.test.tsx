@@ -73,8 +73,9 @@ describe('Saved tab', () => {
     );
     expect(screen.getByText('Synced to your account')).toBeOnTheScreen();
     act(() => useAuthStore.setState({ status: 'signedOut', user: null }));
-    expect(screen.getAllByLabelText(/1\.88 crore rupees/).length).toBe(2);
-    fireEvent.press(screen.getByRole('link', { name: 'ACE Hanei, Sector 150, Noida' }));
+    // Each card's own spoken label and its price both say the price
+    expect(screen.getAllByLabelText(/1\.88 crore rupees/).length).toBe(4);
+    fireEvent.press(screen.getByRole('link', { name: /^ACE Hanei\. Sector 150, Noida\./ }));
     expect(mockPush).toHaveBeenCalledWith('/project/ace-hanei');
     expect(getProjectDetail).toHaveBeenCalledWith('ace-hanei', expect.anything());
   });

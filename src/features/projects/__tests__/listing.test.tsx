@@ -125,6 +125,45 @@ describe('offline (real connectivity)', () => {
   });
 });
 
+describe('search header and toolbar', () => {
+  it('shows the count with what the results are', async () => {
+    getListing.mockResolvedValue(withTotal(159));
+    renderListing({ city: 'noida' });
+    expect(await screen.findByText('159 projects')).toBeOnTheScreen();
+    expect(screen.getByText('All projects in Noida')).toBeOnTheScreen();
+    await settle();
+  });
+
+  it('search box opens Search; the heart opens Saved', async () => {
+    const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+    getListing.mockResolvedValue(withTotal(159));
+    renderListing();
+    await screen.findByText('159 projects');
+    fireEvent.press(screen.getByRole('search', { name: 'City, locality or project' }));
+    expect(router.push).toHaveBeenLastCalledWith('/search');
+    fireEvent.press(screen.getByRole('button', { name: 'Saved projects' }));
+    expect(router.push).toHaveBeenLastCalledWith('/saved');
+    await settle();
+  });
+
+  it('a dropdown opens the sheet on its one group and shows the chosen value', async () => {
+    getListing.mockImplementation(async (params: { budget?: string }) =>
+      withTotal(params.budget ? 40 : 159),
+    );
+    renderListing({ city: 'noida' });
+    await screen.findByText('159 projects');
+
+    fireEvent.press(screen.getByRole('button', { name: 'Budget' }));
+    expect(screen.queryByRole('togglebutton', { name: '3 BHK' })).toBeNull();
+    fireEvent.press(screen.getAllByRole('togglebutton', { name: '1 – 3 Cr' }).at(-1)!);
+    fireEvent.press(await screen.findByRole('button', { name: 'Show 40 projects' }));
+
+    expect(await screen.findByText('40 projects')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Budget: 1 – 3 Cr' })).toBeOnTheScreen();
+    await settle();
+  });
+});
+
 describe('filters sheet', () => {
   it('shows a live count for the draft and applies it', async () => {
     getListing.mockImplementation(async (params: { bhkType?: string; limit?: number }) =>
@@ -141,6 +180,29 @@ describe('filters sheet', () => {
     fireEvent.press(apply);
     expect(await screen.findByText('119 projects')).toBeOnTheScreen();
     expect(lastQuery()).toMatchObject({ city: 'noida', bhkType: '3 BHK', tab: 'residential' });
+    await settle();
+  });
+
+  it('lists popular cities first and expands to all of them', async () => {
+    getListing.mockResolvedValue(withTotal(1614));
+    renderListing();
+    await screen.findByText('1614 projects');
+    fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('togglebutton', { name: 'Gurugram' })).toBeOnTheScreen();
+    expect(screen.queryByRole('togglebutton', { name: 'Agra' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: /Show all \d+ cities/ }));
+    expect(screen.getByRole('togglebutton', { name: 'Agra' })).toBeOnTheScreen();
+    await settle();
+  });
+
+  it('keeps a chosen city that isn’t popular visible, and shows choices beside headings', async () => {
+    getListing.mockResolvedValue(withTotal(12));
+    renderListing({ city: 'agra' });
+    await screen.findByText('12 projects');
+    fireEvent.press(screen.getByRole('button', { name: 'Filters, 1 active' }));
+    expect(screen.getByRole('togglebutton', { name: 'Agra' })).toBeOnTheScreen();
+    fireEvent.press(screen.getAllByRole('togglebutton', { name: '3 BHK' }).at(-1)!);
+    expect(screen.getByLabelText('Configuration: 3 BHK')).toBeOnTheScreen();
     await settle();
   });
 
@@ -169,9 +231,9 @@ describe('ListingHeader', () => {
       <ListingStoreProvider initial={filtersFromParams({ city: 'noida', bhk: '3-bhk' })}>
         <ListingHeader
           total={119}
+          title="Residential projects"
+          subtitle="in Noida"
           quickFilterCounts={{ new: 6, 'under-construction': 27, ready: 86, 'ultra-luxury': 0 }}
-          onOpenFilters={jest.fn()}
-          onOpenSort={jest.fn()}
           onChanged={onChanged}
           offline={offline}
           refreshError={null}

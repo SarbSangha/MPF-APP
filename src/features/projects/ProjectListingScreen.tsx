@@ -25,7 +25,7 @@ import {
   type RouteParams,
 } from '@/api/domain/listing';
 import type { ProjectSummary } from '@/api/schemas/project';
-import { EmptyState, ErrorState, Header, Icon, ProjectCard, Text } from '@/components/ui';
+import { EmptyState, ErrorState, Icon, ProjectCard, SearchHeader, Text } from '@/components/ui';
 import { useOpenProject } from '@/hooks/useOpenProject';
 import { analytics } from '@/lib/analytics';
 import { perf } from '@/lib/perf';
@@ -33,7 +33,7 @@ import { useTheme } from '@/theme';
 
 import { FiltersSheet, type FiltersSheetHandle } from './FiltersSheet';
 import { useProjectListing } from './hooks';
-import { ListingHeader } from './ListingHeader';
+import { ListingHeader, ListingToolbar } from './ListingHeader';
 import { ListingSkeleton } from './ListingSkeleton';
 import { ListingStoreProvider, useListing, type LocalPool } from './listing-store';
 import { SortSheet, type SortSheetHandle } from './SortSheet';
@@ -206,10 +206,23 @@ function ListingView({
 
   return (
     <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
-      <Header
-        title={title}
-        subtitle={subtitle ?? (cityName ? t('listing.inCity', { city: cityName }) : undefined)}
+      <SearchHeader
+        placeholder={t('listing.searchPlaceholder')}
+        query={filters.q}
+        onSearchPress={() => router.push('/search')}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        backLabel={t('common.back')}
+        actions={[
+          {
+            icon: 'heart-outline',
+            accessibilityLabel: t('listing.savedProjects'),
+            onPress: () => router.push('/saved'),
+          },
+        ]}
+      />
+      <ListingToolbar
+        onOpenFilters={(section) => filtersSheet.current?.open(section)}
+        onOpenSort={() => sortSheet.current?.open()}
       />
       <FlashList
         ref={list}
@@ -228,9 +241,11 @@ function ListingView({
             {intro}
             <ListingHeader
               total={listing.total}
+              title={title}
+              subtitle={
+                subtitle ?? (cityName ? t('listing.inCity', { city: cityName }) : undefined)
+              }
               quickFilterCounts={listing.quickFilterCounts}
-              onOpenFilters={() => filtersSheet.current?.open()}
-              onOpenSort={() => sortSheet.current?.open()}
               onChanged={scrollToTop}
               offline={listing.isOfflineWithCache}
               refreshError={refreshError}
