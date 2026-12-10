@@ -18,6 +18,12 @@ const TABS: {
 }[] = [
   { name: 'index', labelKey: 'tabs.home', icon: 'home-outline', activeIcon: 'home' },
   { name: 'search', labelKey: 'tabs.search', icon: 'search-outline', activeIcon: 'search' },
+  {
+    name: 'shorts',
+    labelKey: 'tabs.shorts',
+    icon: 'play-circle-outline',
+    activeIcon: 'play-circle',
+  },
   { name: 'saved', labelKey: 'tabs.saved', icon: 'heart-outline', activeIcon: 'heart' },
   {
     name: 'post-property',
@@ -27,15 +33,14 @@ const TABS: {
     activeIcon: 'add-circle',
   },
   // Without accounts (production v1.0) the Profile tab is "More": saved, enquiries, settings
-  FEATURES.accounts
-    ? { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline', activeIcon: 'person' }
-    : { name: 'profile', labelKey: 'tabs.more', icon: 'menu-outline', activeIcon: 'menu' },
+  // The Menu (99acres-style "All categories"); the account lives in its last section
+  { name: 'profile', labelKey: 'tabs.menu', icon: 'menu-outline', activeIcon: 'menu' },
 ];
 
 /** Tabs this build leaves out (src/config/features.ts) */
 const HIDDEN = new Set(FEATURES.postProperty ? [] : ['post-property']);
 
-/** Bottom tabs: Home, Search, Saved, Post Property, Profile. Each tab keeps its own state. */
+/** Bottom tabs: Home, Search, Shorts, Saved, Post Property, Profile. Each tab keeps its own state. */
 export default function TabLayout() {
   const theme = useTheme();
   const { t } = useTranslation();

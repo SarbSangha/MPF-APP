@@ -1,5 +1,6 @@
-import { ProfileScreen } from '@/features/profile/ProfileScreen';
+import { MenuScreen } from '@/features/profile/MenuScreen';
 
-export default function ProfileTab() {
-  return <ProfileScreen />;
+/** The Menu tab (route name kept: website /account and old links open it) */
+export default function MenuTab() {
+  return <MenuScreen />;
 }

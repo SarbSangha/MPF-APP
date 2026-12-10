@@ -8,6 +8,7 @@ import { AnalyticsBridge } from '@/features/shell/AnalyticsBridge';
 import { AppProviders } from '@/features/shell/AppProviders';
 import { useAppFonts } from '@/features/shell/fonts';
 import { RootErrorBoundary } from '@/features/shell/RootErrorBoundary';
+import { WelcomeGate } from '@/features/shell/WelcomeGate';
 import { initCrashReporting, wrapRoot } from '@/lib/crash-reporting';
 import { installWriteGuard } from '@/api/write-guard';
 import { initI18n } from '@/lib/i18n';
@@ -51,7 +52,10 @@ function RootLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="enquiry" options={{ presentation: 'modal' }} />
         <Stack.Screen name="login" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="verify-phone" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
+      <WelcomeGate />
       {FEATURES.push ? <PushBridge /> : null}
       <AnalyticsBridge />
     </AppProviders>
