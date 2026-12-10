@@ -37,12 +37,18 @@ function trimNumber(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
-/** ₹ 85 L · ₹ 1.88 Cr · Price on Request */
+/**
+ * The website marks every amount with an asterisk ("₹ 1.31 Cr* Onwards", "₹ 85 Lakh*": indicative
+ * price), never "Price on Request" (`LuxuryPricePlaque.jsx`, `chatbotLogicClient.js`).
+ */
+const INDICATIVE = '*';
+
+/** ₹ 85 L* · ₹ 1.88 Cr* · Price on Request */
 export function formatPrice(input: PriceInput): string {
   const price = toPrice(input);
   if (price.kind === 'on-request') return PRICE_ON_REQUEST;
-  if (price.crores < 1) return `₹${NBSP}${trimNumber(price.crores * 100)}${NBSP}L`;
-  return `₹${NBSP}${trimNumber(price.crores)}${NBSP}Cr`;
+  if (price.crores < 1) return `₹${NBSP}${trimNumber(price.crores * 100)}${NBSP}L${INDICATIVE}`;
+  return `₹${NBSP}${trimNumber(price.crores)}${NBSP}Cr${INDICATIVE}`;
 }
 
 /** Screen-reader wording: "1.88 crore rupees", "65 lakh rupees". */
