@@ -54,8 +54,10 @@ Images keep their aspect ratio and show a brand-tinted placeholder until they lo
 
 These are common, proven patterns across leading Indian property apps and portals:
 
-- **Listing card**: hero image with a photo-count chip and save (heart) button, status badge, name,
-  locality, price, BHK chips; the whole card is one touch target.
+- **Listing card** (the website's card, Dec 2026): full-bleed photo with status badge, save (heart)
+  button and a locality pill; name and "By builder" beside the price ("Onwards" under an amount);
+  a hairline, then two facts (configuration summary from `domain/card-facts`, property type);
+  "View details" with an arrow. The whole card is one touch target; the arrow is decorative.
 - **Filters**: a row of quick-filter chips above results (Ready to Move, New Launch, Under
   Construction); full filters in a bottom sheet with a live "Show N projects" button; active filters as
   removable chips; Sort in its own sheet.

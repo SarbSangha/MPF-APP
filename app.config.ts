@@ -35,16 +35,20 @@ const sentryPlugin: [string, Record<string, string>][] =
 
 /**
  * Android permissions removed from the manifest (the stores ask why an app requests each one).
- * The app never records audio. Production v1.0 also leaves out the camera/photos (Post Property)
- * and notifications (push) because those features are hidden there (src/config/features.ts; a
+ * The app never records audio. Post Property (on in production since 4 Dec 2026) needs only the
+ * camera: the gallery is Android's system photo picker, which needs no permission, so production
+ * leaves out the broad photo / storage permissions (Google Play asks apps to justify them).
+ * Notifications (push) stay out of production while push is hidden (src/config/features.ts; a
  * test keeps the two in step). Remove entries here when a feature is switched on in production.
  */
 export const BLOCKED_PERMISSIONS = {
   always: ['android.permission.RECORD_AUDIO'],
   /** Only the development build's debug overlay uses it */
   release: ['android.permission.SYSTEM_ALERT_WINDOW'],
-  postProperty: [
-    'android.permission.CAMERA',
+  /** Post Property's camera ("Take photo") */
+  postProperty: ['android.permission.CAMERA'],
+  /** Broad media access: never needed with the system photo picker */
+  media: [
     'android.permission.READ_EXTERNAL_STORAGE',
     'android.permission.WRITE_EXTERNAL_STORAGE',
     'android.permission.READ_MEDIA_IMAGES',
@@ -54,16 +58,17 @@ export const BLOCKED_PERMISSIONS = {
   push: ['android.permission.POST_NOTIFICATIONS'],
 } as const;
 
-/** Production v1.0 scope (same as FEATURES_BY_ENV.production in src/config/features.ts) */
-export const PRODUCTION_SCOPE = { postProperty: false, push: false } as const;
+/** Production scope (same as FEATURES_BY_ENV.production in src/config/features.ts) */
+export const PRODUCTION_SCOPE = { postProperty: true, push: false } as const;
 
 export function blockedPermissions(appEnv: AppEnv): string[] {
-  const off = appEnv === 'production' ? PRODUCTION_SCOPE : { postProperty: true, push: true };
+  const on = appEnv === 'production' ? PRODUCTION_SCOPE : { postProperty: true, push: true };
   return [
     ...BLOCKED_PERMISSIONS.always,
     ...(appEnv === 'development' ? [] : BLOCKED_PERMISSIONS.release),
-    ...(off.postProperty ? [] : BLOCKED_PERMISSIONS.postProperty),
-    ...(off.push ? [] : BLOCKED_PERMISSIONS.push),
+    ...(appEnv === 'production' ? BLOCKED_PERMISSIONS.media : []),
+    ...(on.postProperty ? [] : BLOCKED_PERMISSIONS.postProperty),
+    ...(on.push ? [] : BLOCKED_PERMISSIONS.push),
   ];
 }
 

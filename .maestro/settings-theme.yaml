@@ -1,4 +1,4 @@
-# Profile → Settings → change the theme → licences → back.
+# Menu → Activity & Support → Settings → change the theme → licences → back.
 appId: ${APP_ID || "in.mypropertyfact.app.dev"}
 name: Settings → theme change
 tags:
@@ -10,10 +10,12 @@ tags:
     id: 'tab-profile'
 - extendedWaitUntil:
     visible:
-      id: 'profile-settings'
+      id: 'menu-rail'
     timeout: 20000
 - tapOn:
-    id: 'profile-settings'
+    id: 'menu-section-account'
+- tapOn:
+    id: 'menu-item-settings'
 - extendedWaitUntil:
     visible:
       id: 'settings'

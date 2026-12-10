@@ -15,19 +15,19 @@ All endpoints below are public (no auth) unless marked 🔒.
 
 ## 1. Catalog / reference data
 
-| Endpoint                       | Returns                                                                              | Size                   | Notes                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `GET city/all`                 | `City[]` (33)                                                                        | **1.4 MB**             | Each city carries a ~70 KB `cityDescription` HTML. Too heavy for app start — see Missing #1.           |
-| `GET city/get/{slug}`          | `CityDetail` (city + `projectList` + `localities`)                                   | 196 KB (Noida)         | Still includes the 75 KB description.                                                                  |
-| `GET project-types/get-all`    | `[{ id, projectTypeName, slugUrl }]` (3)                                             | 196 B                  | Residential, Commercial, New Launches (`new-launches`).                                                |
-| `GET project-types/get/{slug}` | type + full `projectList`                                                            | **1 MB** (residential) | Not paginated. Use the listing endpoint instead.                                                       |
-| `GET project-status`           | `[{ id, statusName, code, description, active }]` (6)                                | 613 B                  | Codes: `COMPLETED`, `READY_TO_MOVE`, `NEW_LAUNCHED`, `UNDER_CONSTRUCTION`, `ULTRA_LUXURY`, `FEATURED`. |
-| `GET builder/get-all`          | `{ builders: [{ id, builderName, slugUrl }], response }` (607)                       | 43 KB                  | Light list — use for directory/search.                                                                 |
-| `GET builder/get-all-builders` | full builders (desc, logo, meta) (607)                                               | 733 KB                 | Avoid in app.                                                                                          |
-| `GET amenity/get-all`          | `[{ id, title, altTag, amenityImageUrl, status }]` (138)                             | 29 KB                  | Master amenity icons.                                                                                  |
-| `GET nearby-benefit/get-all`   | `[{ id, benefitName, benefitIcon, altTag }]` (19)                                    | 3 KB                   | Icons for "location benefits" (matched by name, fuzzy).                                                |
-| `GET floor-plans/get-all`      | `[{ projectId, projectName, plans: [{ id, planType, areaSqft, areaSqMt }] }]` (1619) | 369 KB                 | Website uses it to validate BHK URL slugs. Not needed in app.                                          |
-| `GET testimonial/get-active`   | `[{ id, clientName, clientRole, projectId, projectName, testimonialText }]` (9)      | 5 KB                   | Home page "clients speak".                                                                             |
+| Endpoint                       | Returns                                                                              | Size                   | Notes                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET city/all`                 | `City[]` (33)                                                                        | **1.4 MB**             | Each city carries a ~70 KB `cityDescription` HTML. Too heavy for app start — see Missing #1.                                     |
+| `GET city/get/{slug}`          | `CityDetail` (city + `projectList` + `localities`)                                   | 196 KB (Noida)         | Still includes the 75 KB description.                                                                                            |
+| `GET project-types/get-all`    | `[{ id, projectTypeName, slugUrl }]` (3)                                             | 196 B                  | Residential, Commercial, New Launches (`new-launches`).                                                                          |
+| `GET project-types/get/{slug}` | type + full `projectList`                                                            | **1 MB** (residential) | Not paginated. Use the listing endpoint instead.                                                                                 |
+| `GET project-status`           | `[{ id, statusName, code, description, active }]` (6)                                | 613 B                  | Codes: `COMPLETED`, `READY_TO_MOVE`, `NEW_LAUNCHED`, `UNDER_CONSTRUCTION`, `ULTRA_LUXURY`, `FEATURED`.                           |
+| `GET builder/get-all`          | `{ builders: [{ id, builderName, slugUrl }], response }` (607)                       | 43 KB                  | Light list — use for directory/search.                                                                                           |
+| `GET builder/get-all-builders` | full builders (desc, logo, meta) (607)                                               | 733 KB                 | Avoid in app.                                                                                                                    |
+| `GET amenity/get-all`          | `[{ id, title, altTag, amenityImageUrl, status }]` (138)                             | 29 KB                  | Master amenity icons.                                                                                                            |
+| `GET nearby-benefit/get-all`   | `[{ id, benefitName, benefitIcon, altTag }]` (19)                                    | 3 KB                   | Icons for "location benefits" (matched by name, fuzzy).                                                                          |
+| `GET floor-plans/get-all`      | `[{ projectId, projectName, plans: [{ id, planType, areaSqft, areaSqMt }] }]` (1619) | 369 KB                 | Website uses it to validate BHK URL slugs. Not needed in app.                                                                    |
+| `GET testimonial/get-active`   | `[{ id, clientName, clientRole, projectId, projectName, testimonialText }]` (9)      | 5 KB                   | Not used: the website Home now hard-codes 9 stories with headings and stars; the app copies them (`src/config/testimonials.ts`). |
 
 `City` shape:
 
@@ -190,6 +190,20 @@ The mock accounts, their saved projects and their listings live on the device
 - **Careers application**: the website POSTs a form with a CV to `career` (multipart). The app
   offers "Apply by email" instead and never writes to the API.
 - **Calculators**: `/emi-calculator` (EMI) and `/home-loan-calculator` (loan eligibility).
+- **Locate Score** (`/locate-score`, app: Tools → Locate Score, 3 Dec 2026): a separate scoring
+  service, not the MPF API, at `https://location-intelligence1.onrender.com/` (the website's
+  `.env.local` has a cut-off value, `https://location-`; the URL was read from the live site's
+  scripts). `POST api/input` with `{ city, sector }` (city name, locality name) returns
+  `{ id, status: "pending" }`; `GET api/reply/{id}` is polled (1.5 s, up to 60 times) until
+  `status: "done"` with `result` (score out of 1000, grade, six LOCATE categories with notes,
+  strengths, watch-outs, recommendations, verdict, nearby landmarks) or `error`. Not a lead: no
+  personal data is sent. Each request makes the service compute a report, so the app caches each
+  city + locality for a day and never retries on its own. The service sleeps when idle (Render):
+  the first request after a pause took 28 s. Use approved by the user on 3 Dec 2026 (one test
+  request, Noida / Sector 150, fixture `__fixtures__/locate-score-reply.json`). Localities come
+  from `city/get/{slug}`. The report text is generic ("…has locality-level demand linked to city
+  economic fundamentals"); shown as given (question below). The website's `LocateScore.json` (26
+  hand-written city reports) is unused by the website and by the app.
 
 ## 6. Write endpoints (documented from code — **not called**)
 
@@ -272,6 +286,48 @@ the mock**. The write guard lets through POST to exactly those two URLs, only wh
 `"website"`; in production builds the service refuses before sending, because the mock can't take
 the enquiry. CI exports the Android bundle and fails if `SMS_API_URL`, `SMS_API_KEY`,
 `SMS_SENDER_ID` or any other server-only name is in it (`npm run check:bundle`).
+
+### Owner / broker accounts and Post Property (4 Dec 2026 — LIVE in staging and production)
+
+User decision, 4 Dec 2026: the app signs owners and brokers in and posts their listings for real,
+through the same routes as the website's "Post a Property" (`BrokerLoginModal.jsx`,
+`ModernPropertyListing.jsx`). Development stays on the mock. The write guard allows exactly
+these URLs (`src/api/write-guard.ts`, `ownerAccounts`).
+
+| Call                                                 | Body / answer                                                                                                                                       | App code                              |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `POST https://mypropertyfact.in/api/broker/send-otp` | `{ phone }` → SMS, 4 digits (the website adds `X-Broker-Auth-Secret`)                                                                               | `src/api/auth/api.ts`                 |
+| `POST …/api/broker/verify-otp` (new account)         | `{ phone, otp, fullName, email, userType: OWNER\|BROKER }` → the backend's login JSON, unchanged                                                    | same                                  |
+| `POST …/api/broker/login-otp` (existing)             | `{ phone, otp }` → login JSON; 404 / `error: account_not_found` = no account                                                                        | same                                  |
+| `GET users/me`                                       | `Authorization: Bearer` → profile (when the login answer has no user)                                                                               | same                                  |
+| `POST user/property-listings`                        | multipart: `property` (application/json part) + `images[]`; `approvalStatus` DRAFT (save draft) or PENDING (submit)                                 | `src/api/listings/api.ts`             |
+| `PUT user/property-listings/{id}`                    | same parts; images are **added** (saved ones can't be removed: website limitation)                                                                  | same                                  |
+| `GET user/property-listings[/{id}]`, `DELETE …/{id}` | My listings, edit, delete                                                                                                                           | same                                  |
+| `GET public/properties[/{id}]`                       | approved listings for buyers (`/properties` screens)                                                                                                | `src/api/endpoints/owner-listings.ts` |
+| `GET user/dashboard-stats`                           | 11 numbers (total, live, pending, draft, rejected, enquiryCount, addedThisMonth, city/builder/amenity/propertyType counts); checked live 4 Dec 2026 | `src/api/portal/api.ts`               |
+| `GET enquiry/get-user-leads`                         | a bare array of leads (the app keeps those with a `propertyId`, like the website)                                                                   | same                                  |
+| `PUT enquiry/update-status/{id}`                     | `{ status }`: New, Contacted, Warm, Hot, Converted, Closed                                                                                          | same                                  |
+| `GET users/me` / `PUT users/me`                      | profile (no persona field: the portal shows "Broker / Agent" by default); PUT `{ fullName, phone, location, bio, avatar, experience }`              | same                                  |
+
+Token: read where the website reads it (`token` / `accessToken` / `access_token` / `jwt` /
+`data.token` / `data.accessToken`); expiry from the JWT, else the website's 7 days. The backend's
+refresh reads a cookie the app doesn't have: an expired token means "sign in again". No app
+endpoint for profile edits (hidden) or account deletion (a request through `enquiry/post`).
+
+Not built (no backend behind them on the website either): **RERA Compliance** (saves nothing:
+`// TODO user/rera-credentials`), **Notifications** (leads re-labelled; "read" sets the lead to
+Contacted), **Help & Support** (static demo articles, dead buttons; the app's Contact page is real).
+
+Found while building (for the client / backend):
+
+- **Public detail exposes the lister's contacts**: `public/properties/{id}` returns `contactPhone`,
+  `contactEmail`, `userEmail`, `userPhone`. The app never shows them (buyers enquire through MPF).
+- **Approval can be skipped by any client**: create / update accept `approvalStatus: "APPROVED"`
+  (website doc §11). The app only sends DRAFT / PENDING; the backend should enforce it.
+- **No backend photo checks**: type, size and ratio are only checked by clients.
+- **Website bugs the app avoids**: a Residential Plot can't be submitted on the website (bedrooms
+  required but hidden); its video-link check rejects ordinary links (`youtube.com/watch?v=…`).
+- `builder/get-all-builders` is **18 MB**: the app never loads it (builder is free text).
 
 ## Images
 
@@ -588,6 +644,14 @@ security gap it closes on the live website · #2 mobile OTP login (Sprint 4) · 
     Play Store data-safety form it must also say what the app collects: push token, device
     information, photos chosen for Post Property, and usage analytics.
 33. **Disclaimer page**: the website has none, so the app has none.
+34. **Locate Score service** (3 Dec 2026): (a) may the app use `location-intelligence1.onrender.com`
+    like the website does, and is it covered for the extra load (each report is computed on
+    request)? (b) It runs on Render and sleeps when idle; the first request after a pause took 28 s.
+    A paid plan or a keep-warm ping would fix that. (c) The reports read as templates (the same
+    sentences with the locality name filled in), and the Noida / Sector 150 report gives state
+    "Unknown" and no nearby landmarks. Is that expected? (d) The website's `.env.local` has a
+    cut-off value for this URL (`https://location-`); the live site works, so the deployed setting
+    is fine.
 
 ## Brand (for design work)
 

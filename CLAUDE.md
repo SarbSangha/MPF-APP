@@ -51,12 +51,26 @@ are explained in `docs/decisions/0004-dependency-version-pins.md`.
   (`LEADS.otpByEnv`, `LEADS.realEnquiriesByEnv` in `src/config/leads.ts`): POST to exactly
   `https://mypropertyfact.in/api/lead/send-otp` and `/verify-otp` (real SMS) and to exactly
   `{apiUrl}enquiry/post` (`src/api/leads/enquiry-post.ts`: a real lead in the CRM). Staging texts
-  only the numbers in the EAS variable `OTP_TEST_NUMBERS`. Never widen the guard, turn real leads
+  only the numbers in the EAS variable `OTP_TEST_NUMBERS`. Phone-only verification (welcome screen
+  "Login to get started" / "Do it later", and before Call / WhatsApp) uses the same send-otp /
+  verify-otp; a Call or WhatsApp tap by a verified number also sends one CRM lead per project and
+  channel a day through the same `enquiry/post` (user decision, 3 Dec 2026; `src/hooks/useVerifiedContact.ts`).
+  Owner / broker posting is the third exception (user decision, 4 Dec 2026; ON in staging and
+  production, OFF in development, `OWNER_ACCOUNTS_BY_ENV` in `src/config/auth.ts`): POST to
+  exactly `https://mypropertyfact.in/api/broker/send-otp`, `/verify-otp`, `/login-otp` (real SMS,
+  real accounts), POST `{apiUrl}user/property-listings` and PUT/PATCH/DELETE
+  `{apiUrl}user/property-listings/{id}` (real listings the admin team reviews), and the portal's
+  own data (same decision): PUT exactly `{apiUrl}users/me` (profile) and
+  `{apiUrl}enquiry/update-status/{id}` (a buyer lead's status). Account deletion
+  is a request through the same `enquiry/post`. Never test-submit a listing for approval without
+  telling the user (drafts only, deleted after).
+  Never widen the guard, turn real leads
   on in development, or send a test enquiry without telling the user first (each one reaches the
   sales team). Anything the app POSTs to or verifies uses `WEB_ORIGIN` (`src/config/web.ts`,
   bare domain: www 301-redirects).
-- v1.0 release scope ("browse + enquire") is `src/config/features.ts`: production hides
-  accounts, Post Property and push (still on mocks); development and staging keep everything. `npm run check:bundle` keeps `SMS_*` names out of the bundle.
+- Release scope is `src/config/features.ts`: production has owner / broker accounts and Post
+  Property (real backend since 4 Dec 2026) and hides push (still on mocks); development and
+  staging keep everything. `npm run check:bundle` keeps `SMS_*` names out of the bundle.
 - **Never call `city/all` or `projects`** (1.4 MB / 1.16 MB). Use `getProjectListing` and
   `STATIC_CITIES`.
   Never call `blog/get-all` either (12 MB): blog search runs on the device over

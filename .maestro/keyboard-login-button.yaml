@@ -6,8 +6,7 @@ tags:
 ---
 - runFlow: subflows/launch.yaml
 
-- tapOn:
-    id: 'tab-profile'
+- runFlow: subflows/open-profile.yaml
 - extendedWaitUntil:
     visible:
       id: 'profile-settings'

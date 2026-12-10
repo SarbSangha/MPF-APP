@@ -105,11 +105,15 @@ const about = {
 };
 
 // ---------- Contact us ----------
+// The office moved: the live site (Contact us and the footer, checked 3 Dec 2026) shows this
+// address, but the local website copy (last commit 9 Oct 2026) still has "Unit no: 603, 6th Floor,
+// Corporate Park Tower A1". Set back to null once the local copy is updated to the new address.
+const LIVE_ADDRESS = '7th Floor, Tower A2, Corporate Park, Sector 142, Noida, Uttar Pradesh, India';
 const contactSource = read(home, 'contact-us', 'NewContactUs.jsx');
 const contactParagraphs = elements(contactSource, 'p');
 const contact = {
   sourceUrl: 'https://www.mypropertyfact.in/contact-us',
-  address: contactParagraphs.find((text) => /Sector \d+/.test(text)) ?? '',
+  address: LIVE_ADDRESS ?? contactParagraphs.find((text) => /Sector \d+/.test(text)) ?? '',
   phone: contactParagraphs.find((text) => /^\d{10}$/.test(text)) ?? '',
   email: contactParagraphs.find((text) => /^[^\s@]+@[^\s@]+$/.test(text)) ?? '',
 };

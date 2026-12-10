@@ -7,8 +7,7 @@ tags:
 ---
 - runFlow: subflows/launch.yaml
 
-- tapOn:
-    id: 'tab-profile'
+- runFlow: subflows/open-profile.yaml
 # Profile shows Settings in both states; wait for it before checking which state this is
 - extendedWaitUntil:
     visible:
@@ -74,7 +73,6 @@ tags:
     timeout: 20000
 - tapOn: 'Back to Home'
 - assertVisible: 'Buy'
-- tapOn:
-    id: 'tab-profile'
+- runFlow: subflows/open-profile.yaml
 - assertVisible:
     id: 'profile-guest'

@@ -1,0 +1,13 @@
+# Menu tab → Activity & Support → Manage Profile (builds with accounts). Ends on the profile.
+appId: ${APP_ID || "in.mypropertyfact.app.dev"}
+---
+- tapOn:
+    id: 'tab-profile'
+- extendedWaitUntil:
+    visible:
+      id: 'menu-rail'
+    timeout: 20000
+- tapOn:
+    id: 'menu-section-account'
+- tapOn:
+    id: 'menu-item-profile'

@@ -31,7 +31,7 @@ tags:
 - tapOn:
     id: 'tab-profile'
 - assertVisible:
-    id: 'profile-settings'
+    id: 'menu-rail'
 
 - tapOn:
     id: 'tab-index'
