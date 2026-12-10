@@ -1,0 +1,42 @@
+[
+  {
+    "id": 20,
+    "title": "Ac",
+    "description": null,
+    "iconImageUrl": "1765369324803_AC.png",
+    "altTag": "Ac",
+    "status": true,
+    "createdAt": "2025-12-10T12:22:04.830131",
+    "updatedAt": "2025-12-10T12:22:04.830141"
+  },
+  {
+    "id": 21,
+    "title": "Bed",
+    "description": null,
+    "iconImageUrl": "1765369324833_bed.png",
+    "altTag": "Bed",
+    "status": true,
+    "createdAt": "2025-12-10T12:22:04.852924",
+    "updatedAt": "2025-12-10T12:22:04.852934"
+  },
+  {
+    "id": 22,
+    "title": "Chimney",
+    "description": null,
+    "iconImageUrl": "1765369324856_Chimney.png",
+    "altTag": "Chimney",
+    "status": true,
+    "createdAt": "2025-12-10T12:22:04.868696",
+    "updatedAt": "2025-12-10T12:22:04.868708"
+  },
+  {
+    "id": 23,
+    "title": "Curtains",
+    "description": null,
+    "iconImageUrl": "1765369324870_curtains.png",
+    "altTag": "Curtains",
+    "status": true,
+    "createdAt": "2025-12-10T12:22:04.878342",
+    "updatedAt": "2025-12-10T12:22:04.878355"
+  }
+]

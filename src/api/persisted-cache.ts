@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   amenitiesSchema,
+  featuresSchema,
   builderDetailSchema,
   cityDetailSchema,
   nearbyBenefitsSchema,
@@ -28,7 +29,7 @@ import {
  * instead of being rendered by code that expects a different shape. A test
  * (__tests__/persisted-cache.test.ts) fails when src/api/schemas changes without a bump.
  */
-export const CACHE_SCHEMA_VERSION = 3;
+export const CACHE_SCHEMA_VERSION = 5;
 
 const infinite = <S extends z.ZodType>(page: S) =>
   z.object({ pages: z.array(page), pageParams: z.array(z.unknown()) });
@@ -64,6 +65,8 @@ export function schemaForKey(key: readonly unknown[]): z.ZodType | null {
           return projectStatusesSchema;
         case 'amenities':
           return amenitiesSchema;
+        case 'features':
+          return featuresSchema;
         case 'nearby-benefits':
           return nearbyBenefitsSchema;
         case 'testimonials':

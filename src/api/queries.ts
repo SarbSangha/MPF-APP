@@ -6,11 +6,13 @@ import {
   getBuilderDetail,
   getBuilders,
   getCityDetail,
+  getFeatures,
   getNearbyBenefits,
   getProjectStatuses,
   getProjectTypes,
   getTestimonials,
 } from './endpoints/catalog';
+import { getOwnerListing, getOwnerListings } from './endpoints/owner-listings';
 import {
   getAllBlogSummaries,
   getBlogDetail,
@@ -24,6 +26,7 @@ import {
   getProjectListing,
   type ProjectListingParams,
 } from './endpoints/projects';
+import { getLocateScore } from './endpoints/locate-score';
 import { queryKeys } from './query-keys';
 
 const MINUTE = 60_000;
@@ -81,6 +84,40 @@ export const cityQueries = {
     }),
 };
 
+/**
+ * A Locate Score report. Each request makes the scoring service compute one, so a report is kept
+ * for a day and never retried automatically (the reader retries from the error state).
+ */
+export const locateScoreQueries = {
+  report: (city: string, locality: string) =>
+    queryOptions({
+      queryKey: queryKeys.locateScore(city, locality),
+      queryFn: ({ signal }) => getLocateScore(city, locality, { signal }),
+      staleTime: 24 * 60 * MINUTE,
+      gcTime: 24 * 60 * MINUTE,
+      retry: false,
+    }),
+};
+
+/** Approved owner / broker listings (the website's public /properties) */
+export const ownerListingQueries = {
+  list: () =>
+    queryOptions({
+      queryKey: queryKeys.ownerListings.list(),
+      queryFn: ({ signal }) => getOwnerListings(signal),
+      select: (page) => page.properties,
+      // Not kept between launches (no shape in persisted-cache.ts): owners edit and remove them
+      staleTime: STALE.listing,
+    }),
+  detail: (id: string) =>
+    queryOptions({
+      queryKey: queryKeys.ownerListings.detail(id),
+      queryFn: ({ signal }) => getOwnerListing(id, signal),
+      select: (answer) => answer.property,
+      staleTime: STALE.detail,
+    }),
+};
+
 export const catalogQueries = {
   projectTypes: () =>
     queryOptions({
@@ -98,6 +135,12 @@ export const catalogQueries = {
     queryOptions({
       queryKey: queryKeys.catalog.amenities(),
       queryFn: ({ signal }) => getAmenities(signal),
+      staleTime: STALE.reference,
+    }),
+  features: () =>
+    queryOptions({
+      queryKey: queryKeys.catalog.features(),
+      queryFn: ({ signal }) => getFeatures(signal),
       staleTime: STALE.reference,
     }),
   nearbyBenefits: () =>

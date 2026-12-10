@@ -56,6 +56,11 @@ export const amenitiesSchema = z.array(
   z.object({ id: z.number(), title: z.string(), altTag: text, amenityImageUrl: text }),
 );
 
+/** GET feature/get-all (the website's Post Property "features" checklist) */
+export const featuresSchema = z.array(
+  z.object({ id: z.number(), title: z.string(), iconImageUrl: text, altTag: text, status: bool }),
+);
+
 /** GET nearby-benefit/get-all */
 export const nearbyBenefitsSchema = z.array(
   z.object({ id: z.number(), benefitName: z.string(), benefitIcon: text, altTag: text }),

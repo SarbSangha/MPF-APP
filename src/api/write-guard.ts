@@ -1,3 +1,4 @@
+import { AUTH, type AuthServiceKind } from '@/config/auth';
 import { LEADS, type LeadOtpSource, type LeadServiceKind } from '@/config/leads';
 import { env } from '@/lib/env';
 
@@ -35,6 +36,44 @@ export interface WriteContext {
   /** Real leads: allows POST to exactly enquiryUrl. Off by default */
   realEnquiries?: boolean;
   enquiryUrl?: string;
+  /**
+   * Owner / broker accounts on the real backend ("api", user decision 4 Dec 2026): allows POST to
+   * exactly the website's three /api/broker/* sign-in routes, and writes to exactly
+   * {ownerApiUrl}user/property-listings (POST) and …/user/property-listings/{id} (PUT, PATCH,
+   * DELETE); and the portal's own data: PUT {ownerApiUrl}users/me (profile) and
+   * PUT {ownerApiUrl}enquiry/update-status/{id} (a lead's status). Never in development builds.
+   * Off ("mock") by default.
+   */
+  ownerAccounts?: AuthServiceKind;
+  ownerApiUrl?: string;
+  ownerWebOrigin?: string;
+}
+
+/** The exact URLs of the website's owner / broker sign-in (app/api/broker/*). */
+export function brokerAuthRouteUrls(webOrigin: string): string[] {
+  const base = webOrigin.replace(/\/+$/, '');
+  return ['send-otp', 'verify-otp', 'login-otp'].map((route) => `${base}/api/broker/${route}`);
+}
+
+/** Whether this is one of the owner writes the context allows (see WriteContext.ownerAccounts). */
+function isAllowedOwnerWrite(verb: string, url: string, context: WriteContext): boolean {
+  if (context.ownerAccounts !== 'api' || context.appEnv === 'development') return false;
+  if (verb === 'POST' && context.ownerWebOrigin) {
+    if (brokerAuthRouteUrls(context.ownerWebOrigin).includes(url)) return true;
+  }
+  if (!context.ownerApiUrl) return false;
+  const api = context.ownerApiUrl.replace(/\/?$/, '/');
+  // The portal's own data (user decision, 4 Dec 2026): profile edits and lead statuses
+  if (verb === 'PUT' && url === `${api}users/me`) return true;
+  if (verb === 'PUT' && url.startsWith(`${api}enquiry/update-status/`)) {
+    return /^\d+$/.test(url.slice(`${api}enquiry/update-status/`.length));
+  }
+  const listings = `${api}user/property-listings`;
+  if (verb === 'POST') return url === listings;
+  if (verb === 'PUT' || verb === 'PATCH' || verb === 'DELETE') {
+    return url.startsWith(`${listings}/`) && /^\d+$/.test(url.slice(listings.length + 1));
+  }
+  return false;
 }
 
 /** The one API URL real leads go to (the website's enquiry/post) */
@@ -57,6 +96,9 @@ export function defaultWriteContext(): WriteContext {
     websiteOtpBaseUrl: LEADS.websiteOtpBaseUrl,
     realEnquiries: LEADS.realEnquiries,
     enquiryUrl: enquiryPostUrl(env.apiUrl),
+    ownerAccounts: AUTH.service,
+    ownerApiUrl: AUTH.apiBaseUrl,
+    ownerWebOrigin: AUTH.webOrigin,
   };
 }
 
@@ -68,6 +110,7 @@ export function assertWriteAllowed(
 ): void {
   const verb = method.toUpperCase();
   if (READ_METHODS.has(verb)) return;
+  if (isAllowedOwnerWrite(verb, url, context)) return;
   if (
     verb === 'POST' &&
     (context.otp === 'website' || context.realEnquiries) &&

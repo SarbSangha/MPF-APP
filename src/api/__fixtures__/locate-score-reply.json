@@ -1,0 +1,153 @@
+{
+  "id": "35bb9f553584befa875546b7e9aabdaa54dd1439fe6f283cf27f9532817b32d1",
+  "status": "done",
+  "result": {
+    "id": 1,
+    "cityId": "noida",
+    "cityName": "Noida",
+    "altName": "",
+    "localityName": "Sector 150",
+    "state": "Unknown",
+    "focus": "Residential + rental demand driven by local jobs access and infrastructure trajectory",
+    "evaluationDate": "2026-12-03",
+    "categories": [
+      {
+        "code": "L",
+        "name": "Local Economy & Indicators",
+        "maxScore": 200,
+        "score": 121,
+        "sections": [
+          {
+            "title": "Overview",
+            "body": "Sector 150 in Noida has locality-level demand linked to city economic fundamentals."
+          },
+          {
+            "title": "Jobs & Diversification",
+            "body": "Employment catchments near Sector 150 support residential and rental demand with sector diversification."
+          },
+          {
+            "title": "Population & Urbanisation",
+            "body": "Household formation and migration into Sector 150 remain key to sustained absorption."
+          }
+        ]
+      },
+      {
+        "code": "O",
+        "name": "Ongoing / Future Projects",
+        "maxScore": 150,
+        "score": 75,
+        "sections": [
+          {
+            "title": "Catalysts",
+            "body": "Mobility, civic, and commercial projects around Sector 150 can improve long-run value if delivered on time."
+          }
+        ]
+      },
+      {
+        "code": "C",
+        "name": "Connectivity & Commute",
+        "maxScore": 150,
+        "score": 84,
+        "sections": [
+          {
+            "title": "Intra-City Connectivity",
+            "body": "Sector 150 has functional city access, though peak-hour congestion can affect commute reliability."
+          },
+          {
+            "title": "Regional Connectivity",
+            "body": "Regional links through highways, rail, and airport access shape the locality's market depth."
+          }
+        ]
+      },
+      {
+        "code": "A",
+        "name": "Amenities & Gentrification",
+        "maxScore": 150,
+        "score": 88,
+        "sections": [
+          {
+            "title": "Lifestyle",
+            "body": "Retail, food, and daily-needs ecosystems around Sector 150 support end-user livability."
+          },
+          {
+            "title": "Social Infra",
+            "body": "Schools and hospitals in and around Sector 150 influence family-led housing preference."
+          },
+          {
+            "title": "Gentrification",
+            "body": "Sector 150 is in an evolving urbanization cycle with selective premiumization."
+          }
+        ]
+      },
+      {
+        "code": "T",
+        "name": "Trends & Historical Data",
+        "maxScore": 150,
+        "score": 93,
+        "sections": [
+          {
+            "title": "Prices & Yields",
+            "body": "Price growth and rental yields in Sector 150 indicate a balance between capital upside and income performance."
+          },
+          {
+            "title": "Market Behaviour",
+            "body": "Demand resilience in Sector 150 is strongest in well-connected and correctly priced sub-markets."
+          }
+        ]
+      },
+      {
+        "code": "E",
+        "name": "Existing Supply vs Demand",
+        "maxScore": 200,
+        "score": 171,
+        "sections": [
+          {
+            "title": "Supply",
+            "body": "Pipeline supply in Sector 150 should be monitored for timing and segment concentration."
+          },
+          {
+            "title": "Demand",
+            "body": "End-user and tenant interest in Sector 150 depends on jobs access, livability, and affordability."
+          },
+          {
+            "title": "Absorption",
+            "body": "Absorption in Sector 150 is strongest where pricing, location, and delivery quality align."
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "totalScore": 632,
+      "maxTotalScore": 1000,
+      "grade": "D",
+      "gradeLabel": "Weak",
+      "headlineVerdict": "Sector 150, Noida is a weak micro-market with selective long-term potential."
+    },
+    "nearbyLandmarks": [],
+    "interpretation": {
+      "strengths": [
+        "Demand in Sector 150 benefits from proximity to employment catchments.",
+        "Urban services and social infrastructure support end-user occupancy depth.",
+        "Multiple price points allow strategy choice between yield and appreciation."
+      ],
+      "watchOuts": [
+        "Infrastructure execution timing can delay expected value unlock.",
+        "Congestion and civic-service load can compress livability in peak periods.",
+        "Sub-market dispersion can create uneven performance across nearby pockets."
+      ]
+    },
+    "recommendations": {
+      "microMarketStrategy": [
+        "Prioritize projects in Sector 150 with proven delivery history and transport-linked positioning."
+      ],
+      "developerAndInfra": [
+        "Prefer compliant developers and phase entry around on-ground infra completion, not announcements."
+      ],
+      "assetType": ["Mid-segment residential apartments with recurring rental demand."],
+      "holdingHorizon": "5-7 years"
+    },
+    "verdictText": "Sector 150 in Noida offers viable long-horizon potential when entry pricing and micro-location are disciplined. The market is suitable for investors prioritizing steady compounding over speculative short-cycle flips."
+  },
+  "error": null,
+  "suggestedCities": []
+}

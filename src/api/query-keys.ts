@@ -20,10 +20,17 @@ export const queryKeys = {
     all: ['cities'] as const,
     detail: (slug: string) => ['cities', 'detail', slug] as const,
   },
+  locateScore: (city: string, locality: string) => ['locate-score', city, locality] as const,
+  ownerListings: {
+    all: ['owner-listings'] as const,
+    list: () => ['owner-listings', 'list'] as const,
+    detail: (id: string) => ['owner-listings', 'detail', id] as const,
+  },
   catalog: {
     projectTypes: () => ['catalog', 'project-types'] as const,
     projectStatuses: () => ['catalog', 'project-statuses'] as const,
     amenities: () => ['catalog', 'amenities'] as const,
+    features: () => ['catalog', 'features'] as const,
     nearbyBenefits: () => ['catalog', 'nearby-benefits'] as const,
     testimonials: () => ['catalog', 'testimonials'] as const,
   },
