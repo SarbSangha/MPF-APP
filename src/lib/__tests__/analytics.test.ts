@@ -52,6 +52,16 @@ const EXAMPLES = {
     params: { listingType: 'Residential', subType: 'Apartment', city: 'Noida', photoCount: 3 },
   },
   calculator_use: { name: 'calculator_use', params: { calculator: 'emi', source: 'project' } },
+  locate_score: {
+    name: 'locate_score',
+    params: { city: 'Noida', locality: 'Sector 150', grade: 'D' },
+  },
+  tool_open: { name: 'tool_open', params: { tool: 'locate-score', source: 'home' } },
+  contact_lead: {
+    name: 'contact_lead',
+    params: { channel: 'call', projectSlug: 'ace-hanei', result: 'sent' },
+  },
+  phone_verify: { name: 'phone_verify', params: { step: 'verified', reason: 'welcome' } },
   video_start: { name: 'video_start', params: { videoId: 'eden', source: 'home' } },
   notification_open: { name: 'notification_open', params: { topic: 'priceUpdates' } },
   delete_account: { name: 'delete_account', params: {} },

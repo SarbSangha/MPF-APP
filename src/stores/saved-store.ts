@@ -15,6 +15,8 @@ interface SavedState {
   toggle: (project: ProjectSnapshot) => boolean;
   remove: (slug: string) => void;
   clear: () => void;
+  /** Updates a stored project's details in place (keeps its place in the list and its date) */
+  refresh: (project: ProjectSnapshot) => void;
 }
 
 /**
@@ -37,6 +39,12 @@ export const useSavedStore = create<SavedState>()(
       remove: (slug) =>
         set((state) => ({ projects: state.projects.filter((p) => p.slug !== slug) })),
       clear: () => set({ projects: [] }),
+      refresh: (project) =>
+        set((state) => ({
+          projects: state.projects.map((p) =>
+            p.slug === project.slug ? { ...p, ...project, savedAt: p.savedAt } : p,
+          ),
+        })),
     }),
     { name: 'mpf.saved-projects', storage: createJSONStorage(() => mmkvStorage), version: 1 },
   ),

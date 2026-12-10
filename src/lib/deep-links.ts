@@ -1,4 +1,5 @@
 import { canonicalCitySlug, findCity } from '@/api/domain/cities';
+import { ownerListingIdFromSlug } from '@/api/domain/owner-listings';
 import { parseSeoListingSlug } from '@/api/domain/seo-listing';
 import { WEB_HOSTS as HOSTS } from '@/config/web';
 
@@ -21,9 +22,7 @@ const NO_APP_SCREEN = [
   'api',
   'landing-pages',
   'detail',
-  'properties',
   'web-story',
-  'locate-score',
   'market-analysis',
   'property-rate-and-trend',
   'clients-speak',
@@ -36,6 +35,7 @@ const STATIC_PAGES: Record<string, string> = {
   'join-our-team': '/careers',
   'emi-calculator': '/calculator',
   'home-loan-calculator': '/calculator?tab=eligibility',
+  'locate-score': '/locate-score',
   account: '/profile',
   blog: '/blog',
   projects: '/projects/all',
@@ -62,6 +62,11 @@ function mapWebPath(pathname: string): string {
   const [first, second] = segments;
   if (!first) return '/';
   if (NO_APP_SCREEN.includes(first) || first.startsWith('eldeco')) return '/';
+  // Owner / broker listings: /properties and /properties/{title}-{id}
+  if (first === 'properties') {
+    const id = second ? ownerListingIdFromSlug(second) : null;
+    return id ? `/properties/${id}` : '/properties';
+  }
 
   if (second) {
     switch (first) {

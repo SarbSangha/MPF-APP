@@ -1,3 +1,4 @@
+import { MockPortalService, setPortalService } from '@/api/portal';
 import { MockAuthService, type AuthSession, type SessionStorage } from '@/api/auth';
 import { MockListingService, setListingService } from '@/api/listings';
 import { MockBackend, type KeyValueStorage } from '@/api/mock-backend';
@@ -51,6 +52,13 @@ export function setupTestAuth() {
     sleep: () => Promise.resolve(),
   });
   setListingService(listings);
+  const portal = new MockPortalService({
+    appEnv: 'development',
+    backend,
+    auth: service,
+    now: () => clock.now,
+  });
+  setPortalService(portal);
   const manager = setAuthSession({ service, storage })!;
 
   return {
@@ -59,6 +67,7 @@ export function setupTestAuth() {
     service,
     saved,
     listings,
+    portal,
     stored,
     manager,
     /** Signed out, as after start-up with nothing stored */

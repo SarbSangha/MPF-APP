@@ -5,11 +5,12 @@ import { usePushStore } from './push-sync';
 import { useRecentSearchStore } from './recent-search-store';
 import { useRecentViewedStore } from './recent-viewed-store';
 import { useSavedStore } from './saved-store';
+import { useVerifiedPhoneStore } from './verified-phone-store';
 
 /**
  * Removes everything on the phone that belongs to the person who was using it: saved projects,
  * recently viewed, recent searches, the contact details that pre-fill lead forms, unsent
- * enquiries, the list of sent enquiries and the Post Property draft. Runs on logout, when the session is rejected, and after account deletion (client
+ * enquiries, the list of sent enquiries, the Post Property draft and the verified phone number. Runs on logout, when the session is rejected, and after account deletion (client
  * decision, 12 Oct 2026). Saved projects return from the account at the next login.
  *
  * Not user data, so kept: the chosen city, theme and the cached public catalogue.
@@ -23,4 +24,5 @@ export function clearUserData() {
   useEnquiryStore.getState().clear();
   useListingDraftStore.getState().discard();
   usePushStore.getState().clearInbox();
+  useVerifiedPhoneStore.getState().forget();
 }

@@ -24,11 +24,11 @@ jest.mock('expo-router', () => ({
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('release scope (v1.0 = browse + enquire)', () => {
-  it('production leaves out accounts, Post Property and push; other builds keep them', () => {
+describe('release scope (browse + enquire + owner posting since 4 Dec 2026)', () => {
+  it('production has owner accounts and Post Property, not push; other builds keep everything', () => {
     expect(FEATURES_BY_ENV.production).toEqual({
-      accounts: false,
-      postProperty: false,
+      accounts: true,
+      postProperty: true,
       push: false,
     });
     expect(FEATURES_BY_ENV.staging).toEqual({ accounts: true, postProperty: true, push: true });
@@ -44,11 +44,12 @@ describe('release scope (v1.0 = browse + enquire)', () => {
     expect(production).toEqual(
       expect.arrayContaining([
         'android.permission.RECORD_AUDIO',
-        'android.permission.CAMERA',
         'android.permission.READ_MEDIA_IMAGES',
         'android.permission.POST_NOTIFICATIONS',
       ]),
     );
+    // Post Property's "Take photo"; the gallery is the system photo picker (no permission)
+    expect(production).not.toContain('android.permission.CAMERA');
     expect(blockedPermissions('staging')).not.toContain('android.permission.CAMERA');
     expect(blockedPermissions('development')).toEqual(['android.permission.RECORD_AUDIO']);
   });
@@ -90,7 +91,7 @@ describe('release scope (v1.0 = browse + enquire)', () => {
       ['post-listing', PostListingRoute],
       ['post-property tab', PostPropertyTab],
       ['notifications', NotificationsRoute],
-    ])('a link to %s lands on Home', (_name, Route) => {
+    ])('(a build without accounts or posting) a link to %s lands on Home', (_name, Route) => {
       renderWithProviders(<Route />);
       expect(mockRedirect).toHaveBeenCalledWith('/');
     });

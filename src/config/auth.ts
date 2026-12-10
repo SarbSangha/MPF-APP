@@ -1,6 +1,7 @@
 import { env } from '@/lib/env';
 
 import { FEATURES_BY_ENV } from './features';
+import { WEB_ORIGIN } from './web';
 
 /**
  * Accounts: OTP login, profile, delete account, saved-project sync.
@@ -14,18 +15,35 @@ import { FEATURES_BY_ENV } from './features';
  */
 export type AuthServiceKind = 'mock' | 'api';
 
+/**
+ * Owner / broker accounts and Post Property on the real backend (user decision, 4 Dec 2026):
+ * staging and production sign in through the website's /api/broker/* routes (real SMS, real
+ * accounts) and post to {apiUrl}user/property-listings (real listings the admin team reviews).
+ * Development stays on the mock. The write guard allows exactly those URLs, only while "api".
+ */
+export const OWNER_ACCOUNTS_BY_ENV: Record<typeof env.appEnv, AuthServiceKind> = {
+  development: 'mock',
+  staging: 'api',
+  production: 'api',
+};
+const OWNER_SERVICE = OWNER_ACCOUNTS_BY_ENV[env.appEnv];
+
 export const AUTH = {
-  service: 'mock' as AuthServiceKind,
-  /** Base URL of the backend's app auth endpoints; empty = not configured */
-  apiBaseUrl: '',
+  service: OWNER_SERVICE,
+  /** The API the signed-in calls go to (users/me, user/property-listings) */
+  apiBaseUrl: env.apiUrl,
+  /** The website origin serving the owner / broker sign-in (/api/broker/*) */
+  webOrigin: WEB_ORIGIN,
   /**
    * Saved projects on the account (src/api/saved): "local" keeps them on the phone only, "mock"
    * syncs with the mock account, "api" with the backend (#5).
    */
-  savedSync: (FEATURES_BY_ENV[env.releaseScope ?? env.appEnv].accounts ? 'mock' : 'local') as
-    'local' | 'mock' | 'api',
+  // The backend has no saved-projects endpoints yet (#5): with real accounts they stay on the phone
+  savedSync: (OWNER_SERVICE === 'mock' && FEATURES_BY_ENV[env.releaseScope ?? env.appEnv].accounts
+    ? 'mock'
+    : 'local') as 'local' | 'mock' | 'api',
   /** Post Property submissions (src/api/listings): the mock until the backend has an app endpoint */
-  listings: 'mock' as 'mock' | 'api',
+  listings: OWNER_SERVICE as 'mock' | 'api',
   /** Refresh the access token this long before it expires */
   refreshSkewSeconds: 30,
   /** Mock only: lifetimes of the tokens it issues */

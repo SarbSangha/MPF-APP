@@ -64,3 +64,98 @@ export const SOCIAL_VIDEOS: readonly SocialVideo[] = VIDEOS.map(({ file, ...vide
 
 /** MPF on Instagram (the website's header and footer link) */
 export const INSTAGRAM_URL = 'https://www.instagram.com/my.property.fact/';
+
+/**
+ * The website footer's social links, in its order (my-property-fact/src/app/(home)/components/
+ * footer/NewFooterDesign.jsx). `icon` is an Ionicons name.
+ */
+export const SOCIAL_LINKS = [
+  {
+    key: 'facebook',
+    label: 'Facebook',
+    icon: 'logo-facebook',
+    url: 'https://www.facebook.com/mypropertyfact1/',
+  },
+  { key: 'x', label: 'X', icon: 'logo-x', url: 'https://x.com/my_propertyfact' },
+  { key: 'instagram', label: 'Instagram', icon: 'logo-instagram', url: INSTAGRAM_URL },
+  {
+    key: 'linkedin',
+    label: 'LinkedIn',
+    icon: 'logo-linkedin',
+    url: 'https://www.linkedin.com/company/my-property-fact/',
+  },
+  {
+    key: 'youtube',
+    label: 'YouTube',
+    icon: 'logo-youtube',
+    url: 'https://www.youtube.com/@my.propertyfact/',
+  },
+] as const;
+
+/**
+ * The website's Vastu reels strip ("Drag, scroll, or use arrows to browse reels"): Instagram
+ * reels with no video file, so the app shows the website's thumbnail and opens the reel on
+ * Instagram. Source: my-property-fact/src/app/(home)/components/home/vaastu-strip/
+ * VaastuStripSection.jsx (MEDIA_CARDS). Titles exactly as the website has them; the website's
+ * two `signal-…_002/_003.jpeg` thumbnails are `.jpg` files on disk, bundled here as such.
+ *
+ * TODO(backend #15): serve with SOCIAL_VIDEOS from the app config endpoint; with an MP4 for each
+ * reel the app could play them like the other shorts.
+ */
+export interface InstagramReel {
+  /** Instagram reel id (instagram.com/reel/<id>/) */
+  id: string;
+  title: string;
+  thumbnail: number;
+}
+
+export const VASTU_REELS: readonly InstagramReel[] = [
+  {
+    id: 'DaXEro5gddT',
+    title: 'EAST-FACING GHAR NAHI... TOH?',
+    thumbnail: require('../../assets/images/social/vastu-DaXEro5gddT.jpg'),
+  },
+  {
+    id: 'DaFC1n1grCs',
+    title: 'AMBANI HOUSE KA SABSE POWERFUL VASTU',
+    thumbnail: require('../../assets/images/social/vastu-DaFC1n1grCs.jpg'),
+  },
+  {
+    id: 'DZy2IFyk2Mp',
+    title: 'MULANK 1, 2 AUR 5 DHYAN DE!',
+    thumbnail: require('../../assets/images/social/vastu-DZy2IFyk2Mp.jpg'),
+  },
+  {
+    id: 'DZg62TblKL-',
+    title: 'BUSINESS GROWTH SECRET TIPS',
+    thumbnail: require('../../assets/images/social/vastu-DZg62TblKL-.jpg'),
+  },
+  {
+    id: 'DZOyVGPiaPw',
+    title: 'AMBANI HOUSE KA SABSE POWERFUL VASTU',
+    thumbnail: require('../../assets/images/social/vastu-DZOyVGPiaPw.jpg'),
+  },
+  {
+    id: 'DY9kSk2THeq',
+    title: 'AAPKI KAI PROBLEMS KA EK SIMPLE SOLUTION!',
+    thumbnail: require('../../assets/images/social/vastu-DY9kSk2THeq.jpg'),
+  },
+];
+
+export const instagramReelUrl = (id: string) => `https://www.instagram.com/reel/${id}/`;
+
+/** One Shorts feed: the playable MPF videos first, then the Vastu reels (open on Instagram) */
+export type Short =
+  | { kind: 'video'; id: string; caption: string; uri: string; poster: number }
+  | { kind: 'instagram'; id: string; caption: string; url: string; poster: number };
+
+export const SHORTS: readonly Short[] = [
+  ...SOCIAL_VIDEOS.map((video): Short => ({ kind: 'video', ...video })),
+  ...VASTU_REELS.map((reel): Short => ({
+    kind: 'instagram',
+    id: reel.id,
+    caption: reel.title,
+    url: instagramReelUrl(reel.id),
+    poster: reel.thumbnail,
+  })),
+];

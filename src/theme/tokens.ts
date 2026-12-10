@@ -49,6 +49,8 @@ export const typography = {
   title3: { fontFamily: fontFamily.semibold, fontSize: 16, lineHeight: 22 },
   body: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
   bodyStrong: { fontFamily: fontFamily.semibold, fontSize: 15, lineHeight: 22 },
+  /** Long-form articles (blog posts): bigger, with room between lines, like 99acres' reader */
+  reading: { fontFamily: fontFamily.regular, fontSize: 17, lineHeight: 28 },
   label: { fontFamily: fontFamily.medium, fontSize: 13, lineHeight: 18 },
   caption: { fontFamily: fontFamily.regular, fontSize: 12, lineHeight: 16 },
   button: { fontFamily: fontFamily.semibold, fontSize: 15, lineHeight: 20 },

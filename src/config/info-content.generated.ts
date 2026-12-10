@@ -180,7 +180,7 @@ export const INFO_CONTENT = {
   },
   "contact": {
     "sourceUrl": "https://www.mypropertyfact.in/contact-us",
-    "address": "Unit no: 603, 6th Floor, Corporate Park Tower A1, Sector 142 Noida",
+    "address": "7th Floor, Tower A2, Corporate Park, Sector 142, Noida, Uttar Pradesh, India",
     "phone": "8920024793",
     "email": "social@mypropertyfact.com"
   },

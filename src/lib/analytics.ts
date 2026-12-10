@@ -66,6 +66,24 @@ export type AnalyticsEvent =
       params: { listingType: string; subType: string; city: string; photoCount: number };
     }
   | { name: 'calculator_use'; params: { calculator: 'emi' | 'eligibility'; source: string } }
+  /** A Locate Score report shown (city and locality are places, not personal data) */
+  | { name: 'locate_score'; params: { city: string; locality: string; grade: string } }
+  /** The CRM lead for a Call / WhatsApp tap by a verified number (no personal data) */
+  | {
+      name: 'contact_lead';
+      params: {
+        channel: 'call' | 'whatsapp';
+        projectSlug?: string;
+        result: 'sent' | 'failed';
+      };
+    }
+  /** The phone verification screen: shown, verified, or "Do it later" */
+  | {
+      name: 'phone_verify';
+      params: { step: 'shown' | 'verified' | 'skipped'; reason: 'welcome' | 'call' | 'whatsapp' };
+    }
+  /** A tool opened from the Tools screen or Home */
+  | { name: 'tool_open'; params: { tool: 'emi' | 'eligibility' | 'locate-score'; source: string } }
   /** An MPF social video opened (src/config/social.ts); GA4's video_start */
   | { name: 'video_start'; params: { videoId: string; source: string } }
   | { name: 'notification_open'; params: { topic: string } }

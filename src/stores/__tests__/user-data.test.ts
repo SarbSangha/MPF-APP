@@ -11,6 +11,7 @@ import { useRecentSearchStore } from '../recent-search-store';
 import { useRecentViewedStore } from '../recent-viewed-store';
 import { useSavedStore } from '../saved-store';
 import { clearUserData } from '../user-data';
+import { useVerifiedPhoneStore } from '../verified-phone-store';
 
 const project = { slug: 'ace-hanei', name: 'ACE Hanei' } as never;
 
@@ -18,6 +19,8 @@ describe('clearUserData', () => {
   it('removes everything that belongs to the user and keeps device settings', () => {
     useSavedStore.getState().toggle(project);
     useRecentViewedStore.setState({ projects: [project] });
+    useVerifiedPhoneStore.getState().setVerified('9811022233');
+    useVerifiedPhoneStore.getState().recordContactLead('ace-hanei:call');
     useRecentSearchStore.setState({ terms: ['noida'] } as never);
     useLeadStore.setState({
       profile: { name: 'Asha Rao', phone: '9811022233', email: '' },
@@ -44,6 +47,12 @@ describe('clearUserData', () => {
     expect(useEnquiryStore.getState().sent).toEqual([]);
     expect(useListingDraftStore.getState().draft).toBeNull();
     expect(useCityStore.getState().citySlug).toBe('noida');
+    // The verified number goes; the welcome screen stays answered (not shown again)
+    expect(useVerifiedPhoneStore.getState()).toMatchObject({
+      phone: null,
+      contactLeads: {},
+      welcomeDone: true,
+    });
   });
 
   it('every store is either cleared here or listed as not user data', () => {
@@ -58,6 +67,7 @@ describe('clearUserData', () => {
       'recent-search-store.ts',
       'recent-viewed-store.ts',
       'saved-store.ts',
+      'verified-phone-store.ts',
     ];
     const files = readdirSync(join(__dirname, '..')).filter((file) => file.endsWith('.ts'));
     expect(files.sort()).toEqual([...notUserData, ...helpers, ...cleared].sort());

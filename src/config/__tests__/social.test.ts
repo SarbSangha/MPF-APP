@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { INSTAGRAM_URL, SOCIAL_VIDEO_BASE_URL, SOCIAL_VIDEOS } from '../social';
+import { INSTAGRAM_URL, SOCIAL_LINKS, SOCIAL_VIDEO_BASE_URL, SOCIAL_VIDEOS } from '../social';
 
 const root = join(__dirname, '../../..');
 
@@ -38,5 +38,18 @@ describe('SOCIAL_VIDEOS', () => {
 
   it('links MPF’s Instagram over https', () => {
     expect(INSTAGRAM_URL).toBe('https://www.instagram.com/my.property.fact/');
+  });
+});
+
+describe('SOCIAL_LINKS (the website footer)', () => {
+  it('lists the five networks in the website’s order, each an https URL', () => {
+    expect(SOCIAL_LINKS.map((link) => link.key)).toEqual([
+      'facebook',
+      'x',
+      'instagram',
+      'linkedin',
+      'youtube',
+    ]);
+    for (const link of SOCIAL_LINKS) expect(link.url).toMatch(/^https:\/\//);
   });
 });

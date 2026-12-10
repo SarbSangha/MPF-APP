@@ -14,6 +14,7 @@ import { secureSessionStorage } from '@/lib/auth-token';
 import { unregisterFromPush } from './push-sync';
 import { mergeSavedAtLogin, startSavedSync } from './saved-sync';
 import { clearUserData } from './user-data';
+import { useVerifiedPhoneStore } from './verified-phone-store';
 
 interface AuthState {
   status: SessionState['status'];
@@ -35,13 +36,23 @@ function createManager(service: AuthService, storage: SessionStorage) {
     // Guest saves join the account's; the account's list becomes the phone's
     onSignedIn: () => mergeSavedAtLogin(created),
     onSignedOut: (reason) => {
+      // Logged out means logged out everywhere: Call / WhatsApp ask for the number again
+      useVerifiedPhoneStore.getState().forget();
       // The next person on this phone must not get this account's notifications
       void unregisterFromPush();
       // Deleting the account always clears the phone; logout follows the setting
       if (reason === 'deleted' || AUTH.clearUserDataOnLogout) clearUserData();
     },
   });
-  created.subscribe((state) => useAuthStore.setState({ status: state.status, user: state.user }));
+  created.subscribe((state) => {
+    useAuthStore.setState({ status: state.status, user: state.user });
+    // Signed in (Profile → Login, welcome screen, or a session restored at start): the account's
+    // number is the verified one, so Call / WhatsApp don't ask for it again
+    const verified = useVerifiedPhoneStore.getState();
+    if (state.status === 'signedIn' && state.user && verified.phone !== state.user.phone) {
+      verified.setVerified(state.user.phone);
+    }
+  });
   startSavedSync(created);
   return created;
 }

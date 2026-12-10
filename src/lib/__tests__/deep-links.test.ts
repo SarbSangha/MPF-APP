@@ -32,6 +32,11 @@ describe('mapIncomingLink — website URLs', () => {
       '/blog/commercial-real-estate-consultants-noida-investors',
     ],
     ['/projects', '/projects/all'],
+    // Owner / broker listings
+    ['/properties', '/properties'],
+    ['/properties/2-bhk-apartment-in-noida-extenshion-greater-noida-177', '/properties/177'],
+    ['/properties/177', '/properties/177'],
+    ['/properties/no-id-here', '/properties'],
     ['/projects/residential', '/projects/residential'],
     ['/about-us', '/about'],
     ['/contact-us', '/contact'],
@@ -45,6 +50,7 @@ describe('mapIncomingLink — website URLs', () => {
     ['/eldeco-7-peaks', '/'],
     ['/emi-calculator', '/calculator'],
     ['/home-loan-calculator', '/calculator?tab=eligibility'],
+    ['/locate-score', '/locate-score'],
     ['/some/unknown/path', '/'],
   ])('%s → %s', (path, route) => {
     expect(mapIncomingLink(web(path))).toBe(route);
