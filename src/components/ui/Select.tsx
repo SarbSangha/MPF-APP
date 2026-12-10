@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -6,6 +6,7 @@ import { useTheme } from '@/theme';
 import { BottomSheet, type BottomSheetHandle } from './BottomSheet';
 import { Icon } from './Icon';
 import { RadioList, type RadioOption } from './RadioList';
+import { SheetSearchField } from './SheetSearchField';
 import { Text } from './Text';
 
 export type SelectOption<V extends string> = RadioOption<V>;
@@ -17,6 +18,21 @@ export interface SelectProps<V extends string> {
   onChange: (value: V) => void;
   placeholder?: string;
   error?: string;
+  /**
+   * Long lists (localities): a search box at the top of the sheet filters the options as you type
+   * (any part of the label, any case).
+   */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  /** "No locality matches “…”" */
+  noMatchText?: (query: string) => string;
+  /**
+   * With `searchable`: offer what was typed as a choice when it isn't in the list ("Use “…”").
+   * The typed text becomes the value, so only for free-text values.
+   */
+  customOption?: (query: string) => string;
+  /** For tests: the field; its search box is `${testID}-search` */
+  testID?: string;
 }
 
 /** Field that opens a bottom sheet of options (city picker, sort, enquiry type). */
@@ -27,10 +43,36 @@ export function Select<V extends string>({
   onChange,
   placeholder = 'Choose',
   error,
+  searchable = false,
+  searchPlaceholder = 'Search',
+  noMatchText = (query) => `Nothing matches “${query}”`,
+  customOption,
+  testID,
 }: SelectProps<V>) {
   const theme = useTheme();
   const sheet = useRef<BottomSheetHandle>(null);
-  const selected = options.find((option) => option.value === value);
+  const [query, setQuery] = useState('');
+  const custom = customOption && value && !options.some((option) => option.value === value);
+  const selected =
+    options.find((option) => option.value === value) ??
+    (custom ? { value, label: value } : undefined);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!searchable || !q) return options;
+    const matches = options.filter((option) => option.label.toLowerCase().includes(q));
+    const exact = matches.some((option) => option.label.toLowerCase() === q);
+    return customOption && !exact
+      ? [
+          ...matches,
+          {
+            value: query.trim() as V,
+            label: customOption(query.trim()),
+            icon: 'add-circle-outline' as const,
+          },
+        ]
+      : matches;
+  }, [options, query, searchable, customOption]);
 
   return (
     <View style={{ gap: theme.spacing.xs }}>
@@ -39,7 +81,11 @@ export function Select<V extends string>({
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${selected?.label ?? 'not chosen'}`}
         accessibilityHint="Opens a list of options"
-        onPress={() => sheet.current?.present()}
+        testID={testID}
+        onPress={() => {
+          setQuery('');
+          sheet.current?.present();
+        }}
         style={({ pressed }) => [
           styles.field,
           {
@@ -64,15 +110,29 @@ export function Select<V extends string>({
       ) : null}
 
       <BottomSheet ref={sheet} title={label}>
-        <RadioList
-          accessibilityLabel={label}
-          options={options}
-          value={value}
-          onChange={(next) => {
-            onChange(next);
-            sheet.current?.dismiss();
-          }}
-        />
+        {searchable ? (
+          <SheetSearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={searchPlaceholder}
+            testID={testID && `${testID}-search`}
+          />
+        ) : null}
+        {shown.length ? (
+          <RadioList
+            accessibilityLabel={label}
+            options={shown}
+            value={value}
+            onChange={(next) => {
+              onChange(next);
+              sheet.current?.dismiss();
+            }}
+          />
+        ) : (
+          <Text variant="body" color="textMuted" style={{ paddingVertical: theme.spacing.md }}>
+            {noMatchText(query.trim())}
+          </Text>
+        )}
       </BottomSheet>
     </View>
   );

@@ -76,4 +76,26 @@ describe('RichText', () => {
     expect(StyleSheet.flatten(screen.getByText('link').props.style).color).toBe(darkColors.primary);
     expect(darkColors.text).not.toBe(lightColors.text);
   });
+
+  it('articles (reading): headings, bold text and bullets in brand green, like the website blog', () => {
+    const html =
+      '<h2>Why Noida</h2><p>Close to <strong>the metro</strong> and parks</p><ul><li>Expressway</li></ul>';
+    const colorOf = (text: string | RegExp) =>
+      StyleSheet.flatten(screen.getByText(text).props.style).color;
+    for (const [scheme, colors] of [
+      ['light', lightColors],
+      ['dark', darkColors],
+    ] as const) {
+      const view = renderWithProviders(<RichText html={html} variant="reading" />, { scheme });
+      expect(colorOf('Why Noida')).toBe(colors.primary);
+      expect(colorOf('the metro')).toBe(colors.primary);
+      expect(colorOf(/and parks/)).toBe(colors.text);
+      expect(colorOf('•')).toBe(colors.primary);
+      view.unmount();
+    }
+    // Elsewhere (project descriptions) bold text stays in the text colour
+    renderWithProviders(<RichText html={html} />);
+    expect(colorOf('the metro')).toBeUndefined();
+    expect(colorOf('Why Noida')).toBe(lightColors.text);
+  });
 });

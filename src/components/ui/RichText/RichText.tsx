@@ -26,8 +26,8 @@ export interface RichTextProps {
   collapsedLines?: number;
   /** Defaults to the app's link handling (website links open app screens) */
   onLinkPress?: (href: string) => void;
-  /** Base text style for paragraphs */
-  variant?: Extract<TypographyVariant, 'body' | 'label' | 'caption'>;
+  /** Base text style for paragraphs; `reading` (articles) also spaces blocks further apart */
+  variant?: Extract<TypographyVariant, 'body' | 'label' | 'caption' | 'reading'>;
   testID?: string;
 }
 
@@ -63,7 +63,10 @@ export function RichText({
   if (!html || (showFull && !blocks.length) || (!showFull && !preview)) return null;
 
   return (
-    <View style={{ gap: theme.spacing.md }} testID={testID}>
+    <View
+      style={{ gap: variant === 'reading' ? theme.spacing.lg : theme.spacing.md }}
+      testID={testID}
+    >
       {showFull ? (
         blocks.map((block, index) => (
           <BlockView key={index} block={block} variant={variant} onLinkPress={onLinkPress} />
@@ -111,26 +114,42 @@ function BlockView({
 }) {
   const theme = useTheme();
   const { fontScale } = useWindowDimensions();
+  // Articles (the website's blog): headings and bold text in brand green
+  const accent = variant === 'reading';
 
   switch (block.kind) {
     case 'paragraph':
       return (
         <Text variant={variant}>
-          <Inlines inlines={block.inlines} onLinkPress={onLinkPress} />
+          <Inlines inlines={block.inlines} onLinkPress={onLinkPress} accent={accent} />
         </Text>
       );
     case 'heading':
       return (
-        <Text variant={HEADING_VARIANT[block.level]} accessibilityRole="header">
+        <Text
+          variant={HEADING_VARIANT[block.level]}
+          accessibilityRole="header"
+          // Articles: headings in brand green, like the website's blog
+          color={accent ? 'primary' : undefined}
+          // In articles a heading starts a new part: more room above than below
+          style={variant === 'reading' ? { marginTop: theme.spacing.sm } : undefined}
+        >
           <Inlines inlines={block.inlines} onLinkPress={onLinkPress} heading />
         </Text>
       );
     case 'list':
       return (
-        <View style={{ gap: theme.spacing.sm }} accessibilityRole="list">
+        <View
+          style={{ gap: variant === 'reading' ? theme.spacing.md : theme.spacing.sm }}
+          accessibilityRole="list"
+        >
           {block.items.map((item, index) => (
             <View key={index} style={[styles.listItem, { gap: theme.spacing.sm }]}>
-              <Text variant={variant} color="textMuted" style={styles.marker}>
+              <Text
+                variant={variant}
+                color={accent ? 'primary' : 'textMuted'}
+                style={styles.marker}
+              >
                 {block.ordered ? `${index + 1}.` : '•'}
               </Text>
               <View style={[styles.flex, { gap: theme.spacing.sm }]}>
@@ -202,10 +221,13 @@ function Inlines({
   inlines,
   onLinkPress,
   heading = false,
+  accent = false,
 }: {
   inlines: Inline[];
   onLinkPress: (href: string) => void;
   heading?: boolean;
+  /** Bold text in brand green (articles) */
+  accent?: boolean;
 }): ReactNode {
   const theme = useTheme();
   return inlines.map((inline, index) => {
@@ -213,6 +235,7 @@ function Inlines({
     const style: TextStyle = {};
     // Custom fonts need the matching family; Android won't synthesise weights
     if (inline.bold) style.fontFamily = heading ? fontFamily.bold : fontFamily.semibold;
+    if (inline.bold && accent) style.color = theme.colors.primary;
     if (inline.italic) style.fontStyle = 'italic';
     if (inline.underline || inline.href) style.textDecorationLine = 'underline';
     if (inline.href) {

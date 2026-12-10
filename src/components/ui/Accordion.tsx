@@ -11,6 +11,8 @@ export interface AccordionItemProps {
   /** Rendered only while open */
   children: ReactNode;
   initiallyOpen?: boolean;
+  /** Spoken instead of the title when several items share a title ("Why this score") */
+  accessibilityLabel?: string;
   testID?: string;
 }
 
@@ -19,6 +21,7 @@ export function AccordionItem({
   title,
   children,
   initiallyOpen = false,
+  accessibilityLabel,
   testID,
 }: AccordionItemProps) {
   const theme = useTheme();
@@ -32,7 +35,7 @@ export function AccordionItem({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityLabel={accessibilityLabel ?? title}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
         testID={testID}

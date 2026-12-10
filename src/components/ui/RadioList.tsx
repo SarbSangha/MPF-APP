@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
 export interface RadioOption<V extends string> {
@@ -10,6 +10,8 @@ export interface RadioOption<V extends string> {
   label: string;
   /** Secondary text, e.g. a project count */
   detail?: string;
+  /** Leading icon (decorative; the label says what the option is) */
+  icon?: IconName;
 }
 
 export interface RadioListProps<V extends string> {
@@ -20,7 +22,10 @@ export interface RadioListProps<V extends string> {
   accessibilityLabel?: string;
 }
 
-/** Single choice from a short list (sort order, pickers). Used inside bottom sheets. */
+/**
+ * Single choice from a short list (sort order, pickers, Settings > Appearance). In a card, give the
+ * card the same small padding on every side so the selected row's highlight sits evenly inside.
+ */
 export function RadioList<V extends string>({
   options,
   value,
@@ -29,7 +34,11 @@ export function RadioList<V extends string>({
 }: RadioListProps<V>) {
   const theme = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel}>
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+      style={{ gap: theme.spacing.xxs }}
+    >
       {options.map((option) => {
         const checked = option.value === value;
         return (
@@ -43,7 +52,8 @@ export function RadioList<V extends string>({
               styles.option,
               {
                 minHeight: theme.layout.minTouch,
-                paddingHorizontal: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.md,
+                gap: theme.spacing.md,
                 borderRadius: theme.radius.md,
                 backgroundColor: pressed
                   ? theme.colors.surfacePressed
@@ -53,6 +63,9 @@ export function RadioList<V extends string>({
               },
             ]}
           >
+            {option.icon ? (
+              <Icon name={option.icon} size={20} color={checked ? 'primary' : 'textMuted'} />
+            ) : null}
             <View style={styles.flex}>
               <Text variant={checked ? 'bodyStrong' : 'body'}>{option.label}</Text>
               {option.detail ? (

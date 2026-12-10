@@ -1,7 +1,9 @@
+import { AccessibilityInfo, ScrollView } from 'react-native';
+
 import projectListingPage from '@/api/__fixtures__/project-listing-page.json';
 import { ApiError } from '@/api/errors';
 import { projectSummarySchema } from '@/api/schemas/project';
-import { fireEvent, renderWithProviders, screen } from '@/test-utils/render';
+import { fireEvent, renderWithProviders, screen, waitFor } from '@/test-utils/render';
 
 import { Badge, ReraBadge } from '../Badge';
 import { Button } from '../Button';
@@ -11,6 +13,12 @@ import { ErrorState } from '../ErrorState';
 import { Input } from '../Input';
 import { PriceTag } from '../PriceTag';
 import { ProjectCard } from '../ProjectCard';
+import { LoopCarousel } from '../LoopCarousel';
+import { Marquee } from '../Marquee';
+import { OwnerListingCard } from '../OwnerListingCard';
+import { QuoteMark } from '../QuoteMark';
+import { SearchHeader } from '../SearchHeader';
+import { TopPickCard } from '../TopPickCard';
 
 const project = projectSummarySchema.parse(projectListingPage.projects[0]);
 
@@ -60,9 +68,9 @@ describe('Badge', () => {
 });
 
 describe('PriceTag', () => {
-  it('shows ₹ L / ₹ Cr and reads the price in words', () => {
+  it('shows ₹ L* / ₹ Cr* and reads the price in words', () => {
     renderWithProviders(<PriceTag price="1.88" label="Starting price" />);
-    expect(screen.getByText('₹ 1.88 Cr')).toBeOnTheScreen();
+    expect(screen.getByText('₹ 1.88 Cr*')).toBeOnTheScreen();
     expect(screen.getByLabelText('Starting price, 1.88 crore rupees')).toBeOnTheScreen();
   });
 
@@ -75,7 +83,7 @@ describe('PriceTag', () => {
     const { rerender } = renderWithProviders(<PriceTag price="Price on request" />);
     expect(screen.getByText('Price on Request').props.numberOfLines).toBe(2);
     rerender(<PriceTag price="1.88" />);
-    expect(screen.getByText('₹ 1.88 Cr').props.numberOfLines).toBe(1);
+    expect(screen.getByText('₹ 1.88 Cr*').props.numberOfLines).toBe(1);
     // The project hero's large price keeps its own font and one line
     rerender(<PriceTag price="Price on request" size="lg" />);
     expect(screen.getByText('Price on Request').props.numberOfLines).toBe(1);
@@ -93,11 +101,113 @@ describe('Chip', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('dropdown chips are buttons, not toggles', () => {
+    const onPress = jest.fn();
+    renderWithProviders(
+      <Chip
+        dropdown
+        label="1 – 3 Cr"
+        selected
+        accessibilityLabel="Budget: 1 – 3 Cr"
+        onPress={onPress}
+      />,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Budget: 1 – 3 Cr' }));
+    expect(onPress).toHaveBeenCalled();
+    expect(screen.queryByRole('togglebutton')).toBeNull();
+  });
+
   it('removable chips say what they remove', () => {
     const onRemove = jest.fn();
     renderWithProviders(<Chip label="Noida" onRemove={onRemove} />);
     fireEvent.press(screen.getByRole('button', { name: 'Remove filter Noida' }));
     expect(onRemove).toHaveBeenCalled();
+  });
+});
+
+describe('Marquee', () => {
+  function renderMarquee() {
+    const onPress = jest.fn();
+    renderWithProviders(
+      <Marquee
+        data={['ACE', 'M3M']}
+        keyExtractor={(name) => name}
+        accessibilityLabel="Developers"
+        renderItem={(name) => <Chip label={name} onPress={() => onPress(name)} />}
+        testID="m"
+      />,
+    );
+    return { onPress };
+  }
+
+  it('moving: items twice for the loop, read once; a pause button; items stay tappable', () => {
+    const { onPress } = renderMarquee();
+    // The second copy is hidden from screen readers
+    expect(screen.getAllByRole('button', { name: 'ACE' })).toHaveLength(1);
+    expect(screen.getAllByText('ACE', { includeHiddenElements: true })).toHaveLength(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Pause scrolling' }));
+    expect(screen.getByRole('button', { name: 'Resume scrolling' })).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('button', { name: 'M3M' }));
+    expect(onPress).toHaveBeenCalledWith('M3M');
+  });
+
+  it('with a screen reader on (or Reduce motion): a plain row, once, no pause button', async () => {
+    const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
+    renderMarquee();
+    await waitFor(() =>
+      expect(screen.getAllByText('ACE', { includeHiddenElements: true })).toHaveLength(1),
+    );
+    expect(screen.queryByRole('button', { name: /scrolling/ })).toBeNull();
+    reader.mockRestore();
+  });
+
+  it('wave: items still render twice and stay tappable; still mode has no wave', async () => {
+    const onPress = jest.fn();
+    const ui = (
+      <Marquee
+        data={['Goa', 'Pune']}
+        keyExtractor={(name) => name}
+        accessibilityLabel="Cities"
+        wave={10}
+        renderItem={(name) => <Chip label={name} onPress={() => onPress(name)} />}
+      />
+    );
+    const reader = jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
+    const view = renderWithProviders(ui);
+    expect(screen.getAllByText('Goa', { includeHiddenElements: true })).toHaveLength(2);
+    fireEvent.press(screen.getByRole('button', { name: 'Pune' }));
+    expect(onPress).toHaveBeenCalledWith('Pune');
+    view.unmount();
+    reader.mockResolvedValue(true);
+    renderWithProviders(ui);
+    await waitFor(() =>
+      expect(screen.getAllByText('Goa', { includeHiddenElements: true })).toHaveLength(1),
+    );
+    reader.mockRestore();
+  });
+});
+
+describe('SearchHeader', () => {
+  it('the box opens search and shows the query; actions and back are labelled', () => {
+    const onSearchPress = jest.fn();
+    const onBack = jest.fn();
+    const onSaved = jest.fn();
+    renderWithProviders(
+      <SearchHeader
+        placeholder="Search projects"
+        query="godrej"
+        onSearchPress={onSearchPress}
+        onBack={onBack}
+        actions={[{ icon: 'heart-outline', accessibilityLabel: 'Saved', onPress: onSaved }]}
+      />,
+    );
+    expect(screen.getByText('godrej')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('search', { name: 'Search projects: godrej' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Saved' }));
+    expect(onSearchPress).toHaveBeenCalled();
+    expect(onBack).toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalled();
   });
 });
 
@@ -183,6 +293,29 @@ describe('ProjectCard', () => {
     expect(screen.getByTestId('card')).toHaveStyle({ flex: 1 });
   });
 
+  it('shows the website card’s facts: place, price onwards, builder, configuration, type', () => {
+    // Fixture: 24 Wall Street, Pimpri Chinchwad, Pune · ₹ 1.31 Cr · Geeta Builders · Offices, Shops
+    renderWithProviders(<ProjectCard project={project} onPress={jest.fn()} />);
+    expect(screen.getByText('Pimpri Chinchwad, Pune')).toBeOnTheScreen();
+    expect(screen.getByText('Onwards')).toBeOnTheScreen();
+    expect(screen.getByText('By Geeta Builders')).toBeOnTheScreen();
+    expect(screen.getByText('Offices, Shops')).toBeOnTheScreen();
+    expect(screen.getByText('Commercial')).toBeOnTheScreen();
+    expect(screen.getByText('View details')).toBeOnTheScreen();
+    expect(screen.getByRole('button').props.accessibilityLabel).toContain('onwards');
+  });
+
+  it('no "Onwards" when the price is on request', () => {
+    renderWithProviders(
+      <ProjectCard
+        project={{ ...project, projectPrice: 'Price on Request' }}
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Price on Request')).toBeOnTheScreen();
+    expect(screen.queryByText('Onwards')).toBeNull();
+  });
+
   it('renders in dark mode', () => {
     renderWithProviders(<ProjectCard project={project} onPress={jest.fn()} />, { scheme: 'dark' });
     expect(screen.getByText(project.projectName)).toBeOnTheScreen();
@@ -245,6 +378,39 @@ describe('OtpInput', () => {
 });
 
 describe('ProjectMiniCard', () => {
+  it('tile: the website card in small — status, locality, builder, price onwards', () => {
+    const { ProjectMiniCard } =
+      jest.requireActual<typeof import('../ProjectMiniCard')>('../ProjectMiniCard');
+    renderWithProviders(
+      <ProjectMiniCard
+        layout="tile"
+        name="4S The Aurrum"
+        image={null}
+        locality="Sector 59, Gurugram"
+        price="5.11"
+        builder="4S Developers"
+        status="under-construction"
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Under Construction')).toBeOnTheScreen();
+    expect(screen.getByText('Sector 59, Gurugram')).toBeOnTheScreen();
+    expect(screen.getByText('By 4S Developers')).toBeOnTheScreen();
+    expect(screen.getByText('Onwards')).toBeOnTheScreen();
+    expect(screen.getByText('View details')).toBeOnTheScreen();
+  });
+
+  it('tile: projects stored before builder and status existed still render', () => {
+    const { ProjectMiniCard } =
+      jest.requireActual<typeof import('../ProjectMiniCard')>('../ProjectMiniCard');
+    renderWithProviders(
+      <ProjectMiniCard layout="tile" name="Old" image={null} price={null} onPress={jest.fn()} />,
+    );
+    expect(screen.getByText('Price on Request')).toBeOnTheScreen();
+    expect(screen.queryByText(/^By /)).toBeNull();
+    expect(screen.queryByText('Onwards')).toBeNull();
+  });
+
   it('opens the project, reads name and locality, and has a separate action button', () => {
     const { ProjectMiniCard } =
       jest.requireActual<typeof import('../ProjectMiniCard')>('../ProjectMiniCard');
@@ -264,10 +430,111 @@ describe('ProjectMiniCard', () => {
         }}
       />,
     );
-    fireEvent.press(screen.getByRole('link', { name: 'ACE Hanei, Sector 12' }));
+    fireEvent.press(screen.getByRole('link', { name: /^ACE Hanei\. Sector 12\./ }));
     fireEvent.press(screen.getByRole('button', { name: 'Remove ACE Hanei from saved' }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onRemove).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Price on Request')).toBeOnTheScreen();
+  });
+});
+
+describe('LoopCarousel', () => {
+  const ui = (data: string[]) => (
+    <LoopCarousel
+      data={data}
+      keyExtractor={(name) => name}
+      itemWidth={100}
+      accessibilityLabel="Stories"
+      renderItem={(name) => <Chip label={name} />}
+      testID="loop"
+    />
+  );
+
+  it('swiped by hand with no end: three copies to loop through, read once, no auto-scroll', () => {
+    renderWithProviders(ui(['A', 'B']));
+    expect(screen.getAllByText('A', { includeHiddenElements: true })).toHaveLength(3);
+    expect(screen.getAllByText('A')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /scrolling/ })).toBeNull();
+    // Starts on the middle copy, so the reader can swipe back from the first item too
+    expect(screen.getByTestId('loop').props.contentOffset).toEqual({ x: 2 * (100 + 12), y: 0 });
+  });
+
+  it('a swipe that settles on an outer copy jumps to the same item in the middle copy', () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    renderWithProviders(ui(['A', 'B']));
+    const row = screen.getByTestId('loop');
+    fireEvent(row, 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 224, animated: false });
+    fireEvent(row, 'momentumScrollEnd', { nativeEvent: { contentOffset: { x: 448, y: 0 } } });
+    expect(scrollTo).toHaveBeenLastCalledWith({ x: 224, animated: false });
+    scrollTo.mockRestore();
+  });
+
+  it('one item: no copies, nothing to loop', () => {
+    renderWithProviders(ui(['A']));
+    expect(screen.getAllByText('A', { includeHiddenElements: true })).toHaveLength(1);
+  });
+});
+
+describe('TopPickCard', () => {
+  const editorial = {
+    tagline: 'Grade-A workspaces on the Noida Expressway',
+    possession: 'Dec 2027*',
+    usps: [{ icon: 'leaf-outline' as const, title: 'Landscaped', note: 'Open Decks' }],
+  };
+
+  it('the website spotlight: developer, name, facts, location, tagline, highlights; one target', () => {
+    const onPress = jest.fn();
+    renderWithProviders(
+      <TopPickCard project={project} editorial={editorial} onPress={onPress} testID="pick" />,
+    );
+    expect(screen.getByText(project.projectName)).toBeOnTheScreen();
+    expect(screen.getByText('Grade-A workspaces on the Noida Expressway')).toBeOnTheScreen();
+    expect(screen.getByText('Landscaped Open Decks')).toBeOnTheScreen();
+    expect(screen.getByText('Dec 2027*')).toBeOnTheScreen();
+    const card = screen.getByTestId('pick');
+    expect(card.props.accessibilityLabel).toMatch(/^Top pick: /);
+    expect(card.props.accessibilityLabel).toContain('Grade-A workspaces');
+    fireEvent.press(card);
+    expect(onPress).toHaveBeenCalled();
+  });
+
+  it('a pick with no hand-written copy still shows, without those parts', () => {
+    renderWithProviders(<TopPickCard project={project} onPress={jest.fn()} />);
+    expect(screen.getByText(project.projectName)).toBeOnTheScreen();
+    expect(screen.queryByText('Possession')).toBeNull();
+  });
+});
+
+describe('QuoteMark', () => {
+  it('is decorative: hidden from screen readers, in the theme colour', () => {
+    renderWithProviders(<QuoteMark />, { scheme: 'dark' });
+    expect(screen.queryByRole('image')).toBeNull();
+  });
+});
+
+describe('OwnerListingCard', () => {
+  it('one target with the whole card read out; "Price on Request" when there is no price', () => {
+    const onPress = jest.fn();
+    renderWithProviders(
+      <OwnerListingCard
+        title="2 BHK Apartment"
+        image={null}
+        price={null}
+        priceOnRequest="Price on Request"
+        place="Sector 16, Noida"
+        facts={['2 BHK', '2 baths', '1,035 sq ft']}
+        tag="By owner"
+        onPress={onPress}
+        testID="owner"
+      />,
+    );
+    expect(screen.getByText('Price on Request')).toBeOnTheScreen();
+    expect(screen.getByText('2 BHK · 2 baths · 1,035 sq ft')).toBeOnTheScreen();
+    expect(screen.getByTestId('owner').props.accessibilityLabel).toBe(
+      '2 BHK Apartment. Price on Request. Sector 16, Noida. 2 BHK. 2 baths. 1,035 sq ft. By owner',
+    );
+    fireEvent.press(screen.getByTestId('owner'));
+    expect(onPress).toHaveBeenCalled();
   });
 });

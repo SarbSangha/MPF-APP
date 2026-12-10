@@ -37,7 +37,9 @@ export function PermissionCard({
       <Text variant="body" color="textMuted">
         {message}
       </Text>
-      <View style={styles.start}>
+      {/* Pulled left by the ghost button's own padding: its icon lines up with the text above,
+          and the tap area and pressed highlight stay full size */}
+      <View style={[styles.start, { marginLeft: -theme.spacing.lg }]}>
         <Button
           variant="ghost"
           icon={actionIcon}

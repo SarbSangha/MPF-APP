@@ -14,6 +14,8 @@ import { useTheme } from '@/theme';
 export interface SkeletonProps {
   width?: DimensionValue;
   height?: number;
+  /** Width ÷ height, for blocks shaped like an image (overrides `height`) */
+  aspectRatio?: number;
   radius?: 'sm' | 'md' | 'lg' | 'pill';
   style?: ViewStyle;
 }
@@ -22,7 +24,13 @@ export interface SkeletonProps {
  * Placeholder block in the shape of the content that's loading. Pulses gently; static when the
  * user has "Reduce motion" on. Hidden from screen readers (wrap groups in <SkeletonGroup>).
  */
-export function Skeleton({ width = '100%', height = 16, radius = 'sm', style }: SkeletonProps) {
+export function Skeleton({
+  width = '100%',
+  height = 16,
+  aspectRatio,
+  radius = 'sm',
+  style,
+}: SkeletonProps) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(0);
@@ -42,7 +50,7 @@ export function Skeleton({ width = '100%', height = 16, radius = 'sm', style }: 
       style={[
         {
           width,
-          height,
+          ...(aspectRatio ? { aspectRatio } : { height }),
           borderRadius: theme.radius[radius],
           backgroundColor: theme.colors.skeleton,
         },

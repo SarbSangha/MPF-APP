@@ -16,6 +16,11 @@ export interface ChipProps {
   /** Shows a × and makes the chip remove itself (active-filter chips) */
   onRemove?: () => void;
   icon?: IconName;
+  /**
+   * Dropdown chip (listing toolbar: Budget ▾): a button with a chevron that opens a picker.
+   * `selected` then only shows that a value is chosen; it is not announced as a toggle.
+   */
+  dropdown?: boolean;
   /** Spoken label when it should differ from the visible one (counts, abbreviations) */
   accessibilityLabel?: string;
   /** For end-to-end tests */
@@ -24,7 +29,7 @@ export interface ChipProps {
 
 /**
  * Display chip (BHK, configuration) when no handlers are given; filter chip with onPress;
- * removable active-filter chip with onRemove. Interactive chips get a 48 dp touch target.
+ * removable active-filter chip with onRemove; dropdown chip (opens a picker) with dropdown. Interactive chips get a 48 dp touch target.
  */
 export function Chip({
   label,
@@ -32,11 +37,12 @@ export function Chip({
   onPress,
   onRemove,
   icon,
+  dropdown = false,
   accessibilityLabel,
   testID,
 }: ChipProps) {
   const theme = useTheme();
-  const isToggle = selected !== undefined && !onRemove;
+  const isToggle = selected !== undefined && !onRemove && !dropdown;
   const colors = selected ? theme.colors.chipSelected : theme.colors.chip;
   const interactive = Boolean(onPress || onRemove);
 
@@ -58,6 +64,7 @@ export function Chip({
         {label}
       </Text>
       {onRemove ? <Icon name="close" size={16} tint={colors.fg} /> : null}
+      {dropdown ? <Icon name="chevron-down" size={16} tint={colors.fg} /> : null}
     </View>
   );
 
