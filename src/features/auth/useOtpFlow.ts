@@ -1,6 +1,7 @@
 import { useCallback, useReducer } from 'react';
 
 import { isAuthError } from '@/api/auth';
+import { isLeadError } from '@/api/leads';
 import {
   initialOtpState,
   otpReducer,
@@ -8,7 +9,11 @@ import {
   type OtpErrorKind,
 } from '@/lib/otp-machine';
 
-const kindOf = (error: unknown): OtpErrorKind => (isAuthError(error) ? error.kind : 'server');
+/** Login codes come from the auth service, phone verification codes from the lead service */
+const kindOf = (error: unknown): OtpErrorKind =>
+  isAuthError(error) || isLeadError(error) ? error.kind : 'server';
+const retryAfter = (error: unknown) =>
+  isAuthError(error) || isLeadError(error) ? error.retryAfterSeconds : undefined;
 
 /**
  * A code step for login and delete account, on the shared OTP state machine: `send` requests a
@@ -35,7 +40,7 @@ export function useOtpFlow({
         type: 'sendFailed',
         kind: kindOf(error),
         message: error instanceof Error ? error.message : 'Could not send the code',
-        retryAfterSeconds: isAuthError(error) ? error.retryAfterSeconds : undefined,
+        retryAfterSeconds: retryAfter(error),
         now: Date.now(),
       });
       return false;

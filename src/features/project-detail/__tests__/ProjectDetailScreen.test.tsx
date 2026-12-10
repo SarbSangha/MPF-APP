@@ -7,12 +7,14 @@ import { getCityDetail } from '@/api/endpoints/catalog';
 import { getProjectDetail } from '@/api/endpoints/projects';
 import { cityDetailSchema } from '@/api/schemas/catalog';
 import { ApiError } from '@/api/errors';
+import { setLeadService } from '@/api/leads';
 import { projectDetailSchema } from '@/api/schemas/project';
 import { ToastProvider } from '@/components/ui';
 import { PROJECT_ACTIONS } from '@/config/contact';
 import { analytics } from '@/lib/analytics';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useSavedStore } from '@/stores/saved-store';
+import { takeAfterVerify, useVerifiedPhoneStore } from '@/stores/verified-phone-store';
 import {
   createTestQueryClient,
   fireEvent,
@@ -252,8 +254,66 @@ describe('gallery viewer', () => {
 
 describe('sticky action bar', () => {
   const openURL = jest.spyOn(Linking, 'openURL');
+  const submit = jest.fn(async () => ({ reference: 'LEAD-1' }));
 
-  beforeEach(() => openURL.mockReset().mockResolvedValue(true));
+  beforeEach(() => {
+    openURL.mockReset().mockResolvedValue(true);
+    submit.mockClear();
+    // A number verified earlier on this phone (welcome screen or an earlier call)
+    useVerifiedPhoneStore.setState({ phone: '9811022233', contactLeads: {} });
+    setLeadService({
+      kind: 'api',
+      otpSource: 'website',
+      sendOtp: jest.fn(),
+      verifyOtp: jest.fn(),
+      submit,
+      tokenForVerifiedPhone: () => ({ token: 'device-verified' }),
+    });
+  });
+  afterEach(() => {
+    setLeadService(null);
+    useVerifiedPhoneStore.setState({ phone: null, contactLeads: {} });
+  });
+
+  it('Call by a verified number also logs one CRM lead for the project (one a day)', async () => {
+    renderDetail();
+    await screen.findByRole('header', { name: 'ACE Hanei' });
+    fireEvent.press(screen.getByTestId('action-call'));
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith('tel:+918920024793'));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'App Call',
+        phone: '9811022233',
+        enquiryFrom: 'App Call - ACE Hanei',
+        projectLink: 'https://www.mypropertyfact.in/ace-hanei',
+      }),
+      'device-verified',
+    );
+    // A second tap the same day calls again but doesn't send a second lead
+    fireEvent.press(screen.getByTestId('action-call'));
+    await waitFor(() => expect(openURL).toHaveBeenCalledTimes(2));
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
+  it('an unverified Call asks for the number first, then dials', async () => {
+    useVerifiedPhoneStore.setState({ phone: null });
+    renderDetail();
+    await screen.findByRole('header', { name: 'ACE Hanei' });
+    fireEvent.press(screen.getByTestId('action-whatsapp'));
+    expect(mockPush).toHaveBeenLastCalledWith('/verify-phone?reason=whatsapp');
+    expect(openURL).not.toHaveBeenCalled();
+    // The verify screen succeeds: the number is remembered and the chat goes ahead
+    useVerifiedPhoneStore.getState().setVerified('9811022233');
+    takeAfterVerify()?.();
+    await waitFor(() => expect(openURL).toHaveBeenCalledWith(expect.stringContaining('wa.me')));
+    await waitFor(() =>
+      expect(submit).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'App WhatsApp', whatsapp: '9811022233' }),
+        'device-verified',
+      ),
+    );
+  });
 
   it('direct mode: Call dials ivrNo, WhatsApp sends the website message, Enquire opens enquiry', async () => {
     renderDetail();

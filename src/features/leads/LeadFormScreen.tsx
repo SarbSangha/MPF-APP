@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatIndianPhone, maskIndianPhone } from '@/api/domain/lead-validation';
+import { ownerListingSlug, ownerListingTitle } from '@/api/domain/owner-listings';
 import {
   LEAD_PURPOSES,
   leadService,
@@ -14,7 +15,7 @@ import {
   type LeadPurpose,
   type MockOutcome,
 } from '@/api/leads';
-import { projectQueries } from '@/api/queries';
+import { ownerListingQueries, projectQueries } from '@/api/queries';
 import {
   Button,
   Card,
@@ -40,6 +41,8 @@ import { useLeadFlow, type LeadFlow } from './useLeadFlow';
 export interface LeadFormScreenProps {
   kind: LeadKind;
   projectSlug?: string;
+  /** An owner / broker listing (public/properties/{id}): the enquiry names it */
+  ownerListingId?: string;
   plan?: string;
   purpose?: LeadPurpose;
   source: string;
@@ -57,7 +60,11 @@ export function LeadFormScreen(props: LeadFormScreenProps) {
     ...projectQueries.detail(props.projectSlug ?? ''),
     enabled: Boolean(props.projectSlug),
   });
-  if (props.projectSlug && detail.isPending) {
+  const listing = useQuery({
+    ...ownerListingQueries.detail(props.ownerListingId ?? ''),
+    enabled: Boolean(props.ownerListingId),
+  });
+  if ((props.projectSlug && detail.isPending) || (props.ownerListingId && listing.isPending)) {
     return (
       <Screen header={<Header title="" onBack={close} />}>
         <ActivityIndicator style={{ marginTop: theme.spacing.huge }} />
@@ -73,7 +80,17 @@ export function LeadFormScreen(props: LeadFormScreenProps) {
         locality: detail.data.projectLocality ?? null,
         builder: detail.data.builder?.builderName ?? null,
       }
-    : undefined;
+    : listing.data
+      ? {
+          // Not a project: no propertyId for the CRM (id 0), the website's listing page as the link
+          id: 0,
+          slug: `properties/${ownerListingSlug(ownerListingTitle(listing.data), listing.data.id)}`,
+          name: ownerListingTitle(listing.data),
+          city: listing.data.city?.trim() || null,
+          locality: listing.data.locality?.trim() || null,
+          builder: listing.data.builderName?.trim() || null,
+        }
+      : undefined;
   return <LeadForm {...props} project={project} />;
 }
 

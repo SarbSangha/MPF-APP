@@ -1,5 +1,5 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import blogDetail from '@/api/__fixtures__/blog-detail.json';
 import blogPage from '@/api/__fixtures__/blog-page.json';
@@ -21,7 +21,7 @@ import {
 } from '@/test-utils/render';
 
 import { BlogListScreen, SOCIAL_AFTER_POSTS } from '../BlogListScreen';
-import { BlogPostScreen } from '../BlogPostScreen';
+import { BlogPostScreen, readingProgress } from '../BlogPostScreen';
 
 jest.mock('@/api/endpoints/content', () => ({
   ...jest.requireActual('@/api/endpoints/content'),
@@ -76,7 +76,33 @@ describe('blog list', () => {
     expect(screen.getByText('Investor Education Blog')).toBeOnTheScreen();
     fireEvent.press(screen.getByTestId('blog-card-0'));
     expect(mockPush).toHaveBeenCalledWith(`/blog/${first.slugUrl}`);
-    expect(getAllBlogSummaries).not.toHaveBeenCalled();
+  });
+
+  it('category tabs filter on the device; one summary request serves tabs and search', async () => {
+    const tips = {
+      ...first,
+      slugUrl: 'tips-1',
+      blogTitle: 'Checklist before buying',
+      blogCategory: 'Home Buying Tips',
+    };
+    (getAllBlogSummaries as jest.Mock).mockResolvedValue([
+      { ...first, blogCategory: 'Informative ' },
+      { ...first, slugUrl: 'info-2', blogCategory: 'Informative' },
+      tips,
+    ]);
+    render(<BlogListScreen />);
+    const tab = await screen.findByRole('tab', { name: 'Home Buying Tips' });
+    expect(screen.getByRole('tab', { name: 'All' }).props.accessibilityState).toEqual({
+      selected: true,
+    });
+    fireEvent.press(tab);
+    expect(await screen.findByText('1 article')).toBeOnTheScreen();
+    expect(screen.getByText('Checklist before buying')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('blog-card-0'));
+    expect(mockPush).toHaveBeenCalledWith('/blog/tips-1');
+    fireEvent.press(screen.getByRole('tab', { name: 'All' }));
+    expect(await screen.findByTestId('social-blog')).toBeOnTheScreen();
+    expect(getAllBlogSummaries).toHaveBeenCalledTimes(1);
   });
 
   it('shows MPF’s social videos after the first posts, like the website’s page', async () => {
@@ -110,7 +136,8 @@ describe('blog list', () => {
     render(<BlogListScreen />);
     await screen.findByTestId('blog-card-0');
     fireEvent.changeText(screen.getByTestId('blog-search'), 'x');
-    await waitFor(() => expect(getAllBlogSummaries).not.toHaveBeenCalled());
+    // One letter doesn't search: the list stays as it is
+    await waitFor(() => expect(screen.queryByText(/^\d+ articles?$/)).toBeNull());
     const word = blogTitle(first.blogTitle).split(' ')[0]!;
     fireEvent.changeText(screen.getByTestId('blog-search'), word);
     expect(await screen.findByText(/^\d+ articles?$/)).toBeOnTheScreen();
@@ -142,13 +169,39 @@ describe('blog list', () => {
   });
 });
 
+describe('reading progress', () => {
+  it('runs from the top of the page to the article’s last paragraph, not to the page end', () => {
+    // Article ends 3000 dp down, the screen shows 800: full at 2200
+    expect(readingProgress(0, 3000, 800)).toBe(0);
+    expect(readingProgress(1100, 3000, 800)).toBe(0.5);
+    expect(readingProgress(2200, 3000, 800)).toBe(1);
+    // Related Blogs below the article: stays full
+    expect(readingProgress(2900, 3000, 800)).toBe(1);
+    // Overscroll at the top (iOS bounce)
+    expect(readingProgress(-40, 3000, 800)).toBe(0);
+  });
+
+  it('a short article that fits on screen is read; before layout nothing is', () => {
+    expect(readingProgress(0, 600, 800)).toBe(1);
+    expect(readingProgress(0, 0, 0)).toBe(0);
+  });
+
+  it('the post shows the bar under the header', async () => {
+    render(<BlogPostScreen slug={detail.slugUrl} />);
+    await screen.findByTestId('blog-post-title');
+    expect(screen.getByTestId('blog-progress', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
 describe('blog post', () => {
   it('shows title, author, date, contents, body, topics, related posts and latest property', async () => {
     render(<BlogPostScreen slug={detail.slugUrl} />);
     expect(await screen.findByTestId('blog-post-title')).toHaveTextContent(
       blogTitle(detail.blogTitle),
     );
-    expect(screen.getByText('By Manav Raj Chopra · October 8, 2026')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/^By Manav Raj Chopra · October 8, 2026 · \d+ min read$/),
+    ).toBeOnTheScreen();
     expect(screen.getByText('Table of Contents')).toBeOnTheScreen();
     expect(screen.getByTestId('blog-toc-0')).toHaveTextContent(
       /Why Everyone's Suddenly Talking About Noida/,
@@ -162,13 +215,42 @@ describe('blog post', () => {
 
   it('opens a related post and the lead form', async () => {
     render(<BlogPostScreen slug={detail.slugUrl} />);
-    // The newest post is the one being read: pressing it stays here
+    // The newest post is the one being read, so Related starts with the next one
+    expect(page.content[0]!.slugUrl).toBe(detail.slugUrl);
     fireEvent.press(await screen.findByTestId('blog-related-0'));
-    expect(mockPush).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByTestId('blog-related-1'));
     expect(mockPush).toHaveBeenCalledWith(`/blog/${page.content[1]!.slugUrl}`);
     fireEvent.press(screen.getByTestId('blog-enquire'));
     expect(mockPush).toHaveBeenCalledWith('/enquiry?source=blog');
+  });
+
+  it('shows an FAQ section as questions that open in place', async () => {
+    (getBlogDetail as jest.Mock).mockResolvedValue({
+      ...detail,
+      blogDescription:
+        '<h2>Overview</h2><p>Intro.</p><h2>Frequently asked questions</h2>' +
+        '<h3>Which sector is best?</h3><p>It depends.</p><h3>Old or new?</h3><p>Old.</p>',
+    });
+    render(<BlogPostScreen slug={detail.slugUrl} />);
+    const faq = await screen.findByTestId('blog-faq');
+    expect(within(faq).getByText('Frequently asked questions')).toBeOnTheScreen();
+    // The first answer is open, the rest open on tap
+    expect(within(faq).getByText('It depends.')).toBeOnTheScreen();
+    expect(within(faq).queryByText('Old.')).toBeNull();
+    fireEvent.press(within(faq).getByRole('button', { name: 'Old or new?' }));
+    expect(within(faq).getByText('Old.')).toBeOnTheScreen();
+  });
+
+  it('shares on WhatsApp from the end of the article', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    render(<BlogPostScreen slug={detail.slugUrl} />);
+    fireEvent.press(await screen.findByTestId('blog-share-whatsapp'));
+    await waitFor(() => expect(openURL).toHaveBeenCalled());
+    const url = openURL.mock.calls[0]![0];
+    expect(url.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(decodeURIComponent(url)).toContain(
+      `https://www.mypropertyfact.in/blog/${detail.slugUrl}`,
+    );
+    openURL.mockRestore();
   });
 
   it('shares the website URL', async () => {

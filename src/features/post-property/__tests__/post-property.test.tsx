@@ -1,7 +1,13 @@
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 
-import { EMPTY_LISTING, type ListingForm, type ListingPhoto } from '@/api/domain/post-property';
-import { getAmenities } from '@/api/endpoints/catalog';
+import {
+  EMPTY_LISTING,
+  listingPayload,
+  type ListingForm,
+  type ListingPhoto,
+} from '@/api/domain/post-property';
+import { getAmenities, getFeatures, getNearbyBenefits } from '@/api/endpoints/catalog';
+import { ToastProvider } from '@/components/ui';
 import { pickPhotos } from '@/lib/photos';
 import { setAuthSession } from '@/stores/auth-store';
 import { useListingDraftStore } from '@/stores/listing-draft-store';
@@ -31,6 +37,8 @@ jest.mock('@/lib/network', () => ({
 jest.mock('@/api/endpoints/catalog', () => ({
   ...jest.requireActual('@/api/endpoints/catalog'),
   getAmenities: jest.fn(),
+  getFeatures: jest.fn(),
+  getNearbyBenefits: jest.fn(),
 }));
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -81,7 +89,11 @@ let auth: ReturnType<typeof setupTestAuth>;
 let client: QueryClient;
 const render = (ui: React.ReactElement) => {
   client = createTestQueryClient();
-  return renderWithProviders(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return renderWithProviders(
+    <QueryClientProvider client={client}>
+      <ToastProvider>{ui}</ToastProvider>
+    </QueryClientProvider>,
+  );
 };
 const draft = () => useListingDraftStore.getState().draft;
 const next = () => fireEvent.press(screen.getByTestId('listing-next'));
@@ -96,6 +108,10 @@ beforeEach(() => {
     { id: 3, title: 'Swimming Pool' },
     { id: 7, title: 'Gym' },
   ]);
+  (getFeatures as jest.Mock).mockReset().mockResolvedValue([{ id: 29, title: 'Light' }]);
+  (getNearbyBenefits as jest.Mock)
+    .mockReset()
+    .mockResolvedValue([{ id: 21, benefitName: 'Bus Depot' }]);
   act(() => useListingDraftStore.setState({ draft: null }));
   auth = setupTestAuth();
 });
@@ -140,7 +156,7 @@ describe('Post tab', () => {
   it('lists submitted properties with their status', async () => {
     await act(async () => auth.signIn());
     await auth.manager.withAuth((token) =>
-      auth.listings.submit(
+      auth.listings.save(
         token,
         {
           title: '3 BHK Apartment in Sector 150 Noida',
@@ -149,16 +165,34 @@ describe('Post tab', () => {
           totalPrice: 12500000,
           contactPhone: TEST_PHONE,
           projectName: 'ACE Golfshire',
-          approvalStatus: 'PENDING',
         } as never,
         [photo('file:///a.jpg')],
+        { submit: true },
       ),
     );
     render(<PostPropertyScreen />);
     const row = await screen.findByTestId('my-listing-0');
     expect(row).toHaveTextContent(/3 BHK Apartment in Sector 150 Noida/);
     expect(row).toHaveTextContent(/₹ 1.25 Cr/);
-    expect(row).toHaveTextContent(/Under review/);
+    expect(row).toHaveTextContent(/Pending approval/);
+    // Edit opens the wizard on it; Delete asks first, then removes it
+    fireEvent.press(screen.getByTestId('my-listing-0-edit'));
+    expect(mockPush).toHaveBeenLastCalledWith(expect.stringMatching(/^\/post-listing\?id=/));
+    fireEvent.press(screen.getByTestId('my-listing-0-delete'));
+    fireEvent.press(await screen.findByTestId('post-delete-confirm'));
+    await waitFor(() => expect(screen.queryByTestId('my-listing-0')).toBeNull(), { timeout: 5000 });
+    expect(await auth.manager.withAuth((token) => auth.listings.list(token))).toEqual([]);
+  });
+
+  it('a draft saved to the account shows as Draft with Continue', async () => {
+    await act(async () => auth.signIn());
+    await auth.manager.withAuth((token) =>
+      auth.listings.save(token, { title: 'My flat' } as never, [], { submit: false }),
+    );
+    render(<PostPropertyScreen />);
+    const row = await screen.findByTestId('my-listing-0');
+    expect(row).toHaveTextContent(/Draft/);
+    expect(screen.getByTestId('my-listing-0-edit')).toHaveTextContent(/Continue/);
   });
 });
 
@@ -323,7 +357,7 @@ describe('wizard', () => {
   it('review shows the listing, Edit jumps to a step, Submit sends it through the service', async () => {
     await act(async () => auth.signIn());
     act(() => useListingDraftStore.getState().save(complete, 6));
-    const submit = jest.spyOn(auth.listings, 'submit');
+    const submit = jest.spyOn(auth.listings, 'save');
     render(<ListingWizardScreen />);
     expect(screen.getByTestId('listing-review-title')).toHaveTextContent(
       '3 BHK Apartment in Sector 150 Noida',
@@ -339,16 +373,16 @@ describe('wizard', () => {
     }
 
     fireEvent.press(screen.getByTestId('listing-submit'));
-    expect(await screen.findByText('Submitted for review')).toBeOnTheScreen();
+    expect(await screen.findByText('Property listed successfully!')).toBeOnTheScreen();
+    expect(screen.getByText(/Reference ID: #/)).toBeOnTheScreen();
     expect(submit).toHaveBeenCalledTimes(1);
-    const [, payload, photos] = submit.mock.calls[0]!;
+    const [, payload, photos, options] = submit.mock.calls[0]!;
     expect(payload).toMatchObject({
       title: '3 BHK Apartment in Sector 150 Noida',
-      approvalStatus: 'PENDING',
-      isUserSubmitted: true,
       transaction: 'Sale',
       pinCode: '201310',
     });
+    expect(options).toEqual({ submit: true, id: undefined });
     expect(photos).toHaveLength(2);
     // The draft is gone and the listing is on the account
     expect(draft()).toBeNull();
@@ -369,13 +403,73 @@ describe('wizard', () => {
     );
     expect(draft()).toMatchObject({ step: 6 });
     fireEvent.press(screen.getByTestId('listing-submit'));
-    expect(await screen.findByText('Submitted for review')).toBeOnTheScreen();
+    expect(await screen.findByText('Property listed successfully!')).toBeOnTheScreen();
+  });
+
+  it('Save draft stores it in the account as a DRAFT; the next save updates the same one', async () => {
+    await act(async () => auth.signIn());
+    act(() => useListingDraftStore.getState().save({ ...complete, pincode: '' }, 2));
+    const save = jest.spyOn(auth.listings, 'save');
+    render(<ListingWizardScreen />);
+    // No validation for a draft (the website's Save Draft)
+    fireEvent.press(screen.getByTestId('listing-save-draft'));
+    expect(await screen.findByText('Draft saved to your account')).toBeOnTheScreen();
+    const [, , photos, options] = save.mock.calls[0]!;
+    expect(options).toEqual({ submit: false, id: undefined });
+    expect(photos).toHaveLength(2);
+    // The phone's draft is gone: the account has it now
+    expect(draft()).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('listing-save-draft')).toBeEnabled());
+    fireEvent.press(screen.getByTestId('listing-save-draft'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    const [, , again, second] = save.mock.calls[1]!;
+    // Same listing, and the photos already uploaded are not sent again
+    expect(second).toEqual({ submit: false, id: (await save.mock.results[0]!.value).id });
+    expect(again).toEqual([]);
+    const mine = await auth.manager.withAuth((token) => auth.listings.list(token));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('Edit loads the saved listing; saved photos stay; submitting updates it', async () => {
+    await act(async () => auth.signIn());
+    const saved = await auth.manager.withAuth((token) =>
+      auth.listings.save(token, listingPayload(complete, null), [photo('file:///a.jpg')], {
+        submit: true,
+      }),
+    );
+    const save = jest.spyOn(auth.listings, 'save');
+    render(<ListingWizardScreen listingId={saved.id} />);
+    expect(await screen.findByText('Edit listing')).toBeOnTheScreen();
+    // The saved listing fills the form
+    expect(await screen.findByTestId('listing-next')).toBeOnTheScreen();
+    // Jump to the photos: the saved one can't be removed
+    for (let step = 1; step < 4; step += 1) {
+      fireEvent.press(screen.getByTestId('listing-next'));
+      await screen.findByText(new RegExp(`Step ${step + 1} of 6`));
+    }
+    expect(screen.getByTestId('photos-saved-note')).toBeOnTheScreen();
+    expect(screen.getByTestId('listing-photo-0-remove')).toBeDisabled();
+    fireEvent.press(screen.getByTestId('listing-next'));
+    await screen.findByText(/Step 5 of 6/);
+    // The owner confirms the declarations again before sending changes
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.press(box);
+    fireEvent.press(screen.getByTestId('listing-next'));
+    await screen.findByText(/Step 6 of 6/);
+    fireEvent.press(screen.getByTestId('listing-submit'));
+    expect(await screen.findByText('Property listed successfully!')).toBeOnTheScreen();
+    const [, , photos, options] = save.mock.calls[0]!;
+    expect(options).toEqual({ submit: true, id: saved.id });
+    expect(photos).toEqual([]);
+    const mine = await auth.manager.withAuth((token) => auth.listings.list(token));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ id: saved.id, status: 'PENDING', photoCount: 1 });
   });
 
   it('submit goes back to the first step that is not complete', async () => {
     await act(async () => auth.signIn());
     act(() => useListingDraftStore.getState().save({ ...complete, pincode: '' }, 6));
-    const submit = jest.spyOn(auth.listings, 'submit');
+    const submit = jest.spyOn(auth.listings, 'save');
     render(<ListingWizardScreen />);
     fireEvent.press(screen.getByTestId('listing-submit'));
     expect(await screen.findByText('Step 2 of 6 · Location')).toBeOnTheScreen();

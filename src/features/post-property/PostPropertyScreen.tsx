@@ -1,14 +1,17 @@
 import { router, type Href } from 'expo-router';
-import { useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { formatRupees, listingTitle, STEP_COUNT } from '@/api/domain/post-property';
-import type { ListingStatus, MyListing } from '@/api/listings';
+import { listingService, type ListingStatus, type MyListing } from '@/api/listings';
+import { portalPersona } from '@/api/domain/portal';
 import {
   Badge,
   Button,
   Card,
+  Chip,
   ConfirmSheet,
   ErrorState,
   Header,
@@ -19,19 +22,27 @@ import {
   SkeletonGroup,
   Text,
   type BadgeKind,
+  useToast,
   type ConfirmSheetHandle,
 } from '@/components/ui';
-import { useAuthStore } from '@/stores/auth-store';
+import { authSession, useAuthStore } from '@/stores/auth-store';
 import { useListingDraftStore } from '@/stores/listing-draft-store';
 import { useTheme } from '@/theme';
 
-import { useMyListings } from './useMyListings';
+import { DashboardHero, PortfolioStats, RecentActivity } from './OwnerDashboard';
+import { myListingsKey, useMyListings } from './useMyListings';
 
 const STATUS_BADGE: Record<ListingStatus, BadgeKind> = {
+  DRAFT: 'neutral',
   PENDING: 'underConstruction',
   APPROVED: 'readyToMove',
   REJECTED: 'neutral',
+  REQUIRES_CHANGES: 'newLaunch',
 };
+
+/** My listings' status chips (the website's counts bar): all, then each status present */
+const FILTERS = ['all', 'APPROVED', 'PENDING', 'DRAFT', 'REQUIRES_CHANGES', 'REJECTED'] as const;
+type ListingFilter = (typeof FILTERS)[number];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = (at: number) => {
@@ -39,36 +50,97 @@ const day = (at: number) => {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 };
 
-function ListingRow({ listing, index }: { listing: MyListing; index: number }) {
+/** One listing on My listings: the website's card, with Edit (Continue for a draft) and Delete. */
+function ListingRow({
+  listing,
+  index,
+  onDelete,
+}: {
+  listing: MyListing;
+  index: number;
+  onDelete: (listing: MyListing) => void;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const place = [listing.locality, listing.city].filter(Boolean).join(', ');
   const status = t(`postProperty.status.${listing.status}`);
+  const draft = listing.status === 'DRAFT';
   return (
     <Card
-      accessible
-      accessibilityLabel={[listing.title, place, status].filter(Boolean).join('. ')}
-      style={[styles.row, { padding: theme.spacing.md, gap: theme.spacing.md }]}
+      style={{ padding: theme.spacing.md, gap: theme.spacing.md }}
       testID={`my-listing-${index}`}
     >
-      <Image
-        uri={listing.cover}
-        alt=""
-        style={{ width: 88, height: 66, borderRadius: theme.radius.sm }}
-      />
-      <View style={[styles.flex, { gap: theme.spacing.xs }]}>
-        <Text variant="bodyStrong" numberOfLines={2}>
-          {listing.title}
-        </Text>
-        {listing.totalPrice ? (
-          <Text variant="label">{formatRupees(listing.totalPrice)}</Text>
-        ) : null}
-        <Text variant="caption" color="textMuted">
-          {t('postProperty.submittedOn', { date: day(listing.submittedAt) })}
-        </Text>
-        <View style={styles.start}>
-          <Badge label={status} kind={STATUS_BADGE[listing.status]} />
+      <View
+        accessible
+        accessibilityLabel={[listing.title, place, status, listing.rejectionReason]
+          .filter(Boolean)
+          .join('. ')}
+        style={[styles.row, { gap: theme.spacing.md }]}
+      >
+        <Image
+          uri={listing.cover}
+          alt=""
+          style={{ width: 88, height: 66, borderRadius: theme.radius.sm }}
+        />
+        <View style={[styles.flex, { gap: theme.spacing.xs }]}>
+          <Text variant="bodyStrong" numberOfLines={2}>
+            {listing.title}
+          </Text>
+          {place ? (
+            <Text variant="caption" color="textMuted" numberOfLines={1}>
+              {place}
+            </Text>
+          ) : null}
+          {listing.totalPrice ? (
+            <Text variant="label">{formatRupees(listing.totalPrice)}</Text>
+          ) : null}
+          {listing.submittedAt ? (
+            <Text variant="caption" color="textMuted">
+              {t(draft ? 'postProperty.updatedOn' : 'postProperty.submittedOn', {
+                date: day(listing.submittedAt),
+              })}
+            </Text>
+          ) : null}
+          <View style={styles.start}>
+            <Badge label={status} kind={STATUS_BADGE[listing.status]} />
+          </View>
         </View>
+      </View>
+      {listing.rejectionReason ? (
+        <Text variant="label" color="danger">
+          {t('postProperty.rejectionReason', { reason: listing.rejectionReason })}
+        </Text>
+      ) : null}
+      <View style={[styles.actions, { gap: theme.spacing.sm }]}>
+        <Button
+          variant="secondary"
+          dense
+          icon="create-outline"
+          label={t(draft ? 'postProperty.continueDraft' : 'postProperty.editListing')}
+          accessibilityHint={listing.title}
+          onPress={() => router.push(`/post-listing?id=${encodeURIComponent(listing.id)}` as Href)}
+          testID={`my-listing-${index}-edit`}
+        />
+        {listing.status === 'APPROVED' ? (
+          <Button
+            variant="ghost"
+            dense
+            icon="eye-outline"
+            label={t('postProperty.viewLive')}
+            accessibilityHint={listing.title}
+            onPress={() => router.push(`/properties/${encodeURIComponent(listing.id)}` as Href)}
+            testID={`my-listing-${index}-live`}
+          />
+        ) : null}
+        <Button
+          variant="ghost"
+          dense
+          icon="trash-outline"
+          label={t('postProperty.deleteListing')}
+          accessibilityHint={listing.title}
+          onPress={() => onDelete(listing)}
+          testID={`my-listing-${index}-delete`}
+        />
       </View>
     </Card>
   );
@@ -86,10 +158,46 @@ export function PostPropertyScreen() {
   const draft = useListingDraftStore((state) => state.draft);
   const discard = useListingDraftStore((state) => state.discard);
   const listings = useMyListings();
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const confirmDiscard = useRef<ConfirmSheetHandle>(null);
+  const confirmDelete = useRef<ConfirmSheetHandle>(null);
+  const [deleting, setDeleting] = useState<MyListing | null>(null);
+  const [filter, setFilter] = useState<ListingFilter>('all');
+  const askDelete = (listing: MyListing) => {
+    setDeleting(listing);
+    confirmDelete.current?.open();
+  };
+  const remove = async () => {
+    const listing = deleting;
+    if (!listing) return;
+    try {
+      await authSession().withAuth((token) => listingService().remove(token, listing.id));
+      toast({ message: t('postProperty.deleted'), kind: 'success' });
+    } catch (error) {
+      toast({
+        message: error instanceof Error ? error.message : t('errors.unexpected'),
+        kind: 'error',
+      });
+    } finally {
+      setDeleting(null);
+      await queryClient.invalidateQueries({ queryKey: myListingsKey(user?.id) });
+    }
+  };
   const start = () => router.push('/post-listing' as Href);
 
-  const header = <Header title={t('postProperty.title')} />;
+  const header = (
+    <Header
+      title={t('postProperty.title')}
+      subtitle={
+        user
+          ? t('postProperty.postingAs', {
+              role: t(`ownerAuth.persona.${portalPersona(user.userType)}.title`),
+            })
+          : undefined
+      }
+    />
+  );
 
   if (status === 'loading') {
     return (
@@ -139,6 +247,8 @@ export function PostPropertyScreen() {
   return (
     <Screen scroll header={header}>
       <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="post-home">
+        <DashboardHero user={user} />
+        <PortfolioStats userId={user.id} onShowListings={setFilter} />
         {draft ? (
           <Card style={{ gap: theme.spacing.md }} testID="post-draft">
             <View style={{ gap: theme.spacing.xs }}>
@@ -202,15 +312,43 @@ export function PostPropertyScreen() {
           ) : listings.isError ? (
             <ErrorState error={listings.error} onRetry={() => void listings.refetch()} />
           ) : listings.data.length ? (
-            listings.data.map((listing, index) => (
-              <ListingRow key={listing.id} listing={listing} index={index} />
-            ))
+            <>
+              <View style={[styles.actions, { gap: theme.spacing.sm }]}>
+                {FILTERS.map((key) => {
+                  const count =
+                    key === 'all'
+                      ? listings.data.length
+                      : listings.data.filter((listing) => listing.status === key).length;
+                  if (key !== 'all' && !count) return null;
+                  return (
+                    <Chip
+                      key={key}
+                      label={`${t(key === 'all' ? 'postProperty.allListings' : `postProperty.status.${key}`)} · ${count}`}
+                      selected={filter === key}
+                      onPress={() => setFilter(key)}
+                      testID={`my-listings-filter-${key}`}
+                    />
+                  );
+                })}
+              </View>
+              {listings.data
+                .filter((listing) => filter === 'all' || listing.status === filter)
+                .map((listing, index) => (
+                  <ListingRow
+                    key={listing.id}
+                    listing={listing}
+                    index={index}
+                    onDelete={askDelete}
+                  />
+                ))}
+            </>
           ) : (
             <Text variant="body" color="textMuted" testID="my-listings-empty">
               {t('postProperty.noListings')}
             </Text>
           )}
         </View>
+        {listings.data ? <RecentActivity listings={listings.data} /> : null}
       </View>
       <ConfirmSheet
         ref={confirmDiscard}
@@ -222,6 +360,16 @@ export function PostPropertyScreen() {
         onConfirm={discard}
         testIDPrefix="post-discard"
       />
+      <ConfirmSheet
+        ref={confirmDelete}
+        title={t('postProperty.deleteTitle')}
+        message={deleting ? `${deleting.title}\n\n${t('postProperty.deleteMessage')}` : ''}
+        confirmLabel={t('postProperty.deleteListing')}
+        cancelLabel={t('profile.cancel')}
+        destructive
+        onConfirm={() => void remove()}
+        testIDPrefix="post-delete"
+      />
     </Screen>
   );
 }
@@ -230,4 +378,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   flex: { flex: 1 },
   start: { alignItems: 'flex-start' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap' },
 });

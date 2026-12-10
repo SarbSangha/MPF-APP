@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { getProjectListing } from '@/api/endpoints/projects';
-import { blogQueries, builderQueries, catalogQueries, STALE } from '@/api/queries';
+import { blogQueries, builderQueries, STALE } from '@/api/queries';
 import { queryKeys } from '@/api/query-keys';
 import { TOP_PICKS } from '@/config/home';
 
@@ -75,10 +75,6 @@ export function useTopPicks() {
       if (needFallback) builders.forEach((q) => void q.refetch());
     },
   };
-}
-
-export function useTestimonials() {
-  return useQuery(catalogQueries.testimonials());
 }
 
 /** The 3 newest blog posts, as on the website's Home. */

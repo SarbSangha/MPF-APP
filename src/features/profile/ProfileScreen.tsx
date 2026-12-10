@@ -1,4 +1,6 @@
 import { router, type Href } from 'expo-router';
+import { portalPersona } from '@/api/domain/portal';
+import { AUTH } from '@/config/auth';
 import { FEATURES } from '@/config/features';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { formatIndianPhone } from '@/api/domain/lead-validation';
 import {
+  Badge,
   Button,
   Card,
   ConfirmSheet,
@@ -26,6 +29,8 @@ import { useLeadStore } from '@/stores/lead-store';
 import { useSavedStore } from '@/stores/saved-store';
 import { useTheme } from '@/theme';
 
+import { AccountCard } from './AccountCard';
+
 /** Up to two initials for the avatar; a person icon when there is no name yet. */
 export function initials(name: string): string {
   return name
@@ -43,6 +48,7 @@ function Row({
   value,
   onPress,
   danger = false,
+  accessibilityHint,
   testID,
 }: {
   icon: IconName;
@@ -50,6 +56,7 @@ function Row({
   value?: string;
   onPress?: () => void;
   danger?: boolean;
+  accessibilityHint?: string;
   testID: string;
 }) {
   const theme = useTheme();
@@ -57,6 +64,7 @@ function Row({
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={value ? `${label}, ${value}` : label}
+      accessibilityHint={accessibilityHint}
       disabled={!onPress}
       onPress={onPress}
       testID={testID}
@@ -94,7 +102,7 @@ function Divider() {
  * saved projects, enquiries (later), listings, settings, delete account (2 taps from here, a
  * store requirement) and log out.
  */
-export function ProfileScreen() {
+export function ProfileScreen({ onBack }: { onBack?: () => void } = {}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const toast = useToast();
@@ -131,11 +139,12 @@ export function ProfileScreen() {
     />
   );
 
+  // Locate Score and the loan calculators (the website's header "Tools")
   const calculatorsRow = (
     <Row
-      icon="calculator-outline"
-      label={t('calc.profileRow')}
-      onPress={() => router.push('/calculator?source=profile' as Href)}
+      icon="construct-outline"
+      label={t('tools.profileRow')}
+      onPress={() => router.push('/tools' as Href)}
       testID="profile-calculators"
     />
   );
@@ -154,13 +163,16 @@ export function ProfileScreen() {
     </>
   );
 
-  const header = <Header title={t('profile.title')} />;
+  const header = <Header title={t('profile.title')} onBack={onBack} />;
 
   // Builds without accounts (production v1.0): the "More" tab, no login
   if (!FEATURES.accounts) {
     return (
-      <Screen scroll header={<Header title={t('profile.moreTitle')} />}>
+      <Screen scroll header={<Header title={t('profile.moreTitle')} onBack={onBack} />}>
         <View style={{ gap: theme.spacing.lg, paddingTop: theme.spacing.lg }} testID="profile-more">
+          {/* Who's using the app: the number verified at launch, before Call / WhatsApp or
+              here ("logged in" until the backend has accounts) */}
+          <AccountCard />
           <Card padded={false}>
             <Row
               icon="heart-outline"
@@ -287,14 +299,23 @@ export function ProfileScreen() {
                 {user.email}
               </Text>
             ) : null}
+            <View style={{ alignSelf: 'flex-start' }}>
+              <Badge
+                label={t(`ownerAuth.persona.${portalPersona(user.userType)}.title`)}
+                kind="readyToMove"
+              />
+            </View>
           </View>
         </Card>
 
         <Card padded={false}>
+          {/* Real owner / broker accounts: the portal's profile (details, rating, edit) */}
           <Row
             icon="create-outline"
-            label={t('profile.edit')}
-            onPress={() => router.push('/edit-profile' as Href)}
+            label={t(AUTH.service === 'mock' ? 'profile.edit' : 'ownerProfile.title')}
+            onPress={() =>
+              router.push((AUTH.service === 'mock' ? '/edit-profile' : '/owner-profile') as Href)
+            }
             testID="profile-edit"
           />
           <Divider />
@@ -309,10 +330,17 @@ export function ProfileScreen() {
           {enquiriesRow}
           <Divider />
           <Row
-            icon="home-outline"
-            label={t('profile.listings')}
+            icon="grid-outline"
+            label={t('portal.dashboard')}
             onPress={() => router.push('/post-property')}
             testID="profile-listings"
+          />
+          <Divider />
+          <Row
+            icon="people-outline"
+            label={t('portal.leads')}
+            onPress={() => router.push('/leads' as Href)}
+            testID="profile-leads"
           />
         </Card>
 

@@ -18,34 +18,43 @@ import {
   fieldVisibility,
   firstInvalidStep,
   formatRupees,
+  formFromListing,
   FURNISHING,
   LISTING_TYPES,
   listingPayload,
   listingTitle,
   OCCUPANCY,
+  PARKING_OPTIONS,
+  PREFERRED_TIMES,
   STATUSES,
   STEP_COUNT,
   STEP_FIELDS,
   stepErrors,
   SUB_TYPES,
+  toggleParking,
   withTypeChange,
   type ListingForm,
   type ListingStep,
   type ListingType,
 } from '@/api/domain/post-property';
 import { STATIC_CITIES } from '@/api/domain/static-cities';
-import { listingService } from '@/api/listings';
+import { listingPhotoUrl, listingService } from '@/api/listings';
 import { catalogQueries } from '@/api/queries';
 import {
   Button,
   Card,
   Chip,
   EmptyState,
+  ErrorState,
   Header,
   Image,
+  Input,
   Screen,
   Select,
+  Skeleton,
+  SkeletonGroup,
   Text,
+  useToast,
 } from '@/components/ui';
 import { analytics } from '@/lib/analytics';
 import type { Translation } from '@/lib/i18n/locales/en';
@@ -115,6 +124,13 @@ function BasicStep() {
           options={options(OCCUPANCY)}
         />
       ) : null}
+      {shows.noticePeriod ? (
+        <NumberField
+          name="noticePeriod"
+          label={t('postProperty.fields.noticePeriod')}
+          inputMode="numeric"
+        />
+      ) : null}
       <TextField
         name="description"
         label={t('postProperty.fields.description')}
@@ -143,6 +159,7 @@ function LocationStep() {
   return (
     <View style={{ gap: theme.spacing.lg }} testID="listing-step-2">
       <TextField name="projectName" label={t('postProperty.fields.projectName')} required />
+      <TextField name="builderName" label={t('postProperty.fields.builderName')} />
       <TextField name="address" label={t('postProperty.fields.address')} required />
       <TextField name="locality" label={t('postProperty.fields.locality')} required />
       <Controller
@@ -192,10 +209,10 @@ function LocationStep() {
 function ProfileStep() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { control } = useFormContext<ListingForm>();
-  const [listingType, subType, status] = useWatch({
+  const { control, setValue } = useFormContext<ListingForm>();
+  const [listingType, subType, status, parking] = useWatch({
     control,
-    name: ['listingType', 'subType', 'status'],
+    name: ['listingType', 'subType', 'status', 'parking'],
   });
   const shows = fieldVisibility({ listingType, subType, status });
   const rupees = { helper: t('postProperty.fields.rupees') };
@@ -252,6 +269,33 @@ function ProfileStep() {
           options={options(FACINGS)}
         />
       ) : null}
+      {shows.ageOfConstruction ? (
+        <TextField
+          name="ageOfConstruction"
+          label={t('postProperty.fields.ageOfConstruction')}
+          placeholder={t('postProperty.fields.ageOfConstructionHint')}
+        />
+      ) : null}
+      {shows.parking ? (
+        <View style={{ gap: theme.spacing.sm }}>
+          <Text variant="label" color="textMuted">
+            {t('postProperty.fields.parking')}
+          </Text>
+          <View style={[styles.wrap, { gap: theme.spacing.sm }]}>
+            {PARKING_OPTIONS.map((option) => (
+              <Chip
+                key={option}
+                label={option}
+                selected={parking.includes(option)}
+                onPress={() =>
+                  setValue('parking', toggleParking(parking, option), { shouldDirty: true })
+                }
+                testID={`listing-parking-${option}`}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
       <NumberField name="totalPrice" label={t('postProperty.fields.totalPrice')} {...rupees} />
       {shows.pricePerSqFt ? (
         <NumberField
@@ -278,46 +322,129 @@ function ProfileStep() {
   );
 }
 
+/** A searchable-free chip list that toggles ids in a number[] field (amenities, features). */
+function IdChips({
+  name,
+  label,
+  items,
+}: {
+  name: 'amenityIds' | 'featureIds';
+  label: string;
+  items: { id: number; title: string }[];
+}) {
+  const theme = useTheme();
+  const { control, setValue } = useFormContext<ListingForm>();
+  const ids = useWatch({ control, name });
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: theme.spacing.sm }} accessibilityLabel={label}>
+      <Text variant="label" color="textMuted">
+        {label}
+      </Text>
+      <View style={[styles.wrap, { gap: theme.spacing.sm }]}>
+        {items.map((item) => {
+          const selected = ids.includes(item.id);
+          return (
+            <Chip
+              key={item.id}
+              label={item.title}
+              selected={selected}
+              testID={`listing-${name === 'amenityIds' ? 'amenity' : 'feature'}-${item.id}`}
+              onPress={() =>
+                setValue(name, selected ? ids.filter((id) => id !== item.id) : [...ids, item.id], {
+                  shouldDirty: true,
+                })
+              }
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** The website's "Nearby Benefits": pick a place, then give its distance in km. */
+function NearbyField() {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { control, setValue, formState, clearErrors } = useFormContext<ListingForm>();
+  const chosen = useWatch({ control, name: 'nearbyBenefits' });
+  const benefits = useQuery(catalogQueries.nearbyBenefits());
+  if (!benefits.data?.length) return null;
+  const update = (next: ListingForm['nearbyBenefits']) => {
+    setValue('nearbyBenefits', next, { shouldDirty: true });
+    if (formState.errors.nearbyBenefits) clearErrors('nearbyBenefits');
+  };
+  return (
+    <View style={{ gap: theme.spacing.sm }}>
+      <Text variant="label" color="textMuted">
+        {t('postProperty.fields.nearby')}
+      </Text>
+      <View style={[styles.wrap, { gap: theme.spacing.sm }]}>
+        {benefits.data.map((benefit) => {
+          const selected = chosen.some((item) => item.id === benefit.id);
+          return (
+            <Chip
+              key={benefit.id}
+              label={benefit.benefitName}
+              selected={selected}
+              testID={`listing-nearby-${benefit.id}`}
+              onPress={() =>
+                update(
+                  selected
+                    ? chosen.filter((item) => item.id !== benefit.id)
+                    : [...chosen, { id: benefit.id, distance: '' }],
+                )
+              }
+            />
+          );
+        })}
+      </View>
+      {chosen.map((item) => {
+        const name =
+          benefits.data.find((benefit) => benefit.id === item.id)?.benefitName ?? String(item.id);
+        return (
+          <Input
+            key={item.id}
+            label={t('postProperty.fields.nearbyDistance', { place: name })}
+            required
+            keyboardType="numeric"
+            inputMode="decimal"
+            value={item.distance}
+            onChangeText={(distance) =>
+              update(chosen.map((other) => (other.id === item.id ? { ...other, distance } : other)))
+            }
+            testID={`listing-nearby-${item.id}-distance`}
+          />
+        );
+      })}
+      {formState.errors.nearbyBenefits?.message ? (
+        <Text variant="label" color="danger" accessibilityLiveRegion="polite">
+          {formState.errors.nearbyBenefits.message}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function ContactStep() {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { control, setValue } = useFormContext<ListingForm>();
-  const amenityIds = useWatch({ control, name: 'amenityIds' });
   const amenities = useQuery(catalogQueries.amenities());
+  const features = useQuery(catalogQueries.features());
   return (
     <View style={{ gap: theme.spacing.lg }} testID="listing-step-5">
-      {amenities.data?.length ? (
-        <View
-          style={{ gap: theme.spacing.sm }}
-          accessibilityLabel={t('postProperty.fields.amenities')}
-        >
-          <Text variant="label" color="textMuted">
-            {t('postProperty.fields.amenities')}
-          </Text>
-          <View style={[styles.wrap, { gap: theme.spacing.sm }]}>
-            {amenities.data.map((amenity) => {
-              const selected = amenityIds.includes(amenity.id);
-              return (
-                <Chip
-                  key={amenity.id}
-                  label={amenity.title}
-                  selected={selected}
-                  testID={`listing-amenity-${amenity.id}`}
-                  onPress={() =>
-                    setValue(
-                      'amenityIds',
-                      selected
-                        ? amenityIds.filter((id) => id !== amenity.id)
-                        : [...amenityIds, amenity.id],
-                      { shouldDirty: true },
-                    )
-                  }
-                />
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
+      <IdChips
+        name="amenityIds"
+        label={t('postProperty.fields.amenities')}
+        items={amenities.data ?? []}
+      />
+      <IdChips
+        name="featureIds"
+        label={t('postProperty.fields.features')}
+        items={(features.data ?? []).filter((feature) => feature.status !== false)}
+      />
+      <NearbyField />
       <TextField
         name="contactName"
         label={t('postProperty.fields.contactName')}
@@ -345,6 +472,30 @@ function ContactStep() {
         label={t('postProperty.fields.contactPreference')}
         required
         options={options(CONTACT_PREFERENCES)}
+      />
+      <ChoiceField
+        name="preferredTime"
+        label={t('postProperty.fields.preferredTime')}
+        options={options(PREFERRED_TIMES)}
+      />
+      <TextField name="ownershipType" label={t('postProperty.fields.ownershipType')} />
+      <View style={[styles.row, { gap: theme.spacing.md }]}>
+        <View style={styles.flex}>
+          <TextField
+            name="reraId"
+            label={t('postProperty.fields.reraId')}
+            autoCapitalize="characters"
+          />
+        </View>
+        <View style={styles.flex}>
+          <TextField name="reraState" label={t('postProperty.fields.reraState')} />
+        </View>
+      </View>
+      <TextField
+        name="additionalNotes"
+        label={t('postProperty.fields.additionalNotes')}
+        multiline
+        maxLength={DESCRIPTION_MAX}
       />
       <CheckField name="truthfulDeclaration" label={t('postProperty.fields.truthful')} />
       <CheckField name="dpdpConsent" label={t('postProperty.fields.dpdp')} />
@@ -415,10 +566,12 @@ function ReviewStep({ onEdit }: { onEdit: (step: ListingStep) => void }) {
         [f('status'), STATUSES.find((item) => item.value === form.status)?.label ?? ''],
         [f('possession'), form.possession],
         [f('occupancy'), form.occupancy],
+        [f('noticePeriod'), form.noticePeriod],
         [f('description'), form.description.trim()],
       ])}
       {section(2, [
         [f('projectName'), form.projectName],
+        [f('builderName'), form.builderName],
         [f('address'), form.address],
         [f('locality'), `${form.locality}, ${form.city} ${form.pincode}`],
         [f('carpetArea'), sqft(form.carpetArea)],
@@ -439,54 +592,116 @@ function ReviewStep({ onEdit }: { onEdit: (step: ListingStep) => void }) {
           form.floor && form.totalFloors ? `${form.floor} of ${form.totalFloors}` : form.floor,
         ],
         [f('facing'), form.facing],
+        [f('ageOfConstruction'), form.ageOfConstruction],
+        [f('parking'), form.parking.join(', ')],
         [f('totalPrice'), form.totalPrice ? formatRupees(Number(form.totalPrice)) : ''],
       ])}
       {section(4, [
         [t('postProperty.steps.s4'), t('postProperty.photos.total', { count: form.photos.length })],
+        [f('virtualTour'), form.virtualTour],
       ])}
       {section(5, [
         [f('amenities'), form.amenityIds.length ? String(form.amenityIds.length) : ''],
+        [f('features'), form.featureIds.length ? String(form.featureIds.length) : ''],
+        [f('nearby'), form.nearbyBenefits.length ? String(form.nearbyBenefits.length) : ''],
         [f('contactName'), form.contactName],
         [f('contactPhone'), form.contactPhone],
         [f('contactEmail'), form.contactEmail],
         [f('contactPreference'), form.contactPreference],
+        [f('preferredTime'), form.preferredTime],
+        [f('reraId'), form.reraId],
       ])}
     </View>
   );
 }
 
+/** My listings → Edit: the saved listing, loaded once, as the form */
+function useListingToEdit(listingId: string | undefined, userId: string | undefined) {
+  return useQuery({
+    queryKey: ['my-listing', userId, listingId],
+    enabled: Boolean(listingId && userId),
+    queryFn: () => authSession().withAuth((token) => listingService().get(token, listingId!)),
+    select: (listing) => formFromListing(listing, (path) => listingPhotoUrl(listing.id, path)),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
 /**
- * Post Property: the website's five steps plus a review, one screen per step. Every Next, Back
- * and exit saves the draft on the phone, so it can be resumed later. Submitting needs an account
- * and goes through ListingService (the mock until the backend has an app endpoint).
+ * Post Property: the website's five steps plus a review, one screen per step.
+ * - New listing: every Next, Back and exit keeps a draft on the phone, to resume later.
+ * - "Save draft" stores it in the account as the website's DRAFT (not sent for approval);
+ *   later saves update that draft, and it shows in My listings to continue from any phone.
+ * - Submit sends it for approval (PENDING), as a new listing or the draft / listing being edited.
+ * - Edit (`listingId`, from My listings) loads the saved listing. Its photos stay; new ones are
+ *   added (the website can't remove saved photos either).
  */
-export function ListingWizardScreen() {
+export function ListingWizardScreen({ listingId: editId }: { listingId?: string } = {}) {
+  const user = useAuthStore((state) => state.user);
+  const editing = useListingToEdit(editId, user?.id);
   const theme = useTheme();
   const { t } = useTranslation();
+  const exit = () => (router.canGoBack() ? router.back() : router.replace('/post-property'));
+
+  if (editId && user && !editing.data) {
+    return (
+      <View style={[styles.flex, { backgroundColor: theme.colors.background }]}>
+        <Header title={t('postProperty.editTitle')} onBack={exit} />
+        <View style={{ padding: theme.layout.screenPadding }}>
+          {editing.error ? (
+            <ErrorState error={editing.error} onRetry={() => void editing.refetch()} />
+          ) : (
+            <SkeletonGroup>
+              <View style={{ gap: theme.spacing.md }}>
+                <Skeleton height={56} radius="md" />
+                <Skeleton height={56} radius="md" />
+                <Skeleton height={120} radius="md" />
+              </View>
+            </SkeletonGroup>
+          )}
+        </View>
+      </View>
+    );
+  }
+  return <ListingWizard key={editId ?? 'new'} editId={editId} loaded={editing.data} />;
+}
+
+function ListingWizard({ editId, loaded }: { editId?: string; loaded?: ListingForm }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const toast = useToast();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const [initial] = useState(() => useListingDraftStore.getState().draft);
+  // Only a new listing resumes (and keeps) the draft on this phone
+  const [initial] = useState(() => (editId ? null : useListingDraftStore.getState().draft));
   const [step, setStep] = useState<ListingStep>(initial?.step ?? 1);
-  const [phase, setPhase] = useState<'editing' | 'submitting' | 'done'>('editing');
+  const [phase, setPhase] = useState<'editing' | 'saving' | 'submitting' | 'done'>('editing');
   const [failure, setFailure] = useState<string | null>(null);
+  /** The listing in the account once saved (a draft) or being edited */
+  const [listingId, setListingId] = useState<string | undefined>(editId);
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
 
   const defaults = useMemo<ListingForm>(
     () =>
+      loaded ??
       initial?.form ?? {
         ...EMPTY_LISTING,
         contactName: user?.name ?? '',
         contactPhone: user?.phone ?? '',
         contactEmail: user?.email ?? '',
       },
-    [initial, user],
+    [loaded, initial, user],
   );
   const methods = useForm<ListingForm>({ defaultValues: defaults });
-  const { getValues, setError, clearErrors } = methods;
+  const { getValues, setError, clearErrors, setValue } = methods;
 
+  /** The phone's draft, for a new listing not yet saved to the account */
   const saveDraft = useCallback(
-    (at: ListingStep) => useListingDraftStore.getState().save(getValues(), at),
-    [getValues],
+    (at: ListingStep) => {
+      if (!listingId) useListingDraftStore.getState().save(getValues(), at);
+    },
+    [getValues, listingId],
   );
 
   const goTo = useCallback(
@@ -536,23 +751,42 @@ export function ListingWizardScreen() {
     goTo((step + 1) as ListingStep);
   };
 
-  const submit = async () => {
+  /** Saves to the account: a draft, or (submit) the listing for approval. */
+  const persist = async (submit: boolean) => {
     const form = getValues();
-    const invalid = firstInvalidStep(form);
-    if (invalid) {
-      goTo(invalid);
-      validate(invalid);
-      return;
+    if (submit) {
+      const invalid = firstInvalidStep(form);
+      if (invalid) {
+        goTo(invalid);
+        validate(invalid);
+        return;
+      }
     }
-    setPhase('submitting');
+    setPhase(submit ? 'submitting' : 'saving');
     setFailure(null);
     try {
       if (await isOffline()) throw new Error(t('postProperty.offline'));
-      await authSession().withAuth((token) =>
-        listingService().submit(token, listingPayload(form, null), form.photos),
+      const saved = await authSession().withAuth((token) =>
+        listingService().save(
+          token,
+          listingPayload(form, null),
+          form.photos.filter((photo) => !photo.remote),
+          { submit, id: listingId },
+        ),
+      );
+      setListingId(saved.id);
+      // Uploaded now: later saves don't send them again
+      setValue(
+        'photos',
+        form.photos.map((photo) => ({ ...photo, remote: true })),
       );
       useListingDraftStore.getState().discard();
       await queryClient.invalidateQueries({ queryKey: myListingsKey(user?.id) });
+      if (!submit) {
+        toast({ message: t('postProperty.draftSaved'), kind: 'success' });
+        setPhase('editing');
+        return;
+      }
       analytics.track({
         name: 'post_property_submit',
         params: {
@@ -562,6 +796,7 @@ export function ListingWizardScreen() {
           photoCount: form.photos.length,
         },
       });
+      setSubmittedId(saved.id);
       setPhase('done');
     } catch (error) {
       saveDraft(step);
@@ -592,7 +827,9 @@ export function ListingWizardScreen() {
         <EmptyState
           icon="checkmark-circle-outline"
           title={t('postProperty.doneTitle')}
-          message={t('postProperty.doneMessage')}
+          message={`${t('postProperty.doneMessage')}${
+            submittedId ? `\n\n${t('postProperty.reference', { id: submittedId })}` : ''
+          }`}
           actionLabel={t('postProperty.viewListings')}
           onAction={() => router.replace('/post-property')}
         />
@@ -600,10 +837,11 @@ export function ListingWizardScreen() {
     );
   }
 
+  const busy = phase === 'saving' || phase === 'submitting';
   const header = (
     <>
       <Header
-        title={t('postProperty.title')}
+        title={t(editId ? 'postProperty.editTitle' : 'postProperty.title')}
         subtitle={t('postProperty.stepOf', {
           step,
           total: STEP_COUNT,
@@ -628,33 +866,53 @@ export function ListingWizardScreen() {
   );
   const footer = (
     <View
-      style={{
-        backgroundColor: theme.colors.surface,
-        borderTopColor: theme.colors.border,
-        borderTopWidth: theme.layout.hairline,
-        paddingHorizontal: theme.layout.screenPadding,
-        paddingTop: theme.spacing.md,
-        paddingBottom: insets.bottom + theme.spacing.md,
-      }}
+      style={[
+        styles.footer,
+        {
+          gap: theme.spacing.sm,
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
+          borderTopWidth: theme.layout.hairline,
+          paddingHorizontal: theme.layout.screenPadding,
+          paddingTop: theme.spacing.md,
+          paddingBottom: insets.bottom + theme.spacing.md,
+        },
+      ]}
     >
-      {step < 6 ? (
+      <View style={styles.flex}>
         <Button
-          label={step === 5 ? t('postProperty.review') : t('postProperty.next')}
+          variant="secondary"
+          label={t('postProperty.saveDraft')}
           size="lg"
           fullWidth
-          onPress={next}
-          testID="listing-next"
+          loading={phase === 'saving'}
+          disabled={busy}
+          onPress={() => void persist(false)}
+          testID="listing-save-draft"
         />
-      ) : (
-        <Button
-          label={t('postProperty.submit')}
-          size="lg"
-          fullWidth
-          loading={phase === 'submitting'}
-          onPress={() => void submit()}
-          testID="listing-submit"
-        />
-      )}
+      </View>
+      <View style={styles.flex}>
+        {step < 6 ? (
+          <Button
+            label={step === 5 ? t('postProperty.review') : t('postProperty.next')}
+            size="lg"
+            fullWidth
+            disabled={busy}
+            onPress={next}
+            testID="listing-next"
+          />
+        ) : (
+          <Button
+            label={t('postProperty.submit')}
+            size="lg"
+            fullWidth
+            loading={phase === 'submitting'}
+            disabled={busy}
+            onPress={() => void persist(true)}
+            testID="listing-submit"
+          />
+        )}
+      </View>
     </View>
   );
 
@@ -695,4 +953,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   reviewValue: { flex: 1.4, textAlign: 'right' },
+  footer: { flexDirection: 'row' },
 });

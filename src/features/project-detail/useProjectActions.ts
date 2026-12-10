@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Share } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -9,10 +9,12 @@ import {
   projectWhatsAppMessage,
   whatsAppUrl,
 } from '@/api/domain/contact';
+import type { LeadProject } from '@/api/leads';
 import type { ProjectDetail } from '@/api/schemas/project';
 import { useToast } from '@/components/ui';
 import { PROJECT_ACTIONS, WHATSAPP_E164 } from '@/config/contact';
 import { SALES_PHONE } from '@/config/home';
+import { useVerifiedContact } from '@/hooks/useVerifiedContact';
 import { analytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { openExternal } from '@/lib/links';
@@ -28,7 +30,12 @@ const SOURCE = 'project_detail';
  * PROJECT_ACTIONS.mode), Share and Save. Each sends its analytics event with the mode.
  */
 export function useProjectActions(
-  project: Pick<ProjectDetail, 'slugURL' | 'projectName' | 'ivrNo'> | undefined,
+  project:
+    | Pick<
+        ProjectDetail,
+        'id' | 'slugURL' | 'projectName' | 'ivrNo' | 'city' | 'projectLocality' | 'builder'
+      >
+    | undefined,
   snapshot: ProjectSnapshot | undefined,
 ) {
   const { t } = useTranslation();
@@ -38,24 +45,55 @@ export function useProjectActions(
   const saved = useIsSaved(slug);
   const toggleSaved = useSavedStore((state) => state.toggle);
   const url = projectWebUrl(env.webUrl, slug);
+  const contact = useVerifiedContact();
+  // What a Call / WhatsApp lead tells the sales team about the project
+  const leadProject = useMemo<LeadProject | undefined>(
+    () =>
+      project
+        ? {
+            id: project.id,
+            slug: project.slugURL,
+            name: project.projectName,
+            city: project.city ?? null,
+            locality: project.projectLocality ?? null,
+            builder: project.builder?.builderName ?? null,
+          }
+        : undefined,
+    [project],
+  );
 
-  const call = useCallback(async () => {
+  /** Call: a verified number first (verify screen if needed), then the dialer and a CRM lead */
+  const call = useCallback(() => {
     if (!project) return;
     analytics.track({ name: 'call_click', params: { projectSlug: slug, source: SOURCE, mode } });
     const number = projectCallNumber(project.ivrNo, SALES_PHONE.e164);
-    if (!(await openExternal(`tel:${number}`)))
-      toast({ message: t('project.callFailed'), kind: 'error' });
-  }, [project, slug, mode, toast, t]);
+    contact(
+      'call',
+      () =>
+        void openExternal(`tel:${number}`).then((opened) => {
+          if (!opened) toast({ message: t('project.callFailed'), kind: 'error' });
+        }),
+      leadProject,
+    );
+  }, [project, slug, mode, contact, leadProject, toast, t]);
 
-  const whatsApp = useCallback(async () => {
+  /** WhatsApp: the same gate and lead as Call */
+  const whatsApp = useCallback(() => {
     if (!project) return;
     analytics.track({
       name: 'whatsapp_click',
       params: { projectSlug: slug, source: SOURCE, mode },
     });
     const link = whatsAppUrl(WHATSAPP_E164, projectWhatsAppMessage(project.projectName, url));
-    if (!(await openExternal(link))) toast({ message: t('project.whatsappFailed'), kind: 'error' });
-  }, [project, slug, mode, url, toast, t]);
+    contact(
+      'whatsapp',
+      () =>
+        void openExternal(link).then((opened) => {
+          if (!opened) toast({ message: t('project.whatsappFailed'), kind: 'error' });
+        }),
+      leadProject,
+    );
+  }, [project, slug, mode, url, contact, leadProject, toast, t]);
 
   /** Opens the lead form (src/features/leads) for this project. */
   const openLeadForm = useCallback(

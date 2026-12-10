@@ -15,6 +15,8 @@ export interface HomeSectionProps {
   isEmpty?: boolean;
   skeleton?: React.ReactNode;
   children: React.ReactNode;
+  /** Replaces the plain title row (Top Picks has the website's larger header) */
+  header?: React.ReactNode;
   testID?: string;
 }
 
@@ -31,6 +33,7 @@ export function HomeSection({
   isEmpty,
   skeleton,
   children,
+  header,
   testID,
 }: HomeSectionProps) {
   const theme = useTheme();
@@ -39,25 +42,27 @@ export function HomeSection({
 
   return (
     <View style={{ gap: theme.spacing.md }} testID={testID}>
-      <View style={[styles.titleRow, { paddingHorizontal: theme.layout.screenPadding }]}>
-        <Text variant="title2" accessibilityRole="header" style={styles.flex}>
-          {title}
-        </Text>
-        {onViewAll ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t('home.viewAllLabel', { section: title })}
-            onPress={onViewAll}
-            hitSlop={8}
-            style={[styles.viewAll, { minHeight: theme.layout.minTouch, gap: theme.spacing.xxs }]}
-          >
-            <Text variant="button" color="primary">
-              {t('home.viewAll')}
-            </Text>
-            <Icon name="chevron-forward" size={16} color="primary" />
-          </Pressable>
-        ) : null}
-      </View>
+      {header ?? (
+        <View style={[styles.titleRow, { paddingHorizontal: theme.layout.screenPadding }]}>
+          <Text variant="title2" accessibilityRole="header" style={styles.flex}>
+            {title}
+          </Text>
+          {onViewAll ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('home.viewAllLabel', { section: title })}
+              onPress={onViewAll}
+              hitSlop={8}
+              style={[styles.viewAll, { minHeight: theme.layout.minTouch, gap: theme.spacing.xxs }]}
+            >
+              <Text variant="button" color="primary">
+                {t('home.viewAll')}
+              </Text>
+              <Icon name="chevron-forward" size={16} color="primary" />
+            </Pressable>
+          ) : null}
+        </View>
+      )}
       {isPending ? (
         skeleton
       ) : error ? (

@@ -15,6 +15,8 @@ import { Badge, Button, ButtonRow, Card, Icon, Image, Text, type IconName } from
 import { openAppSettings, pickPhotos, type PhotoSource } from '@/lib/photos';
 import { useTheme } from '@/theme';
 
+import { TextField } from './fields';
+
 function PhotoAction({
   icon,
   label,
@@ -65,6 +67,8 @@ export function PhotosStep() {
   const [denied, setDenied] = useState<{ canAskAgain: boolean } | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const remaining = MAX_PHOTOS - photos.length;
+  // Photos already in the account stay as they are: the backend only adds new ones
+  const hasSaved = photos.some((photo) => photo.remote);
 
   const update = (next: ListingPhoto[]) => {
     setValue('photos', next, { shouldDirty: true });
@@ -163,6 +167,11 @@ export function PhotosStep() {
           {note}
         </Text>
       ))}
+      {hasSaved ? (
+        <Text variant="caption" color="textMuted" testID="photos-saved-note">
+          {t('postProperty.photos.savedNote')}
+        </Text>
+      ) : null}
       {formState.errors.photos?.message ? (
         <Text variant="label" color="danger" accessibilityLiveRegion="polite" testID="photos-error">
           {formState.errors.photos.message}
@@ -201,27 +210,28 @@ export function PhotosStep() {
                 <PhotoAction
                   icon="star-outline"
                   label={t('postProperty.photos.makeCover', { position })}
-                  disabled={index === 0}
+                  disabled={index === 0 || hasSaved}
                   onPress={() => update(makeCover(photos, index))}
                   testID={`listing-photo-${index}-cover`}
                 />
                 <PhotoAction
                   icon="arrow-up"
                   label={t('postProperty.photos.moveEarlier', { position })}
-                  disabled={index === 0}
+                  disabled={index === 0 || hasSaved}
                   onPress={() => update(movePhoto(photos, index, -1))}
                   testID={`listing-photo-${index}-up`}
                 />
                 <PhotoAction
                   icon="arrow-down"
                   label={t('postProperty.photos.moveLater', { position })}
-                  disabled={index === photos.length - 1}
+                  disabled={index === photos.length - 1 || hasSaved}
                   onPress={() => update(movePhoto(photos, index, 1))}
                   testID={`listing-photo-${index}-down`}
                 />
                 <PhotoAction
                   icon="trash-outline"
                   label={t('postProperty.photos.remove', { position })}
+                  disabled={photo.remote}
                   onPress={() => update(photos.filter((_, i) => i !== index))}
                   testID={`listing-photo-${index}-remove`}
                 />
@@ -230,6 +240,14 @@ export function PhotosStep() {
           );
         })}
       </View>
+      <TextField
+        name="virtualTour"
+        label={t('postProperty.fields.virtualTour')}
+        placeholder="https://"
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
     </View>
   );
 }

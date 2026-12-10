@@ -1,13 +1,17 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { maskIndianPhone } from '@/api/domain/lead-validation';
+import { buildAccountDeletionPayload, leadService } from '@/api/leads';
+import { AUTH } from '@/config/auth';
 import { Button, Card, EmptyState, Header, Icon, OtpStep, Screen, Text } from '@/components/ui';
 import { LEADS } from '@/config/leads';
 import { analytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
+import { isOffline } from '@/lib/network';
 import { authSession, useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme';
 
@@ -41,6 +45,37 @@ export function DeleteAccountScreen() {
   );
   const { otp, sendCode, setCode } = useOtpFlow({ send, verify });
 
+  // Real owner / broker accounts have no deletion endpoint: the request goes to the team
+  // (enquiry/post), then the phone signs out and forgets everything (user decision, 4 Dec 2026)
+  const requestOnly = AUTH.service === 'api';
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const request = async () => {
+    if (!user) return;
+    setRequesting(true);
+    setRequestError(null);
+    try {
+      if (await isOffline()) throw new Error(t('deleteAccount.offline'));
+      const service = leadService();
+      const { token } = service.tokenForVerifiedPhone(user.phone);
+      await service.submit(
+        buildAccountDeletionPayload(user, {
+          webUrl: env.webUrl,
+          platform: Platform.OS,
+          appVersion: Constants.expoConfig?.version ?? 'unknown',
+        }),
+        token,
+      );
+      analytics.track({ name: 'delete_account', params: {} });
+      await session.signOut();
+      setStep('done');
+    } catch (error) {
+      setRequestError(error instanceof Error ? error.message : t('errors.unexpected'));
+    } finally {
+      setRequesting(false);
+    }
+  };
+
   const header = <Header title={t('deleteAccount.title')} onBack={back} />;
 
   if (step === 'done') {
@@ -48,8 +83,10 @@ export function DeleteAccountScreen() {
       <Screen header={header}>
         <EmptyState
           icon="checkmark-circle-outline"
-          title={t('deleteAccount.done')}
-          message={t('deleteAccount.doneMessage')}
+          title={t(requestOnly ? 'deleteAccount.requestDone' : 'deleteAccount.done')}
+          message={t(
+            requestOnly ? 'deleteAccount.requestDoneMessage' : 'deleteAccount.doneMessage',
+          )}
           actionLabel={t('deleteAccount.backHome')}
           onAction={() => router.replace('/')}
         />
@@ -83,7 +120,7 @@ export function DeleteAccountScreen() {
               {t('deleteAccount.heading')}
             </Text>
             <Text variant="body" color="textMuted">
-              {t('deleteAccount.intro')}
+              {t(requestOnly ? 'deleteAccount.requestIntro' : 'deleteAccount.intro')}
             </Text>
           </View>
           <Card style={{ gap: theme.spacing.md }}>
@@ -107,18 +144,22 @@ export function DeleteAccountScreen() {
               {t('deleteAccount.kept')}
             </Text>
           </Card>
-          {otp.error ? (
+          {otp.error || requestError ? (
             <Text variant="label" color="danger" accessibilityLiveRegion="assertive">
-              {otp.error.message}
+              {requestError ?? otp.error?.message}
             </Text>
           ) : null}
           <Button
             variant="danger"
             size="lg"
             fullWidth
-            label={t('deleteAccount.confirm')}
-            loading={otp.status === 'sending'}
+            label={t(requestOnly ? 'deleteAccount.request' : 'deleteAccount.confirm')}
+            loading={otp.status === 'sending' || requesting}
             onPress={() => {
+              if (requestOnly) {
+                void request();
+                return;
+              }
               void (async () => {
                 // A code sent moments ago is still valid; don't resend inside the cooldown
                 if (otp.status !== 'idle' || (await sendCode())) setStep('otp');

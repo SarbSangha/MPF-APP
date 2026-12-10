@@ -1,13 +1,16 @@
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { STATIC_CITIES } from '@/api/domain/static-cities';
-import { BottomSheet, Icon, RadioList, Text, type BottomSheetHandle } from '@/components/ui';
+import {
+  BottomSheet,
+  RadioList,
+  SheetSearchField,
+  Text,
+  type BottomSheetHandle,
+} from '@/components/ui';
 import { analytics } from '@/lib/analytics';
 import { useCityStore } from '@/stores/city-store';
-import { useTheme } from '@/theme';
 
 export interface CityPickerHandle {
   open: () => void;
@@ -17,7 +20,6 @@ const ALL = '__all__';
 
 /** City picker with search. The choice is remembered (city store) and drives Home's sections. */
 export const CityPickerSheet = forwardRef<CityPickerHandle>(function CityPickerSheet(_props, ref) {
-  const theme = useTheme();
   const { t } = useTranslation();
   const sheet = useRef<BottomSheetHandle>(null);
   const citySlug = useCityStore((state) => state.citySlug);
@@ -45,30 +47,12 @@ export const CityPickerSheet = forwardRef<CityPickerHandle>(function CityPickerS
 
   return (
     <BottomSheet ref={sheet} title={t('home.cityPickerTitle')}>
-      <View
-        style={[
-          styles.search,
-          {
-            backgroundColor: theme.colors.surfaceAlt,
-            borderRadius: theme.radius.md,
-            minHeight: theme.layout.minTouch,
-            paddingHorizontal: theme.spacing.md,
-            gap: theme.spacing.sm,
-          },
-        ]}
-      >
-        <Icon name="search" size={20} color="textMuted" />
-        {/* BottomSheetTextInput keeps the field above the keyboard inside the sheet */}
-        <BottomSheetTextInput
-          key={inputKey}
-          onChangeText={setQuery}
-          placeholder={t('home.citySearch')}
-          accessibilityLabel={t('home.citySearch')}
-          placeholderTextColor={theme.colors.textSubtle}
-          autoCorrect={false}
-          style={[styles.input, theme.typography.body, { color: theme.colors.text }]}
-        />
-      </View>
+      <SheetSearchField
+        key={inputKey}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('home.citySearch')}
+      />
       {options.length ? (
         <RadioList
           accessibilityLabel={t('home.cityPickerTitle')}
@@ -91,9 +75,4 @@ export const CityPickerSheet = forwardRef<CityPickerHandle>(function CityPickerS
       )}
     </BottomSheet>
   );
-});
-
-const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center' },
-  input: { flex: 1, paddingVertical: 8 },
 });

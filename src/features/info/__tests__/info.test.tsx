@@ -135,7 +135,9 @@ describe('contact', () => {
     fireEvent.press(screen.getByTestId('contact-maps'));
     const maps = open.mock.calls.at(-1)![0] as string;
     expect(maps.startsWith('https://www.google.com/maps/search/?api=1&query=')).toBe(true);
-    expect(decodeURIComponent(maps)).toContain('Sector 142 Noida');
+    expect(decodeURIComponent(maps)).toContain(
+      '7th Floor, Tower A2, Corporate Park, Sector 142, Noida',
+    );
     openURL.mockRestore();
     track.mockRestore();
   });

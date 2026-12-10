@@ -416,7 +416,7 @@ function DetailBody({
         testID="project-scroll"
       >
         <ProjectHero
-          images={derived.photos.map((photo) => photo.url)}
+          images={derived.heroPhotos.map((photo) => photo.url)}
           name={project.projectName}
           place={derived.place}
           price={project.projectPrice ?? null}

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -22,10 +22,16 @@ import {
   EmptyState,
   ErrorState,
   Header,
+  LoopCarousel,
+  Marquee,
+  SearchHeader,
   Icon,
   Input,
   PriceTag,
   ProjectCard,
+  OwnerListingCard,
+  QuoteMark,
+  TopPickCard,
   ProjectHero,
   ProjectMiniCard,
   ReraBadge,
@@ -43,7 +49,8 @@ import {
   VideoReels,
   VideoViewer,
 } from '@/components/ui';
-import { PROJECT_CARD_IMAGE_HEIGHT } from '@/components/ui/ProjectCard';
+import { PROJECT_CARD_IMAGE_RATIO } from '@/components/ui/ProjectCard';
+import { topPickEditorial } from '@/config/top-picks-editorial';
 import { SOCIAL_VIDEOS } from '@/config/social';
 import { lightColors, typography, useTheme, useThemePreference, type ColorTokens } from '@/theme';
 
@@ -253,6 +260,27 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
           )}
         </Section>
 
+        <Section title="Top pick card (Home spotlight) and quote mark">
+          {projects[0] ? (
+            <TopPickCard
+              project={projects[0]}
+              editorial={topPickEditorial('exotica-132')}
+              onPress={() => router.push(`/project/${projects[0]!.slugURL}`)}
+            />
+          ) : null}
+          <QuoteMark />
+          <OwnerListingCard
+            title="2 BHK Apartment in Sector 16 Noida"
+            image={null}
+            price="₹ 89 L"
+            priceOnRequest="Price on Request"
+            place="Sector 16, Noida"
+            facts={['2 BHK', '2 baths', '1,035 sq ft', 'Apartment']}
+            tag="By owner"
+            onPress={() => router.push('/properties' as Href)}
+          />
+        </Section>
+
         <Section title="Project cards">
           {projects.length
             ? projects.map((item) => (
@@ -273,7 +301,7 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
           </Text>
           <SkeletonGroup label="Loading projects">
             <Card style={{ gap: theme.spacing.sm, padding: theme.spacing.md }}>
-              <Skeleton height={PROJECT_CARD_IMAGE_HEIGHT} radius="md" />
+              <Skeleton aspectRatio={PROJECT_CARD_IMAGE_RATIO} radius="md" />
               <Skeleton width="70%" height={20} />
               <Skeleton width="45%" height={14} />
               <Row>
@@ -332,6 +360,25 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
           </Row>
         </Section>
 
+        <Section title="Marquee (scrolls by itself; still with Reduce motion)">
+          <Marquee
+            data={['Eldeco', 'M3M', 'ACE', 'Prateek', 'Gaurs', 'Sikka']}
+            keyExtractor={(name) => name}
+            accessibilityLabel="Developers"
+            renderItem={(name) => <Chip label={name} />}
+          />
+        </Section>
+
+        <Section title="LoopCarousel (swiped by hand, no end)">
+          <LoopCarousel
+            data={['One', 'Two', 'Three', 'Four']}
+            keyExtractor={(name) => name}
+            itemWidth={120}
+            accessibilityLabel="Loop"
+            renderItem={(name) => <Chip label={name} />}
+          />
+        </Section>
+
         <Section title="Chips">
           <Row>
             <Chip label="2 BHK" />
@@ -351,6 +398,31 @@ export function StyleGuideScreen({ initialScheme }: { initialScheme?: string }) 
             <Chip label="Noida" onRemove={() => toast({ message: 'Filter removed' })} />
             <Chip label="1 – 3 Cr" onRemove={() => toast({ message: 'Filter removed' })} />
           </Row>
+          <Row>
+            <Chip dropdown label="Budget" onPress={() => toast({ message: 'Opens budgets' })} />
+            <Chip
+              dropdown
+              selected
+              label="3 BHK"
+              accessibilityLabel="BHK: 3 BHK"
+              onPress={() => toast({ message: 'Opens BHK' })}
+            />
+          </Row>
+        </Section>
+
+        <Section title="Search header (result screens)">
+          <SearchHeader
+            placeholder="Search city, locality or project"
+            onSearchPress={() => toast({ message: 'Opens Search', kind: 'info' })}
+            onBack={() => toast({ message: 'Back', kind: 'info' })}
+            actions={[
+              {
+                icon: 'heart-outline',
+                accessibilityLabel: 'Saved projects',
+                onPress: () => toast({ message: 'Opens Saved', kind: 'info' }),
+              },
+            ]}
+          />
         </Section>
 
         <Section title="Price">

@@ -1,9 +1,11 @@
 import { ToastProvider } from '@/components/ui';
+import { FEATURES } from '@/config/features';
 import { setAuthSession, useAuthStore } from '@/stores/auth-store';
 import { useEnquiryStore } from '@/stores/enquiry-store';
 import { useLeadStore } from '@/stores/lead-store';
 import { useRecentViewedStore } from '@/stores/recent-viewed-store';
 import { useSavedStore } from '@/stores/saved-store';
+import { useVerifiedPhoneStore } from '@/stores/verified-phone-store';
 import { setupTestAuth, TEST_PHONE } from '@/test-utils/auth';
 import { act, fireEvent, renderWithProviders, screen, waitFor } from '@/test-utils/render';
 
@@ -146,6 +148,33 @@ describe('profile', () => {
     expect(await screen.findByTestId('profile-guest')).toBeOnTheScreen();
     // The account itself is kept: logging in again finds it
     expect(auth.backend.account(TEST_PHONE)?.name).toBe('Asha Rao');
+  });
+});
+
+describe('the More tab (store build, no accounts)', () => {
+  beforeEach(() => {
+    FEATURES.accounts = false;
+  });
+  afterEach(() => {
+    FEATURES.accounts = true;
+    act(() => useVerifiedPhoneStore.setState({ phone: null }));
+  });
+
+  it('not logged in: a card to log in with the number', () => {
+    act(() => useVerifiedPhoneStore.setState({ phone: null }));
+    render(<ProfileScreen />);
+    fireEvent.press(screen.getByTestId('profile-verify-phone'));
+    expect(mockPush).toHaveBeenCalledWith('/welcome');
+  });
+
+  it('logged in (welcome screen or before a call): the number shows; Change logs out', () => {
+    act(() => useVerifiedPhoneStore.getState().setVerified('9811022233'));
+    render(<ProfileScreen />);
+    expect(screen.getByTestId('profile-verified-phone')).toHaveTextContent('+91 98110 22233');
+    expect(screen.getByText('Verified number')).toBeOnTheScreen();
+    fireEvent.press(screen.getByTestId('profile-change-number'));
+    expect(useVerifiedPhoneStore.getState().phone).toBeNull();
+    expect(mockPush).toHaveBeenCalledWith('/welcome');
   });
 });
 
